@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+
+<html lang="en-us">
+<head>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=search" />
+  <title>YemSearch</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+</head>
+<body>
+  <style type="text/css">
+ body {
+   background: #121212;
+ }
+  * {
+   box-sizing: border-box;
+ }
+  .container {
+    margin: 15px;
+  }
+  input[type="radio"] {
+    display: none;
+  }
+  .container {
+    border: 1px solid black;
+    border-radius: 5px;
+  }
+  .label {
+    display: block;
+    padding: 10px;
+    border-bottom: 1px solid black;
+    color: white;
+    background: #89C3D0;
+    z-index: 2;
+  }
+  .accordion:last-child > label, .accordion:last-child > .accordion-content {
+    border: none;
+  }
+  .accordion-content {
+    border-bottom: 1px solid black;
+    padding: 0;
+    margin: 0;
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    z-index: -1;
+    transition: 0.3s;
+  }
+  input-checked ~ .accordion-content {
+    padding: 15px;
+    opacity: 1;
+    max-height: 500px;
+    z-index: 1;
+  }
+  .search {
+    width: 90%;
+    height: 80px;
+    padding: 10px;
+    background: #1e1e1e;
+    border: none;
+    outline: none;
+    border-radius: 180px;
+    vertical-aline: middle;
+    top: 50%;
+    position: sticky;
+    transform: translate(0, -150px);
+    font-size: 20px;
+  }
+  .search:focus {
+    bqckgroind: #173459;
+    border-bottom: 5px solid black;
+    caret-color: #89C3D0;
+  }
+  input::placeholder {
+    font-size: 20px;
+  }
+  .Yem {
+    font-size: 40px;
+    text-align: center;
+    float: center;
+    top: 0px;
+    position: dk;
+    transform: translate(0px, -50px);
+    color: white;
+  }
+  .Tsearch {
+    font-size: 40px;
+    text-align: center;
+    float: right;
+    transform: translate(-100px, -125px);
+    caret-color: red;
+  }
+  .circle {
+    width: 30px;
+    height: 30px;
+    background: #1e1e1e;
+    text-align: center;
+    border-radius: 360px;
+    right: 0px;
+    float: right;
+    font-size: 20px;
+  }
+  #guest {
+    background: #1e1e1e;
+  }
+    </style>
+  <div class="circle" id="guest">👤</div>
+  <br>
+  <b><p class="Yem">YemSearch</p></b>
+  <br><br><br><br>
+  <div style="text-align: center">
+  <input type="search" class="search" placeholder="Search YemSearch">
+  </div>
+  <script type="text/javascript">
+  document.getElementById("guest").onclick = function() {
+    alert("Login System Comming Soon...");
+  }</script>
+</body></html>

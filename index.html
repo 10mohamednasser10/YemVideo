@@ -2771,6 +2771,25 @@
     font-size: 12.5px;
   }
   
+  /* The underline on the channel tabs slides to the chosen tab */
+  .channel-tabs {
+    position: relative;
+  }
+  
+  .channel-tab.active {
+    border-bottom-color: transparent;
+  }
+  
+  .channel-tab-line {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2px;
+    background: white;
+    transition: transform 0.25s ease, width 0.25s ease;
+  }
+  
   /* ---------- Channel community ---------- */
   .community-card {
     margin-top: 0;
@@ -3595,6 +3614,7 @@
       <button class="channel-tab" type="button" data-tab="cuts">Cuts</button>
       <button class="channel-tab" type="button" data-tab="posts">Posts</button>
       <button class="channel-tab" type="button" data-tab="community" id="community-tab">Community</button>
+      <div class="channel-tab-line" id="channel-tab-line"></div>
     </div>
     <div class="channel-panel" data-panel="home">
       <div class="view-note" id="channel-note"></div>
@@ -6189,6 +6209,7 @@
       document.querySelectorAll('.channel-panel').forEach(function (panel) {
         panel.classList.toggle('active', panel.dataset.panel === channelTab);
       });
+      moveTabLine();
       document.getElementById('channel-note').textContent = videoCount ? '' :
         (own ? 'Videos you add will show up here.' : 'No videos yet.');
 
@@ -6250,6 +6271,34 @@
       });
       document.getElementById('community-note').textContent = messages.length ? '' : 'No messages yet. Be the first to say something.';
     }
+
+    // Slides the underline under the chosen tab.
+    function moveTabLine() {
+      var line = document.getElementById('channel-tab-line');
+      var tab = document.querySelector('.channel-tab.active');
+      if (!tab || !tab.offsetWidth) {
+        // The page is not on screen yet: place the line once it is, without sliding.
+        line.style.width = '0';
+        requestAnimationFrame(function () {
+          var shown = document.querySelector('.channel-tab.active');
+          if (!shown || !shown.offsetWidth) return;
+          line.style.transition = 'none';
+          line.style.width = shown.offsetWidth + 'px';
+          line.style.transform = 'translateX(' + shown.offsetLeft + 'px)';
+          line.offsetWidth;
+          line.style.transition = '';
+        });
+        return;
+      }
+      if (line.style.width === '0px' || !line.style.width) line.style.transition = 'none';
+      line.style.width = tab.offsetWidth + 'px';
+      line.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+      line.offsetWidth;
+      line.style.transition = '';
+    }
+    window.addEventListener('resize', function () {
+      if (document.getElementById('view-channel').classList.contains('active')) moveTabLine();
+    });
 
     function renderAnalytics(videoCount) {
       var mine = userCuts;

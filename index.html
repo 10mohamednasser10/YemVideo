@@ -2728,7 +2728,7 @@
   }
   
   /* Channels on Subscriptions: picture on top, name and button under it */
-  #channel-list {
+  #channel-list, #friends-list, #friends-more {
     display: flex;
     gap: 6px;
     overflow-x: auto;
@@ -2736,11 +2736,11 @@
     padding: 4px 10px 8px;
   }
   
-  #channel-list::-webkit-scrollbar {
+  #channel-list::-webkit-scrollbar, #friends-list::-webkit-scrollbar, #friends-more::-webkit-scrollbar {
     display: none;
   }
   
-  #channel-list .channel-row {
+  #channel-list .channel-row, #friends-list .channel-row, #friends-more .channel-row {
     width: 104px;
     flex-shrink: 0;
     flex-direction: column;
@@ -2749,23 +2749,23 @@
     text-align: center;
   }
   
-  #channel-list .channel-avatar-sm {
+  #channel-list .channel-avatar-sm, #friends-list .channel-avatar-sm, #friends-more .channel-avatar-sm {
     width: 60px;
     height: 60px;
   }
   
-  #channel-list .video-info {
+  #channel-list .video-info, #friends-list .video-info, #friends-more .video-info {
     width: 100%;
   }
   
-  #channel-list .video-title {
+  #channel-list .video-title, #friends-list .video-title, #friends-more .video-title {
     font-size: 0.85rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   
-  #channel-list .subscribe-btn {
+  #channel-list .subscribe-btn, #friends-list .subscribe-btn, #friends-more .subscribe-btn {
     width: 100%;
     padding: 0;
     font-size: 12.5px;
@@ -3418,6 +3418,7 @@
     </div>
     <div id="subs-panel">
       <div class="view-title">Subscriptions</div>
+      <div class="view-note" id="channel-list-note"></div>
       <div id="channel-list"></div>
       <div class="view-title">Latest from your subscriptions</div>
       <div class="view-note" id="subs-note"></div>
@@ -5969,6 +5970,8 @@
         (on ? mine : more).appendChild(row);
         counts[on ? 0 : 1]++;
       });
+      mine.style.display = counts[0] ? '' : 'none';
+      more.style.display = counts[1] ? '' : 'none';
       document.getElementById('friends-note').textContent = counts[0] ? '' : 'You have no friends yet. Add someone from the list below.';
       document.getElementById('friends-more-note').textContent = counts[1] ? '' : 'Everyone here is already your friend.';
     }
@@ -5991,6 +5994,7 @@
       var list = document.getElementById('channel-list');
       list.textContent = '';
       channels().forEach(function (channel) {
+        if (subscriptions.indexOf(channel.name) === -1) return;   // only channels you subscribe to
         var row = el('div', 'channel-row');
         row.appendChild(channel.avatar.cloneNode(true));
         var info = el('div', 'video-info');
@@ -6012,11 +6016,14 @@
         row.appendChild(button);
         list.appendChild(row);
       });
+      list.style.display = list.children.length ? '' : 'none';
+      document.getElementById('channel-list-note').textContent = list.children.length ? '' :
+        'You have not subscribed to any channel yet. Open a video or a channel and press Subscribe.';
       var shown = copyCards(document.getElementById('subs-grid'), function (card) {
         var node = card.querySelector('.channel-name');
         return !card.dataset.own && node && subscriptions.indexOf(node.textContent.trim()) !== -1;
       });
-      document.getElementById('subs-note').textContent = shown ? '' : 'Subscribe to a channel to see its videos here.';
+      document.getElementById('subs-note').textContent = shown ? '' : 'Videos from channels you subscribe to will show up here.';
     }
 
     // ----- Profile -----

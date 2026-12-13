@@ -2699,6 +2699,82 @@
     stroke: red;
   }
   
+  /* ---------- Bloxd.io ---------- */
+  .game-card {
+    display: none;
+    margin: 12px 16px 4px;
+    padding: 14px;
+    background: #1f1f1f;
+    border-radius: 12px;
+  }
+  
+  .game-card.open {
+    display: block;
+  }
+  
+  .game-card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: white;
+  }
+  
+  .game-card-text {
+    margin-top: 4px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #aaaaaa;
+  }
+  
+  .game-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  
+  .game-buttons .form-button {
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    text-decoration: none;
+  }
+  
+  .game-buttons .game-link {
+    background: #303134;
+    color: white;
+  }
+  
+  .game-screen {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  
+  .game-open {
+    margin-left: auto;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  
+  .game-hint {
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: #aaaaaa;
+  }
+  
+  .game-frame {
+    flex: 1;
+    min-height: 0;
+    background: black;
+  }
+  
+  .game-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+  
   /* ---------- Channel description page ---------- */
   .about-screen {
     padding-bottom: 30px;
@@ -3009,6 +3085,7 @@
     <div class="categories"> All </div>
     <div class="categories"> Naruto </div>
     <div class="categories"> Gaming </div>
+    <div class="categories"> Bloxd </div>
     <div class="categories"> Live </div>
     <div class="categories"> Football </div>
     <div class="categories"> Funny </div>
@@ -3043,6 +3120,14 @@
         Cuts
       </div>
       <div class="cuts-grid" id="home-cuts-grid"></div>
+    </div>
+  </div>
+  <div class="game-card" id="bloxd-card">
+    <div class="game-card-title">Play Bloxd.io</div>
+    <div class="game-card-text">The block-building browser game. Play it without leaving YemVideo, or open it in your browser.</div>
+    <div class="game-buttons">
+      <button class="form-button game-play" type="button">Play here</button>
+      <a class="form-button game-link" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
     </div>
   </div>
   <div class="view-note" id="category-note"></div>
@@ -3191,6 +3276,42 @@
         </div>
       </div>
     </div>
+    <div class="video-card" data-tags="Bloxd">
+      <div class="thumbnail-container">
+        <div class="thumbnail">
+          <img class="thumbnail" src="https://picsum.photos/id/160/1200/675" alt="Thumbnail" loading="lazy">
+          <div class="duration">12:04</div>
+        </div>
+      </div>
+      <div class="video-details">
+        <div class="channel-avatar-sm">
+          <img class="thumbnail" src="https://picsum.photos/id/177/1200/675" alt="Thumbnail" loading="lazy">
+        </div>
+        <div class="video-info">
+          <div class="video-title">Bloxd.io BedWars: winning with only wooden tools.</div>
+          <div class="channel-name">BlockBuilder</div>
+          <div class="video-meta">84K views • 5 days ago</div>
+        </div>
+      </div>
+    </div>
+    <div class="video-card" data-tags="Bloxd">
+      <div class="thumbnail-container">
+        <div class="thumbnail">
+          <img class="thumbnail" src="https://picsum.photos/id/180/1200/675" alt="Thumbnail" loading="lazy">
+          <div class="duration">8:47</div>
+        </div>
+      </div>
+      <div class="video-details">
+        <div class="channel-avatar-sm">
+          <img class="thumbnail" src="https://picsum.photos/id/177/1200/675" alt="Thumbnail" loading="lazy">
+        </div>
+        <div class="video-info">
+          <div class="video-title">10 Bloxd.io parkour tips every beginner needs.</div>
+          <div class="channel-name">BlockBuilder</div>
+          <div class="video-meta">46K views • 3 weeks ago</div>
+        </div>
+      </div>
+    </div>
   </div>
   </div>
 
@@ -3315,6 +3436,14 @@
       <button class="subscribe-btn" id="watch-subscribe" type="button"></button>
     </div>
     <div class="watch-actions" id="watch-actions"></div>
+    <div class="game-card" id="watch-game">
+      <div class="game-card-title">Play Bloxd.io</div>
+      <div class="game-card-text">Play the game from this video.</div>
+      <div class="game-buttons">
+      <button class="form-button game-play" type="button">Play here</button>
+      <a class="form-button game-link" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
+    </div>
+    </div>
     <div class="view-note" id="watch-note"></div>
     <div class="view-title" id="watch-comments-title">Comments</div>
     <div class="gif-tray" id="gif-tray-watch"></div>
@@ -3521,6 +3650,18 @@
     </div>
   </div>
 
+  <div class="sound-screen game-screen" id="game-screen">
+    <div class="search-bar sound-bar">
+      <button class="search-btn" id="game-back" type="button" aria-label="Leave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+      </button>
+      <span class="notify-bar-title">Bloxd.io</span>
+      <a class="search-clear game-open" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
+    </div>
+    <div class="game-hint">If the game stays blank, Bloxd.io is not allowing itself to be shown inside other apps. Use "Open in browser".</div>
+    <div class="game-frame" id="game-frame"></div>
+  </div>
+
   <div class="sound-screen about-screen" id="about-screen">
     <div class="search-bar sound-bar">
       <button class="search-btn" id="about-back" type="button" aria-label="Leave">
@@ -3582,6 +3723,9 @@
 
       <div class="editor-label">Handle</div>
       <div class="editor-field">@<input id="editor-handle-input" type="text" maxlength="30" placeholder="your-handle" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+
+      <div class="editor-label">Bloxd.io username</div>
+      <input class="editor-input" id="editor-bloxd" type="text" maxlength="30" placeholder="Your name in Bloxd.io (optional)" autocomplete="off" autocapitalize="off" spellcheck="false">
 
       <div class="editor-label"><span>Description</span><span id="editor-count"></span></div>
       <textarea class="editor-input" id="editor-description" maxlength="300" placeholder="Tell people what your channel is about"></textarea>
@@ -5217,6 +5361,7 @@
         card.style.display = match ? '' : 'none';
         if (match) shown++;
       });
+      document.getElementById('bloxd-card').classList.toggle('open', activeCategory === 'Bloxd');
       var note = document.getElementById('category-note');
       note.textContent = shown ? '' : 'No ' + activeCategory + ' videos yet.';
       note.style.paddingTop = shown ? '' : '14px';
@@ -5225,9 +5370,33 @@
     // A search looks through every category, so it switches the chips back to All.
     window.resetCategory = function () {
       activeCategory = 'All';
+      document.getElementById('bloxd-card').classList.remove('open');
       markCategory();
       document.getElementById('category-note').textContent = '';
     };
+
+    // ----- Bloxd.io: play inside the app -----
+    var gameScreen = document.getElementById('game-screen');
+    var gameFrame = document.getElementById('game-frame');
+    function openGame() {
+      stopWatch();
+      gameFrame.textContent = '';
+      var frame = document.createElement('iframe');
+      frame.title = 'Bloxd.io';
+      frame.allow = 'fullscreen; gamepad; autoplay; pointer-lock';
+      frame.allowFullscreen = true;
+      frame.src = 'https://bloxd.io/';
+      gameFrame.appendChild(frame);
+      gameScreen.classList.add('open');
+    }
+    function closeGame() {
+      gameScreen.classList.remove('open');
+      gameFrame.textContent = '';   // stops the game
+    }
+    document.querySelectorAll('.game-play').forEach(function (button) {
+      button.addEventListener('click', openGame);
+    });
+    document.getElementById('game-back').addEventListener('click', closeGame);
 
     categoryChips.forEach(function (chip) {
       chip.addEventListener('click', function () {
@@ -5301,6 +5470,8 @@
       subscribe.style.display = own ? 'none' : '';
       subscribe.textContent = subscribed ? 'Subscribed' : 'Subscribe';
       subscribe.classList.toggle('subscribed', subscribed);
+
+      document.getElementById('watch-game').classList.toggle('open', card.dataset.tags === 'Bloxd');
 
       // Like, dislike, save, share
       var state = videoState[key] || {};
@@ -5724,6 +5895,7 @@
     var channelInfo = {
       'YemVideo': { subscribers: '1.2M', about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.' },
       'AnimeZone': { subscribers: '860K', about: 'Anime rankings, fight breakdowns and episode reviews. New videos every week.' },
+      'BlockBuilder': { subscribers: '38K', about: 'Bloxd.io gameplay, tips and builds. A fan channel, not run by the makers of the game.' },
       'ProGamer': { subscribers: '415K', about: 'Challenges, hard levels and budget setup guides for players who want to get better.' },
       'StreamHub': { subscribers: '92K', about: 'Live streams most nights. Come chat and play along with the community.' },
       'Football Daily': { subscribers: '2.4M', about: 'Goals, highlights and match talk from leagues around the world, every day.' },
@@ -5939,6 +6111,7 @@
       handle: ABOUT_ICON + '<circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"></path></svg>',
       people: ABOUT_ICON + '<circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M19 21a7 7 0 0 0-2-5"></path></svg>',
       video: ABOUT_ICON + '<rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15" fill="white"></polygon></svg>',
+      game: ABOUT_ICON + '<rect x="2" y="7" width="20" height="11" rx="5"></rect><line x1="7" y1="10.5" x2="7" y2="14.5"></line><line x1="5" y1="12.5" x2="9" y2="12.5"></line><circle cx="16" cy="11.5" r="0.8" fill="white"></circle><circle cx="18" cy="13.5" r="0.8" fill="white"></circle></svg>',
       cut: ABOUT_ICON + '<circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.1" y2="15.9"></line><line x1="14.5" y1="14.5" x2="20" y2="20"></line><line x1="8.1" y1="8.1" x2="12" y2="12"></line></svg>'
     };
     function openAbout() {
@@ -5948,9 +6121,11 @@
       document.getElementById('about-text').textContent = document.getElementById('channel-description').textContent;
       var details = document.getElementById('about-details');
       details.textContent = '';
-      [['handle', document.getElementById('channel-handle').textContent],
+      var rows = [['handle', document.getElementById('channel-handle').textContent],
        ['people', stats[0]], ['video', stats[1]],
-       ['cut', cuts + (cuts === 1 ? ' cut' : ' cuts')]].forEach(function (row) {
+       ['cut', cuts + (cuts === 1 ? ' cut' : ' cuts')]];
+      if (channelShown === null && look.bloxd) rows.push(['game', 'Bloxd.io: ' + look.bloxd]);
+      rows.forEach(function (row) {
         var line = el('div', 'about-detail');
         line.innerHTML = ABOUT_ICONS[row[0]];
         line.appendChild(el('span', '', row[1]));
@@ -6038,6 +6213,7 @@
       editorName.value = profileName;
       editorHandle.value = look.handle || makeHandle(profileName);
       editorDescription.value = profileDescription;
+      document.getElementById('editor-bloxd').value = look.bloxd || '';
       editorNote.textContent = '';
       renderEditor();
       editor.scrollTop = 0;
@@ -6080,7 +6256,8 @@
       profileDescription = editorDescription.value.trim();
       var handle = makeHandle(editorHandle.value);
       look = { avatar: draft.avatar, accent: draft.accent, banner: draft.banner,
-               handle: handle === makeHandle(name) ? '' : handle };
+               handle: handle === makeHandle(name) ? '' : handle,
+               bloxd: document.getElementById('editor-bloxd').value.trim() };
       var kept = save('name', profileName);
       kept = save('description', profileDescription) && kept;
       kept = save('look', look) && kept;

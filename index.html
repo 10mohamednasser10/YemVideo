@@ -2727,6 +2727,50 @@
     color: black;
   }
   
+  /* Channels on Subscriptions: picture on top, name and button under it */
+  #channel-list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 10px 8px;
+  }
+  
+  #channel-list::-webkit-scrollbar {
+    display: none;
+  }
+  
+  #channel-list .channel-row {
+    width: 104px;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  
+  #channel-list .channel-avatar-sm {
+    width: 60px;
+    height: 60px;
+  }
+  
+  #channel-list .video-info {
+    width: 100%;
+  }
+  
+  #channel-list .video-title {
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  #channel-list .subscribe-btn {
+    width: 100%;
+    padding: 0;
+    font-size: 12.5px;
+  }
+  
   /* ---------- Bloxd.io ---------- */
   .game-card {
     display: none;

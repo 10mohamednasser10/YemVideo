@@ -7753,7 +7753,7 @@
       var text = (error && error.message) || '';
       var status = error && error.status;
       if (!status) return 'Could not reach the online service. Check your connection and try again.';
-      if (/confirm/i.test(text)) return 'Confirm your email with the link we sent, then log in.';
+      if (/confirm/i.test(text)) return 'The online service is still asking for email confirmation. Run the newest setup script in Supabase to switch that off.';
       if (/invalid login|invalid.*credential/i.test(text)) return 'Wrong email or password.';
       if (/already (registered|been registered|exists)/i.test(text)) return 'That email already has an account. Log in instead.';
       if (/password/i.test(text) && /(least|weak|short|characters)/i.test(text)) return 'Choose a stronger password (at least 6 characters).';
@@ -7821,18 +7821,21 @@
       var spaceButton = document.getElementById('auth-space');
       button.disabled = spaceButton.disabled = true;
       note.textContent = chosenName ? 'Creating your account...' : 'Logging in...';
-      var step = chosenName ? cloudSignUp(email, password, chosenName)
-        : cloudCall('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: password } });
+      function logIn() {
+        return cloudCall('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: password } });
+      }
+      var step = !chosenName ? logIn() : cloudSignUp(email, password, chosenName).then(function (data) {
+        if (data && data.access_token && data.user) return data;
+        // The account exists now but no login came back with it: log straight in, no email step.
+        return logIn();
+      }, function (error) {
+        // Sign-up can report a failed confirmation email even though the account was made.
+        if (/already|password|valid|disabled|not allowed/i.test(error.message)) throw error;
+        return logIn().catch(function () { throw error; });
+      });
       step.then(function (data) {
         if (data && data.access_token && data.user) return cloudFinish(data, email, chosenName);
-        button.disabled = spaceButton.disabled = false;
-        // Sign-up worked but the email must be confirmed before the first login.
-        var user = data && (data.user || data);
-        if (user && user.identities && !user.identities.length) { fail('That email already has an account. Log in instead.'); return; }
-        if (user && user.id) localWrite('bs' + String(user.id).replace(/[^a-zA-Z0-9]/g, ''), 'name', chosenName.slice(0, 30));
-        setMode('login');
-        emailInput.value = email;
-        note.textContent = 'Account created. Open the confirmation link sent to ' + email + ', then log in.';
+        throw new Error('The online service did not confirm the login.');
       }).catch(function (error) { button.disabled = spaceButton.disabled = false; fail(cloudProblem(error)); });
     }
 
@@ -8108,7 +8111,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-13 c');
+      line(true, 'App version 2026-12-13 d');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email
@@ -8121,7 +8124,7 @@
         if (settings && settings.disable_signup) line(false, 'New sign-ups are turned off in the project.');
         if (settings && settings.external && settings.external.email === false) line(false, 'Email login is turned off in the project.');
         if (settings && settings.mailer_autoconfirm === false)
-          line(true, 'New accounts must confirm their email before the first login (Authentication > Sign In / Providers > Email > "Confirm email").');
+          line(true, '"Confirm email" is still on in the project. The app logs people in without it once the newest setup script has been run.');
       }, function (error) { line(false, 'Login service: ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/yv_channels?select=id&limit=1'); })
       .then(function () { line(true, 'Channels table is there.'); }, function (error) { line(false, 'Channels table: ' + why(error)); })

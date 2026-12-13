@@ -98,3 +98,29 @@ drop policy if exists "yv_media_delete_own" on storage.objects;
 create policy "yv_media_delete_own" on storage.objects
   for delete to authenticated
   using (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ---------- No email verification ----------
+-- Every account counts as confirmed the moment it is created, so people can log in
+-- straight away without opening a link. This works whatever the "Confirm email" switch says.
+create or replace function public.yv_confirm_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.email_confirmed_at is null then
+    new.email_confirmed_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists yv_confirm_new_user on auth.users;
+create trigger yv_confirm_new_user
+  before insert on auth.users
+  for each row execute function public.yv_confirm_new_user();
+
+-- Accounts made before this was added.
+update auth.users set email_confirmed_at = now() where email_confirmed_at is null;

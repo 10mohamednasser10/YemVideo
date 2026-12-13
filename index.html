@@ -3016,54 +3016,35 @@
     flex-shrink: 0;
   }
   
-  /* Cut buttons: smaller icons inside soft glass circles */
+  /* Cut buttons: smaller icons, closer together */
   .cut-actions {
     width: 48px;
-    gap: 12px;
+    gap: 8px;
   }
   
   .cut-action {
-    gap: 4px;
+    gap: 2px;
     font-size: 10.5px;
     font-weight: 500;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   }
   
   .cut-action svg {
-    width: 38px;
-    height: 38px;
-    padding: 10px;
-    box-sizing: border-box;
-    overflow: visible;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 50%;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    width: 24px;
+    height: 24px;
     stroke-width: 1.8;
-    transition: background 0.2s ease, transform 0.15s ease;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    transition: transform 0.15s ease;
   }
   
   .cut-action:active svg {
     transform: scale(0.9);
   }
   
-  .cut-action.on svg {
-    background: rgba(255, 255, 255, 0.92);
-    border-color: transparent;
-    fill: #0f0f0f;
-    stroke: #0f0f0f;
-  }
-  
-  .cut-action.like.on svg {
-    background: rgba(255, 45, 85, 0.95);
-    fill: white;
-    stroke: white;
-  }
-  
   .cut-actions .sound-box {
     width: 36px;
     height: 36px;
+    margin-top: 4px;
     border-width: 1.5px;
     border-radius: 10px;
   }

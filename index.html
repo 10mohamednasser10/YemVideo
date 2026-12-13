@@ -2692,7 +2692,117 @@
     stroke: red;
   }
   
+  /* ---------- Loading screen ---------- */
+  .splash {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0f0f0f;
+    z-index: 1000;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    gap: 14px;
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+    /* Safety net: fades away by itself even if the page's script never runs. */
+    animation: splash-out 0.4s ease 6s forwards;
+  }
+  
+  .splash.done {
+    opacity: 0;
+    visibility: hidden;
+  }
+  
+  @keyframes splash-out {
+    to { opacity: 0; visibility: hidden; }
+  }
+  
+  .splash-logo {
+    width: 84px;
+    height: 60px;
+    background: red;
+    border-radius: 12px;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    animation: splash-pop 0.5s ease;
+  }
+  
+  .splash-logo div {
+    width: 8px;
+    height: 34px;
+    background: white;
+    animation: splash-bar 0.9s ease-in-out infinite;
+  }
+  
+  .splash-logo div:last-child {
+    animation-delay: 0.45s;
+  }
+  
+  @keyframes splash-pop {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  
+  @keyframes splash-bar {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(0.45); }
+  }
+  
+  .splash-name {
+    color: white;
+    font-weight: 500;
+    font-size: 24px;
+    letter-spacing: -0.3px;
+  }
+  
+  .splash-track {
+    width: 140px;
+    height: 3px;
+    margin-top: 10px;
+    overflow: hidden;
+    background: #303134;
+    border-radius: 2px;
+  }
+  
+  .splash-track div {
+    width: 40%;
+    height: 100%;
+    background: red;
+    border-radius: 2px;
+    animation: splash-slide 1.1s ease-in-out infinite;
+  }
+  
+  @keyframes splash-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
+  
   </style>
+  <div class="splash" id="splash" role="status" aria-label="Loading YemVideo">
+    <div class="splash-logo"><div></div><div></div></div>
+    <div class="splash-name">YemVideo</div>
+    <div class="splash-track"><div></div></div>
+  </div>
+  <script>
+  // The loading screen stays for a moment, then fades once the page is ready.
+  (function () {
+    var shownAt = Date.now();
+    function finish() {
+      var wait = Math.max(0, 1200 - (Date.now() - shownAt));
+      setTimeout(function () {
+        var splash = document.getElementById('splash');
+        if (splash) splash.classList.add('done');
+      }, wait);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', finish);
+    else finish();
+  })();
+  </script>
   <header>
     <div class="logo-title">
       <a href="#"><div class="logo"><div class="logo-pause"></div><div class="logo-pause"></div></div>YemVideo</a>

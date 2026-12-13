@@ -7677,6 +7677,10 @@
       return fetchChannel(id, uid, data.access_token).catch(function () { return null; }).then(function (channel) {
         if (channel) { storeChannel(id, channel); return; }
         if (localRead(id, 'name')) return pushChannel(id).catch(function () {});
+        if (YEM_SUPABASE.url !== BLOXDSPACE.api) {
+          localWrite(id, 'name', email.split('@')[0].slice(0, 30));
+          return pushChannel(id).catch(function () {});
+        }
         // First time here: start the channel from the BloxdSpace profile, when there is one.
         return cloudCall('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&id=eq.' +
           encodeURIComponent(uid), null, data.access_token).catch(function () { return []; }).then(function (rows) {
@@ -7816,14 +7820,54 @@
       signIn(account.id);
     });
 
-    // "Log in with BloxdSpace" is the same online login: BloxdSpace and YemVideo share accounts.
+    // "Log in with BloxdSpace". When YemVideo uses BloxdSpace's own Supabase project this is the
+    // same online login. Otherwise BloxdSpace only checks the password and gives the profile;
+    // the account then lives on this device, and neither password nor token is kept.
+    var sharesBloxdSpace = !!(YEM_SUPABASE && YEM_SUPABASE.url === BLOXDSPACE.api);
     document.getElementById('auth-space').addEventListener('click', function () {
-      if (!cloud) { fail('Online accounts are not available in this browser.'); return; }
+      if (!storageWorks) { fail('This browser cannot save accounts here. Continue as guest instead.'); return; }
       var email = emailInput.value.trim().toLowerCase();
       var password = passwordInput.value;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Enter your BloxdSpace email address.', emailInput); return; }
       if (!password) { fail('Enter your BloxdSpace password.', passwordInput); return; }
-      cloudSubmit(email, password, '');
+      if (cloud && sharesBloxdSpace) { cloudSubmit(email, password, ''); return; }
+
+      var spaceButton = document.getElementById('auth-space');
+      spaceButton.disabled = true;
+      note.textContent = 'Checking with BloxdSpace...';
+      bloxdSpaceFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: password }) })
+        .then(function (session) {
+          if (!session || !session.user || !session.user.id) throw new Error('BloxdSpace did not confirm the login.');
+          var id = 'sp' + String(session.user.id).replace(/[^a-zA-Z0-9]/g, '');
+          return bloxdSpaceFetch('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&id=eq.' +
+            encodeURIComponent(session.user.id), null, session.access_token)
+            .catch(function () { return []; })
+            .then(function (rows) { return { id: id, profile: (rows && rows[0]) || {} }; });
+        })
+        .then(function (result) {
+          var list = accounts();
+          if (!list.some(function (entry) { return entry.id === result.id; })) {
+            list.push({ id: result.id, email: email + ' (BloxdSpace)', space: true });
+            var profile = result.profile;
+            var name = String(profile.display_name || profile.username || email.split('@')[0]).slice(0, 30);
+            try { localStorage.setItem('yemvideo-accounts', JSON.stringify(list)); }
+            catch (err) { spaceButton.disabled = false; fail('This browser could not save the account.'); return; }
+            localWrite(result.id, 'name', name);
+            if (profile.bio) localWrite(result.id, 'description', String(profile.bio).slice(0, 300));
+            if (profile.avatar_url) localWrite(result.id, 'look', { avatar: profile.avatar_url, accent: '#0056B3', banner: { type: 'preset', value: 5 }, handle: '' });
+            localWrite(result.id, 'bloxd', {
+              name: profile.is_bloxd_username_public && profile.bloxd_username ? profile.bloxd_username : (profile.username || name),
+              mode: '', about: String(profile.bio || '').slice(0, 80), picture: profile.avatar_url || '', space: profile.username || '' });
+          }
+          signIn(result.id);
+        })
+        .catch(function (error) {
+          spaceButton.disabled = false;
+          if (error.status === 400 || error.status === 401 || error.status === 403 || error.status === 422)
+            fail(/confirm/i.test(error.message) ? 'Confirm your email on BloxdSpace first, then try again.'
+              : 'BloxdSpace did not accept that email and password.', passwordInput);
+          else fail('Could not reach BloxdSpace. Check your connection and try again.');
+        });
     });
 
     // Show the screen when nobody is signed in (a missing account counts as signed out).

@@ -20,10 +20,9 @@
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rYnlobXllbWxvenFvemdpa3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1ODM1MDcsImV4cCI6MjEwNTE1OTUwN30.vap83LCc-1k1WFwVhaesQRimfLlcl3jJeRS5DJVL58I'
   };
   // ----- Supabase (online accounts and channels) -----
-  // YemVideo keeps its accounts in the same Supabase project as BloxdSpace, so one login
-  // works for both. To use a different project, put its URL and public (anon) key here.
+  // YemVideo's own Supabase project: its URL and public (publishable) key.
   // Set it to null to keep accounts on this device only.
-  var YEM_SUPABASE = { url: BLOXDSPACE.api, key: BLOXDSPACE.key };
+  var YEM_SUPABASE = { url: 'https://vchysvyczjfapbalkyoe.supabase.co', key: 'sb_publishable_Tn-t4jq4yoLbrfX0u_Rb0A_u7nCo2pX' };
 
   // Asks BloxdSpace for data. token is only given right after a BloxdSpace login.
   function bloxdSpaceFetch(path, options, token) {

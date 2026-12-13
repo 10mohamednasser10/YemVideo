@@ -3016,6 +3016,213 @@
     flex-shrink: 0;
   }
   
+  /* ---------- Accounts window ---------- */
+  .accounts-dim {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 190;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 12.5%;
+    background: rgba(0, 0, 0, 0.6);
+  }
+  
+  .accounts-dim.open {
+    display: flex;
+  }
+  
+  .accounts-box {
+    width: 100%;
+    max-width: 420px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #212121;
+    color: white;
+  }
+  
+  .accounts-head {
+    justify-content: space-between;
+    align-items: center;
+    display: flex;
+    padding: 22px 24px 14px;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  
+  .accounts-plus {
+    width: 28px;
+    height: 28px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  
+  .accounts-scroll {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  
+  .accounts-owner {
+    padding: 8px 24px 0;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  
+  .accounts-email {
+    padding: 2px 24px 0;
+    font-size: 1rem;
+    color: #aaaaaa;
+    overflow-wrap: anywhere;
+  }
+  
+  .accounts-rule {
+    height: 1px;
+    margin: 14px 24px 0;
+    background: #3f3f3f;
+  }
+  
+  .accounts-row {
+    width: 100%;
+    align-items: center;
+    display: flex;
+    gap: 14px;
+    background: none;
+    border: none;
+    padding: 10px 24px;
+    color: white;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  
+  .accounts-row.current {
+    cursor: default;
+  }
+  
+  .accounts-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    overflow: hidden;
+    border-radius: 50%;
+    font-size: 1rem;
+    font-weight: 700;
+    color: white;
+  }
+  
+  .accounts-row.current .accounts-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 1.3rem;
+  }
+  
+  .accounts-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .accounts-info {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  .accounts-name {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  
+  .accounts-row.current .accounts-name {
+    font-size: 1.1rem;
+  }
+  
+  .accounts-meta {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #aaaaaa;
+  }
+  
+  .accounts-row svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  
+  .accounts-edit {
+    display: block;
+    background: none;
+    border: none;
+    padding: 4px 24px 16px 86px;
+    color: #3ea6ff;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  
+  .accounts-gap {
+    height: 5px;
+    background: #3a3a3a;
+  }
+  
+  .accounts-title {
+    padding: 18px 24px 4px;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  
+  .accounts-other-email {
+    padding: 12px 24px 0;
+    font-size: 0.95rem;
+    color: #aaaaaa;
+    overflow-wrap: anywhere;
+  }
+  
+  .accounts-foot {
+    flex-shrink: 0;
+    border-top: 1px solid #3f3f3f;
+    padding: 6px 0;
+  }
+  
+  .accounts-option {
+    width: 100%;
+    display: block;
+    background: none;
+    border: none;
+    padding: 13px 24px;
+    color: #f1f1f1;
+    font-family: inherit;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  
+  .auth-close {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 40px;
+    height: 40px;
+    display: none;
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+  }
+  
+  .auth.can-leave .auth-close {
+    display: block;
+  }
+  
   /* ---------- Log in / sign up ---------- */
   .auth {
     position: fixed;
@@ -3223,7 +3430,35 @@
   }
   
   </style>
+  <div class="accounts-dim" id="accounts-dim">
+    <div class="accounts-box" role="dialog" aria-label="Accounts">
+      <div class="accounts-head">
+        <span>Accounts</span>
+        <button class="accounts-plus" id="accounts-add" type="button" aria-label="Add account">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round"><line x1="12" y1="4" x2="12" y2="20"></line><line x1="4" y1="12" x2="20" y2="12"></line></svg>
+        </button>
+      </div>
+      <div class="accounts-scroll">
+        <div class="accounts-owner" id="accounts-owner"></div>
+        <div class="accounts-email" id="accounts-email"></div>
+        <div class="accounts-rule"></div>
+        <div class="accounts-row current" id="accounts-current"></div>
+        <button class="accounts-edit" id="accounts-edit" type="button">Edit channel</button>
+        <div class="accounts-gap"></div>
+        <div class="accounts-title" id="accounts-other-title">Other accounts</div>
+        <div id="accounts-others"></div>
+      </div>
+      <div class="accounts-foot">
+        <button class="accounts-option" id="accounts-new" type="button">Add another account</button>
+        <button class="accounts-option" id="accounts-guest" type="button">Use as guest</button>
+        <button class="accounts-option" id="accounts-logout" type="button">Log out</button>
+      </div>
+    </div>
+  </div>
   <div class="auth" id="auth">
+    <button class="auth-close" id="auth-close" type="button" aria-label="Leave">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+    </button>
     <form class="auth-box" id="auth-form" novalidate>
       <div class="splash-logo auth-logo"><div></div><div></div></div>
       <div class="auth-title" id="auth-title">Welcome back</div>
@@ -6920,7 +7155,6 @@
       if (open && panel === profilePanel) profileInput.focus();
     }
 
-    document.getElementById('accounts-btn').addEventListener('click', function () { togglePanel(settingsPanel); });
     document.getElementById('edit-channel').addEventListener('click', openEditor);
     document.getElementById('settings-btn').addEventListener('click', function () { togglePanel(settingsPanel); });
     document.getElementById('profile-search').addEventListener('click', function () {
@@ -7043,11 +7277,22 @@
       accounts().forEach(function (account) { if (account.id === YEM_SESSION) found = account; });
       return found;
     }
+    // Accounts that have logged in on this device and not logged out. You can switch
+    // between these from the Accounts window without typing the password again.
+    function signedIn() {
+      try { return JSON.parse(localStorage.getItem('yemvideo-signed-in')) || []; }
+      catch (err) { return []; }
+    }
+    function keepSignedIn(list) {
+      try { localStorage.setItem('yemvideo-signed-in', JSON.stringify(list)); } catch (err) {}
+    }
     function signIn(id) {
       try { localStorage.setItem('yemvideo-session', id); } catch (err) {}
+      if (id !== 'guest' && signedIn().indexOf(id) === -1) keepSignedIn(signedIn().concat([id]));
       location.reload();
     }
     function signOut() {
+      keepSignedIn(signedIn().filter(function (id) { return id !== YEM_SESSION; }));
       try { localStorage.removeItem('yemvideo-session'); } catch (err) {}
       location.reload();
     }
@@ -7130,6 +7375,121 @@
 
     // Show the screen when nobody is signed in (a missing account counts as signed out).
     var account = current();
+    if (account && signedIn().indexOf(account.id) === -1) keepSignedIn(signedIn().concat([account.id]));
+
+    // ----- Accounts window (the Accounts pill on the profile) -----
+    var accountsDim = document.getElementById('accounts-dim');
+    var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#3ea6ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 13 9 18 20 6"></polyline></svg>';
+
+    // What a channel looks like, read from that account's saved data ('' is the guest).
+    function channelOf(id) {
+      var prefix = 'yemvideo-' + (id ? id + '-' : '');
+      function read(key, fallback) {
+        try { var value = JSON.parse(localStorage.getItem(prefix + key)); return value === null ? fallback : value; }
+        catch (err) { return fallback; }
+      }
+      var name = read('name', 'My Channel') || 'My Channel';
+      var look = read('look', {}) || {};
+      return { name: name, look: look,
+               handle: '@' + (look.handle || name.trim().replace(/\s+/g, '-').replace(/[^\w.\-]/g, '') || 'channel') };
+    }
+
+    function accountRow(channel, tag) {
+      var row = document.createElement(tag);
+      row.className = 'accounts-row';
+      if (tag === 'button') row.type = 'button';
+      var avatar = document.createElement('div');
+      avatar.className = 'accounts-avatar';
+      avatar.style.background = channel.look.accent || '#0056B3';
+      if (channel.look.avatar) {
+        var img = document.createElement('img');
+        img.alt = '';
+        img.src = channel.look.avatar;
+        avatar.appendChild(img);
+      } else {
+        avatar.textContent = channel.name.charAt(0).toUpperCase();
+      }
+      var info = document.createElement('div');
+      info.className = 'accounts-info';
+      var name = document.createElement('div');
+      name.className = 'accounts-name';
+      name.textContent = channel.name;
+      info.appendChild(name);
+      row.appendChild(avatar);
+      row.appendChild(info);
+      return row;
+    }
+    function addMeta(row, text) {
+      var line = document.createElement('div');
+      line.className = 'accounts-meta';
+      line.textContent = text;
+      row.querySelector('.accounts-info').appendChild(line);
+    }
+
+    function openAuth(nextMode, email) {
+      setMode(nextMode);
+      emailInput.value = email || '';
+      passwordInput.value = confirmInput.value = '';
+      auth.classList.add('open', 'can-leave');
+      auth.scrollTop = 0;
+    }
+
+    function openAccounts() {
+      var mine = channelOf(account ? account.id : '');
+      document.getElementById('accounts-owner').textContent = account ? mine.name : 'Guest';
+      document.getElementById('accounts-email').textContent = account ? account.email : 'Not signed in';
+
+      var currentRow = accountRow(mine, 'div');
+      currentRow.className += ' current';
+      currentRow.id = 'accounts-current';
+      addMeta(currentRow, mine.handle);
+      addMeta(currentRow, '0 subscribers');
+      currentRow.insertAdjacentHTML('beforeend', CHECK);
+      document.getElementById('accounts-current').replaceWith(currentRow);
+
+      var others = document.getElementById('accounts-others');
+      others.textContent = '';
+      var ready = signedIn();
+      accounts().forEach(function (other) {
+        if (account && other.id === account.id) return;
+        var email = document.createElement('div');
+        email.className = 'accounts-other-email';
+        email.textContent = other.email;
+        others.appendChild(email);
+        var row = accountRow(channelOf(other.id), 'button');
+        var loggedIn = ready.indexOf(other.id) !== -1;
+        addMeta(row, loggedIn ? '0 subscribers' : 'Logged out - tap to log in');
+        row.addEventListener('click', function () {
+          if (loggedIn) signIn(other.id);
+          else { closeAccounts(); openAuth('login', other.email); }
+        });
+        others.appendChild(row);
+      });
+      document.getElementById('accounts-other-title').style.display = others.children.length ? '' : 'none';
+      document.getElementById('accounts-guest').style.display = account ? '' : 'none';
+      document.getElementById('accounts-logout').style.display = account ? '' : 'none';
+      accountsDim.classList.add('open');
+    }
+    function closeAccounts() { accountsDim.classList.remove('open'); }
+
+    document.getElementById('accounts-btn').addEventListener('click', function () {
+      if (storageWorks) openAccounts();
+    });
+    accountsDim.addEventListener('click', function (e) { if (e.target === accountsDim) closeAccounts(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAccounts(); });
+    document.getElementById('accounts-edit').addEventListener('click', function () {
+      closeAccounts();
+      document.getElementById('edit-channel').click();
+    });
+    ['accounts-add', 'accounts-new'].forEach(function (id) {
+      document.getElementById(id).addEventListener('click', function () { closeAccounts(); openAuth('signup'); });
+    });
+    document.getElementById('accounts-guest').addEventListener('click', function () { signIn('guest'); });
+    document.getElementById('accounts-logout').addEventListener('click', signOut);
+    document.getElementById('auth-close').addEventListener('click', function () {
+      auth.classList.remove('open', 'can-leave');
+    });
+
     if (storageWorks && !account && YEM_SESSION !== 'guest') {
       setMode(accounts().length ? 'login' : 'signup');
       auth.classList.add('open');

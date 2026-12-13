@@ -2843,6 +2843,26 @@
     height: 44px;
   }
   
+  /* ---------- Online connection check ---------- */
+  .cloud-report {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #f1f1f1;
+    overflow-wrap: anywhere;
+  }
+  
+  .cloud-report:empty {
+    display: none;
+  }
+  
+  .cloud-report div {
+    margin-top: 6px;
+  }
+  
+  .cloud-report .bad {
+    color: #ff8a80;
+  }
+  
   /* ---------- BloxdSpace ---------- */
   .space-heading {
     margin-top: 14px;
@@ -4037,6 +4057,8 @@
       <div class="form-label">Account</div>
       <div class="account-line" id="account-line"></div>
       <button class="form-button" id="account-button" type="button">Log out</button>
+      <button class="form-button" id="cloud-check" type="button">Check online connection</button>
+      <div class="cloud-report" id="cloud-report"></div>
       <div class="form-label">Settings</div>
       <button class="form-button" id="clear-history" type="button">Clear history</button>
       <button class="form-button" id="reset-all" type="button">Reset everything</button>
@@ -8074,6 +8096,52 @@
         }).catch(function () {});
     }
     loadOnlinePosts();
+
+    // ----- "Check online connection" in Settings: says which part works and which does not -----
+    document.getElementById('cloud-check').addEventListener('click', function () {
+      var report = document.getElementById('cloud-report');
+      report.textContent = '';
+      function line(ok, text) {
+        var row = document.createElement('div');
+        if (!ok) row.className = 'bad';
+        row.textContent = (ok ? 'OK: ' : 'Problem: ') + text;
+        report.appendChild(row);
+      }
+      function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
+      line(true, 'App version 2026-12-13 c');
+      if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
+      line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
+      line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email
+        : account ? 'This account is saved on this device only, so its posts are not uploaded.'
+        : 'You are a guest, so your posts are not uploaded. Sign up or log in first.');
+      var button = this;
+      button.disabled = true;
+      cloudCall('/auth/v1/settings').then(function (settings) {
+        line(true, 'Login service answers.');
+        if (settings && settings.disable_signup) line(false, 'New sign-ups are turned off in the project.');
+        if (settings && settings.external && settings.external.email === false) line(false, 'Email login is turned off in the project.');
+        if (settings && settings.mailer_autoconfirm === false)
+          line(true, 'New accounts must confirm their email before the first login (Authentication > Sign In / Providers > Email > "Confirm email").');
+      }, function (error) { line(false, 'Login service: ' + why(error)); })
+      .then(function () { return cloudCall('/rest/v1/yv_channels?select=id&limit=1'); })
+      .then(function () { line(true, 'Channels table is there.'); }, function (error) { line(false, 'Channels table: ' + why(error)); })
+      .then(function () { return cloudCall('/rest/v1/yv_posts?select=id'); })
+      .then(function (rows) { line(true, 'Posts table is there (' + (rows ? rows.length : 0) + ' posts online).'); },
+            function (error) { line(false, 'Posts table: ' + why(error)); })
+      .then(function () {
+        if (!(account && account.cloud)) return;
+        return cloudToken(account.id).then(function (token) {
+          line(true, 'Your online login is still valid.');
+          return cloudCall('/rest/v1/yv_channels?select=id&id=eq.' + encodeURIComponent(account.uid), null, token).then(function (rows) {
+            line(!!(rows && rows.length), rows && rows.length ? 'Your channel is saved online.' : 'Your channel is not online yet.');
+            var probe = new Blob(['ok'], { type: 'text/plain' });
+            return uploadFile(account.uid + '/check.txt', probe, token).then(function () { line(true, 'File storage accepts uploads.'); },
+              function (error) { line(false, 'File storage: ' + why(error)); });
+          });
+        }, function (error) { line(false, 'Your online login: ' + why(error)); });
+      })
+      .then(function () { button.disabled = false; }, function () { button.disabled = false; });
+    });
 
     // ----- Accounts window (the Accounts pill on the profile) -----
     var accountsDim = document.getElementById('accounts-dim');

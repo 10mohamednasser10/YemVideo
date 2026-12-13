@@ -2699,6 +2699,34 @@
     stroke: red;
   }
   
+  /* ---------- Subscriptions / Friends card ---------- */
+  .subs-card {
+    display: flex;
+    gap: 8px;
+    margin: 12px 16px 0;
+    padding: 10px;
+    background: #1f1f1f;
+    border-radius: 12px;
+  }
+  
+  .subs-switch {
+    flex: 1;
+    height: 38px;
+    background: #303134;
+    border: none;
+    border-radius: 7px;
+    color: #f1f1f1;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  
+  .subs-switch.active {
+    background: white;
+    color: black;
+  }
+  
   /* ---------- Bloxd.io ---------- */
   .game-card {
     display: none;
@@ -3340,11 +3368,25 @@
   </div>
 
   <div class="view" id="view-subscriptions">
-    <div class="view-title">Subscriptions</div>
-    <div id="channel-list"></div>
-    <div class="view-title">Latest from your subscriptions</div>
-    <div class="view-note" id="subs-note"></div>
-    <div class="video-grid" id="subs-grid"></div>
+    <div class="subs-card" id="subs-card">
+      <button class="subs-switch active" type="button" data-subs="subscriptions">Subscriptions</button>
+      <button class="subs-switch" type="button" data-subs="friends">Friends</button>
+    </div>
+    <div id="subs-panel">
+      <div class="view-title">Subscriptions</div>
+      <div id="channel-list"></div>
+      <div class="view-title">Latest from your subscriptions</div>
+      <div class="view-note" id="subs-note"></div>
+      <div class="video-grid" id="subs-grid"></div>
+    </div>
+    <div id="friends-panel" style="display: none">
+      <div class="view-title">Friends</div>
+      <div class="view-note" id="friends-note"></div>
+      <div id="friends-list"></div>
+      <div class="view-title">People you can add</div>
+      <div class="view-note" id="friends-more-note"></div>
+      <div id="friends-more"></div>
+    </div>
   </div>
 
   <div class="view" id="view-profile">
@@ -5850,7 +5892,58 @@
       return count;
     }
 
+    // The card at the top switches between your subscriptions and your friends.
+    var friends = load('friends', []);
+    var subsMode = 'subscriptions';
+
+    function renderFriends() {
+      var mine = document.getElementById('friends-list');
+      var more = document.getElementById('friends-more');
+      mine.textContent = '';
+      more.textContent = '';
+      var counts = [0, 0];
+      channels().forEach(function (channel) {
+        var on = friends.indexOf(channel.name) !== -1;
+        var row = el('div', 'channel-row');
+        row.appendChild(channel.avatar.cloneNode(true));
+        var info = el('div', 'video-info');
+        info.appendChild(el('div', 'video-title', channel.name));
+        info.appendChild(el('div', 'video-meta', on ? 'Friend' : channel.count + (channel.count === 1 ? ' video' : ' videos')));
+        info.style.cursor = 'pointer';
+        info.addEventListener('click', function () { showChannel(channel.name); });
+        row.appendChild(info);
+        var button = el('button', 'subscribe-btn' + (on ? ' subscribed' : ''), on ? 'Remove' : 'Add friend');
+        button.type = 'button';
+        button.addEventListener('click', function () {
+          var at = friends.indexOf(channel.name);
+          if (at === -1) friends.push(channel.name);
+          else friends.splice(at, 1);
+          save('friends', friends);
+          renderFriends();
+        });
+        row.appendChild(button);
+        (on ? mine : more).appendChild(row);
+        counts[on ? 0 : 1]++;
+      });
+      document.getElementById('friends-note').textContent = counts[0] ? '' : 'You have no friends yet. Add someone from the list below.';
+      document.getElementById('friends-more-note').textContent = counts[1] ? '' : 'Everyone here is already your friend.';
+    }
+
+    function setSubsMode(mode) {
+      subsMode = mode;
+      document.querySelectorAll('.subs-switch').forEach(function (button) {
+        button.classList.toggle('active', button.dataset.subs === mode);
+      });
+      document.getElementById('subs-panel').style.display = mode === 'subscriptions' ? '' : 'none';
+      document.getElementById('friends-panel').style.display = mode === 'friends' ? '' : 'none';
+      if (mode === 'friends') renderFriends();
+    }
+    document.querySelectorAll('.subs-switch').forEach(function (button) {
+      button.addEventListener('click', function () { setSubsMode(button.dataset.subs); });
+    });
+
     function renderSubscriptions() {
+      if (subsMode === 'friends') renderFriends();
       var list = document.getElementById('channel-list');
       list.textContent = '';
       channels().forEach(function (channel) {
@@ -6450,7 +6543,7 @@
         this.textContent = 'Tap again to erase your videos, cuts, likes and name';
         return;
       }
-      ['name', 'description', 'look', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
+      ['name', 'description', 'look', 'friends', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
         .forEach(function (key) { try { localStorage.removeItem(storeKey(key)); } catch (err) {} });
       location.reload();
     });

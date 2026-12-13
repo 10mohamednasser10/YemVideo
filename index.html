@@ -13,6 +13,28 @@
     return 'yemvideo-' + (YEM_SESSION && YEM_SESSION !== 'guest' ? YEM_SESSION + '-' : '') + key;
   }
 
+  // BloxdSpace (the Bloxd.io fan community). Its public key is the same one its own page uses.
+  var BLOXDSPACE = {
+    site: 'https://10mohamednasser10.github.io/BloxdSpace/',
+    api: 'https://okbyhmyemlozqozgikxw.supabase.co',
+    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rYnlobXllbWxvenFvemdpa3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1ODM1MDcsImV4cCI6MjEwNTE1OTUwN30.vap83LCc-1k1WFwVhaesQRimfLlcl3jJeRS5DJVL58I'
+  };
+  // Asks BloxdSpace for data. token is only given right after a BloxdSpace login.
+  function bloxdSpaceFetch(path, options, token) {
+    options = options || {};
+    options.headers = { apikey: BLOXDSPACE.key, Authorization: 'Bearer ' + (token || BLOXDSPACE.key), 'Content-Type': 'application/json' };
+    return fetch(BLOXDSPACE.api + path, options).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (data) {
+        if (!response.ok) {
+          var error = new Error((data && (data.error_description || data.msg || data.message)) || 'BloxdSpace answered with an error.');
+          error.status = response.status;
+          throw error;
+        }
+        return data;
+      });
+    });
+  }
+
   // If a thumbnail or avatar image cannot be loaded, show a built-in picture instead.
   var fallbackCount = 0;
   document.addEventListener('error', function (e) {
@@ -2816,6 +2838,73 @@
     height: 44px;
   }
   
+  /* ---------- BloxdSpace ---------- */
+  .space-heading {
+    margin-top: 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: white;
+  }
+  
+  .space-post {
+    width: 100%;
+    display: block;
+    background: none;
+    border: none;
+    border-top: 1px solid #303134;
+    margin-top: 8px;
+    padding: 8px 0 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  
+  .space-post-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f1f1f1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  
+  .bloxd-space-line {
+    background: none;
+    border: none;
+    margin-top: 4px;
+    padding: 0;
+    color: #3ea6ff;
+    font-family: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  
+  .auth-space {
+    width: 100%;
+    height: 46px;
+    margin-top: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    color: #f4f4f6;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  
+  .auth-space:disabled {
+    opacity: 0.6;
+  }
+  
+  .auth.signup .auth-space {
+    display: none;
+  }
+  
   /* ---------- Bloxd.io profile card ---------- */
   .bloxd-profile {
     margin-bottom: 12px;
@@ -3514,6 +3603,7 @@
       </div>
       <div class="editor-note" id="auth-note"></div>
       <button class="editor-save wide" id="auth-submit" type="submit">Log in</button>
+      <button class="auth-space" id="auth-space" type="button">Log in with BloxdSpace</button>
       <button class="editor-discard" id="auth-guest" type="button">Continue as guest</button>
       <div class="auth-small">Accounts are saved on this device only.</div>
     </form>
@@ -3601,6 +3691,17 @@
       <button class="form-button game-play" type="button">Play here</button>
       <a class="form-button game-link" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
     </div>
+  </div>
+  <div class="game-card" id="space-card">
+    <div class="game-card-title">BloxdSpace</div>
+    <div class="game-card-text">The unofficial Bloxd.io community: posts, guides, deals and chat.</div>
+    <div class="game-buttons">
+      <button class="form-button space-open" type="button">Open BloxdSpace</button>
+      <a class="form-button game-link" href="https://10mohamednasser10.github.io/BloxdSpace/#/" target="_blank" rel="noopener">Open in browser</a>
+    </div>
+    <div class="space-heading">Latest posts</div>
+    <div class="view-note bloxd-note" id="space-note"></div>
+    <div id="space-posts"></div>
   </div>
   <div class="view-note" id="category-note"></div>
   <div class="video-grid" id="video-grid">
@@ -3878,9 +3979,15 @@
           <div class="bloxd-name" id="bloxd-name"></div>
           <div class="game-card-text" id="bloxd-mode"></div>
           <div class="game-card-text" id="bloxd-about"></div>
+          <button class="bloxd-space-line" id="bloxd-space-line" type="button"></button>
         </div>
       </div>
       <form class="bloxd-form" id="bloxd-form">
+        <label class="form-label" for="bloxd-space-input">BloxdSpace username</label>
+        <input class="form-input" id="bloxd-space-input" type="text" maxlength="30" placeholder="Your name on BloxdSpace (optional)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="game-buttons">
+          <button class="form-button game-link" id="bloxd-space-load" type="button">Load from BloxdSpace</button>
+        </div>
         <label class="form-label" for="bloxd-name-input">Bloxd.io username</label>
         <input class="form-input" id="bloxd-name-input" type="text" maxlength="30" placeholder="Your name in the game" autocomplete="off" autocapitalize="off" spellcheck="false">
         <label class="form-label" for="bloxd-mode-input">Favourite mode</label>
@@ -3902,7 +4009,7 @@
         <button class="form-button game-play" type="button">Play here</button>
         <a class="form-button game-link" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
       </div>
-      <div class="bloxd-small">Filled in by you. YemVideo cannot read profiles from Bloxd.io.</div>
+      <div class="bloxd-small">Filled in by you or loaded from BloxdSpace. YemVideo cannot read profiles from Bloxd.io itself.</div>
     </div>
     <form class="add-form profile-panel" id="profile-form">
       <label class="form-label" for="profile-input">Channel name</label>
@@ -4196,10 +4303,10 @@
       <button class="search-btn" id="game-back" type="button" aria-label="Leave">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
       </button>
-      <span class="notify-bar-title">Bloxd.io</span>
-      <a class="search-clear game-open" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
+      <span class="notify-bar-title" id="game-title">Bloxd.io</span>
+      <a class="search-clear game-open" id="game-open" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
     </div>
-    <div class="game-hint">If the game stays blank, Bloxd.io is not allowing itself to be shown inside other apps. Use "Open in browser".</div>
+    <div class="game-hint">If this stays blank, the site is not allowing itself to be shown inside other apps. Use "Open in browser".</div>
     <div class="game-frame" id="game-frame"></div>
   </div>
 
@@ -5900,6 +6007,8 @@
         if (match) shown++;
       });
       document.getElementById('bloxd-card').classList.toggle('open', activeCategory === 'Bloxd');
+      document.getElementById('space-card').classList.toggle('open', activeCategory === 'Bloxd');
+      if (activeCategory === 'Bloxd') loadSpacePosts();
       var note = document.getElementById('category-note');
       note.textContent = shown ? '' : 'No ' + activeCategory + ' videos yet.';
       note.style.paddingTop = shown ? '' : '14px';
@@ -5909,6 +6018,7 @@
     window.resetCategory = function () {
       activeCategory = 'All';
       document.getElementById('bloxd-card').classList.remove('open');
+      document.getElementById('space-card').classList.remove('open');
       markCategory();
       document.getElementById('category-note').textContent = '';
     };
@@ -5916,14 +6026,17 @@
     // ----- Bloxd.io: play inside the app -----
     var gameScreen = document.getElementById('game-screen');
     var gameFrame = document.getElementById('game-frame');
-    function openGame() {
+    function openGame(url, title) {
+      if (typeof url !== 'string') { url = 'https://bloxd.io/'; title = 'Bloxd.io'; }
       stopWatch();
       gameFrame.textContent = '';
+      document.getElementById('game-title').textContent = title;
+      document.getElementById('game-open').href = url;
       var frame = document.createElement('iframe');
-      frame.title = 'Bloxd.io';
+      frame.title = title;
       frame.allow = 'fullscreen; gamepad; autoplay; pointer-lock';
       frame.allowFullscreen = true;
-      frame.src = 'https://bloxd.io/';
+      frame.src = url;
       gameFrame.appendChild(frame);
       gameScreen.classList.add('open');
     }
@@ -5935,6 +6048,62 @@
       button.addEventListener('click', openGame);
     });
     document.getElementById('game-back').addEventListener('click', closeGame);
+
+    // ----- BloxdSpace: open it inside the app, and list its latest posts -----
+    function openSpace(route) { openGame(BLOXDSPACE.site + '#/' + (route || ''), 'BloxdSpace'); }
+    document.querySelectorAll('.space-open').forEach(function (button) {
+      button.addEventListener('click', function () { openSpace(''); });
+    });
+
+    function timeAgo(text) {
+      var minutes = Math.max(0, Math.round((Date.now() - new Date(text).getTime()) / 60000));
+      if (isNaN(minutes)) return '';
+      if (minutes < 1) return 'just now';
+      if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago');
+      var hours = Math.round(minutes / 60);
+      if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+      var days = Math.round(hours / 24);
+      if (days < 30) return days + (days === 1 ? ' day ago' : ' days ago');
+      var months = Math.round(days / 30);
+      if (months < 12) return months + (months === 1 ? ' month ago' : ' months ago');
+      return Math.round(months / 12) + (Math.round(months / 12) === 1 ? ' year ago' : ' years ago');
+    }
+
+    var spaceLoadedAt = 0;
+    function loadSpacePosts() {
+      if (Date.now() - spaceLoadedAt < 60000) return;
+      spaceLoadedAt = Date.now();
+      var note = document.getElementById('space-note');
+      var box = document.getElementById('space-posts');
+      note.textContent = 'Loading posts from BloxdSpace...';
+      var filter = '&is_removed=eq.false&order=created_at.desc&limit=6';
+      bloxdSpaceFetch('/rest/v1/posts?select=id,title,body,type,created_at,profiles!posts_author_id_fkey(username,display_name)' + filter)
+        .catch(function () {
+          return bloxdSpaceFetch('/rest/v1/posts?select=id,title,body,type,created_at' + filter);
+        })
+        .then(function (posts) {
+          box.textContent = '';
+          (posts || []).forEach(function (post) {
+            var row = el('button', 'space-post');
+            row.type = 'button';
+            row.appendChild(el('div', 'space-post-title', post.title || post.body || 'Post'));
+            var author = post.profiles ? (post.profiles.display_name || post.profiles.username) : '';
+            var parts = [];
+            if (author) parts.push(author);
+            if (post.type) parts.push(post.type.charAt(0).toUpperCase() + post.type.slice(1));
+            if (post.created_at) parts.push(timeAgo(post.created_at));
+            row.appendChild(el('div', 'video-meta', parts.join(' • ')));
+            row.addEventListener('click', function () { openSpace('p/' + encodeURIComponent(post.id)); });
+            box.appendChild(row);
+          });
+          note.textContent = box.children.length ? '' : 'No posts on BloxdSpace yet.';
+        })
+        .catch(function () {
+          spaceLoadedAt = 0;
+          box.textContent = '';
+          note.textContent = 'Could not reach BloxdSpace. Check your connection and choose Bloxd again.';
+        });
+    }
 
     categoryChips.forEach(function (chip) {
       chip.addEventListener('click', function () {
@@ -7078,7 +7247,7 @@
     }
 
     // ----- Bloxd.io profile card (typed in by hand; nothing is read from Bloxd) -----
-    var bloxd = load('bloxd', { name: '', mode: '', about: '', picture: '' });
+    var bloxd = load('bloxd', { name: '', mode: '', about: '', picture: '', space: '' });
     var bloxdCard = document.getElementById('bloxd-profile');
     var bloxdDraftPicture = '';
 
@@ -7102,9 +7271,40 @@
       document.getElementById('bloxd-mode').textContent = bloxd.name
         ? (bloxd.mode ? 'Favourite mode: ' + bloxd.mode : '') : 'Press Edit to add your username and player picture.';
       document.getElementById('bloxd-about').textContent = bloxd.name ? bloxd.about : '';
+      var spaceLine = document.getElementById('bloxd-space-line');
+      spaceLine.style.display = bloxd.space ? '' : 'none';
+      spaceLine.textContent = bloxd.space ? 'BloxdSpace: @' + bloxd.space : '';
     }
+    document.getElementById('bloxd-space-line').addEventListener('click', function () {
+      if (bloxd.space) openSpace('u/' + encodeURIComponent(bloxd.space));
+    });
+    // Fills the form from the public profile on BloxdSpace.
+    document.getElementById('bloxd-space-load').addEventListener('click', function () {
+      var note = document.getElementById('bloxd-note');
+      var input = document.getElementById('bloxd-space-input');
+      var username = input.value.trim().replace(/^@/, '');
+      if (!username) { note.textContent = 'Type your BloxdSpace username first.'; input.focus(); return; }
+      note.textContent = 'Loading from BloxdSpace...';
+      bloxdSpaceFetch('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&username=ilike.' +
+        encodeURIComponent(username.replace(/[%_*\\]/g, '')))
+        .then(function (rows) {
+          var profile = rows && rows[0];
+          if (!profile) { note.textContent = 'No BloxdSpace profile is called "' + username + '".'; return; }
+          input.value = profile.username;
+          var shared = profile.is_bloxd_username_public && profile.bloxd_username;
+          if (shared) document.getElementById('bloxd-name-input').value = profile.bloxd_username;
+          else if (!document.getElementById('bloxd-name-input').value.trim())
+            document.getElementById('bloxd-name-input').value = profile.display_name || profile.username;
+          if (profile.bio) document.getElementById('bloxd-about-input').value = String(profile.bio).slice(0, 80);
+          if (profile.avatar_url) bloxdDraftPicture = profile.avatar_url;
+          note.textContent = 'Loaded ' + (profile.display_name || profile.username) + ' from BloxdSpace' +
+            (shared ? '' : ' (the Bloxd.io username is not public there)') + '. Press Save to keep it.';
+        })
+        .catch(function () { note.textContent = 'Could not reach BloxdSpace. Check your connection and try again.'; });
+    });
 
     document.getElementById('bloxd-edit').addEventListener('click', function () {
+      document.getElementById('bloxd-space-input').value = bloxd.space || '';
       document.getElementById('bloxd-name-input').value = bloxd.name;
       document.getElementById('bloxd-mode-input').value = bloxd.mode;
       document.getElementById('bloxd-about-input').value = bloxd.about;
@@ -7157,7 +7357,8 @@
         return;
       }
       bloxd = { name: name, mode: document.getElementById('bloxd-mode-input').value.trim(),
-                about: document.getElementById('bloxd-about-input').value.trim(), picture: bloxdDraftPicture };
+                about: document.getElementById('bloxd-about-input').value.trim(), picture: bloxdDraftPicture,
+                space: document.getElementById('bloxd-space-input').value.trim().replace(/^@/, '') };
       note.textContent = save('bloxd', bloxd) ? '' : 'Saved for now, but this browser could not keep it for next time.';
       renderBloxd();
     });
@@ -7382,6 +7583,7 @@
 
       if (mode === 'login') {
         if (!existing) { fail('No account with that email on this device. Sign up first.', emailInput); return; }
+        if (existing.space) { fail('This is a BloxdSpace account. Press "Log in with BloxdSpace".'); return; }
         if (fingerprint(password, existing.salt) !== existing.hash) { fail('Wrong password.', passwordInput); return; }
         signIn(existing.id);
         return;
@@ -7404,6 +7606,58 @@
         localStorage.setItem('yemvideo-' + account.id + '-name', JSON.stringify(name));
       } catch (err) { fail('This browser could not save the account.'); return; }
       signIn(account.id);
+    });
+
+    // Log in with a BloxdSpace account. The email and password go to BloxdSpace only, to be
+    // checked there. YemVideo keeps neither the password nor the login token.
+    var spaceButton = document.getElementById('auth-space');
+    spaceButton.addEventListener('click', function () {
+      if (!storageWorks) { fail('This browser cannot save accounts here. Continue as guest instead.'); return; }
+      var email = emailInput.value.trim().toLowerCase();
+      var password = passwordInput.value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Enter your BloxdSpace email address.', emailInput); return; }
+      if (!password) { fail('Enter your BloxdSpace password.', passwordInput); return; }
+      spaceButton.disabled = true;
+      note.textContent = 'Checking with BloxdSpace...';
+      bloxdSpaceFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: password }) })
+        .then(function (session) {
+          if (!session || !session.user || !session.user.id) throw new Error('BloxdSpace did not confirm the login.');
+          var id = 'bs' + String(session.user.id).replace(/[^a-zA-Z0-9]/g, '');
+          return bloxdSpaceFetch('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&id=eq.' +
+            encodeURIComponent(session.user.id), null, session.access_token)
+            .catch(function () { return []; })
+            .then(function (rows) { return { id: id, profile: (rows && rows[0]) || {} }; });
+        })
+        .then(function (result) {
+          var list = accounts();
+          var known = list.some(function (entry) { return entry.id === result.id; });
+          if (!known) {
+            // An older device-only account with the same email stays, marked so the two can be told apart.
+            list.forEach(function (entry) { if (entry.email === email) entry.email = email + ' (device)'; });
+            list.push({ id: result.id, email: email, space: true });
+            var profile = result.profile;
+            var prefix = 'yemvideo-' + result.id + '-';
+            var name = String(profile.display_name || profile.username || email.split('@')[0]).slice(0, 30);
+            try {
+              localStorage.setItem('yemvideo-accounts', JSON.stringify(list));
+              localStorage.setItem(prefix + 'name', JSON.stringify(name));
+              if (profile.bio) localStorage.setItem(prefix + 'description', JSON.stringify(String(profile.bio).slice(0, 300)));
+              if (profile.avatar_url) localStorage.setItem(prefix + 'look', JSON.stringify(
+                { avatar: profile.avatar_url, accent: '#0056B3', banner: { type: 'preset', value: 5 }, handle: '' }));
+              localStorage.setItem(prefix + 'bloxd', JSON.stringify({
+                name: profile.is_bloxd_username_public && profile.bloxd_username ? profile.bloxd_username : (profile.username || name),
+                mode: '', about: String(profile.bio || '').slice(0, 80), picture: profile.avatar_url || '', space: profile.username || '' }));
+            } catch (err) { spaceButton.disabled = false; fail('This browser could not save the account.'); return; }
+          }
+          signIn(result.id);
+        })
+        .catch(function (error) {
+          spaceButton.disabled = false;
+          if (error.status === 400 || error.status === 401 || error.status === 403 || error.status === 422)
+            fail(/confirm/i.test(error.message) ? 'Confirm your email on BloxdSpace first, then try again.'
+              : 'BloxdSpace did not accept that email and password.', passwordInput);
+          else fail('Could not reach BloxdSpace. Check your connection and try again.');
+        });
     });
 
     // Show the screen when nobody is signed in (a missing account counts as signed out).

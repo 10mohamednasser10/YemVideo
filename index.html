@@ -2771,6 +2771,16 @@
     font-size: 12.5px;
   }
   
+  /* ---------- Channel community ---------- */
+  .community-card {
+    margin-top: 0;
+    margin-bottom: 12px;
+  }
+  
+  .community-card.open + .comment-form {
+    margin-top: 0;
+  }
+  
   /* ---------- Bloxd.io ---------- */
   .game-card {
     display: none;
@@ -3584,6 +3594,7 @@
       <button class="channel-tab" type="button" data-tab="home">Home</button>
       <button class="channel-tab" type="button" data-tab="cuts">Cuts</button>
       <button class="channel-tab" type="button" data-tab="posts">Posts</button>
+      <button class="channel-tab" type="button" data-tab="community" id="community-tab">Community</button>
     </div>
     <div class="channel-panel" data-panel="home">
       <div class="view-note" id="channel-note"></div>
@@ -3605,6 +3616,21 @@
       </form>
       <div class="view-note" id="channel-posts-note"></div>
       <div id="channel-posts"></div>
+    </div>
+    <div class="channel-panel" data-panel="community">
+      <div class="game-card community-card" id="community-card">
+        <div class="game-card-title" id="community-status"></div>
+        <div class="game-card-text" id="community-help"></div>
+        <div class="game-buttons">
+          <button class="form-button" id="community-toggle" type="button"></button>
+        </div>
+      </div>
+      <form class="comment-form" id="community-form">
+        <input class="form-input" id="community-input" type="text" maxlength="200" placeholder="Say something to the community" autocomplete="off">
+        <button class="form-button" type="submit">Send</button>
+      </form>
+      <div class="view-note" id="community-note"></div>
+      <div id="community-list"></div>
     </div>
   </div>
 
@@ -6034,12 +6060,15 @@
     var profileDescription = load('description', '');
     var profileDescriptionInput = document.getElementById('profile-description');
     var channelInfo = {
-      'YemVideo': { subscribers: '1.2M', about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.' },
+      'YemVideo': { subscribers: '1.2M', about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.',
+                    community: [['Sami', 'Loved the travel video. Where should the next trip be?'], ['Noor', 'Please bring back more of the old classics!']] },
       'AnimeZone': { subscribers: '860K', about: 'Anime rankings, fight breakdowns and episode reviews. New videos every week.' },
       'BlockBuilder': { subscribers: '38K', about: 'Bloxd.io gameplay, tips and builds. A fan channel, not run by the makers of the game.' },
-      'ProGamer': { subscribers: '415K', about: 'Challenges, hard levels and budget setup guides for players who want to get better.' },
+      'ProGamer': { subscribers: '415K', about: 'Challenges, hard levels and budget setup guides for players who want to get better.',
+                    community: [['Khalid', 'That budget setup guide saved me a lot of money.'], ['Maya', 'Which level should the next challenge be on?']] },
       'StreamHub': { subscribers: '92K', about: 'Live streams most nights. Come chat and play along with the community.' },
-      'Football Daily': { subscribers: '2.4M', about: 'Goals, highlights and match talk from leagues around the world, every day.' },
+      'Football Daily': { subscribers: '2.4M', about: 'Goals, highlights and match talk from leagues around the world, every day.',
+                    community: [['Omar', 'What a match last night!'], ['Lina', 'Who is everyone supporting this season?']] },
       'LaughBox': { subscribers: '5.6M', about: 'Funny clips and pet moments to brighten your day.' }
     };
     var channelShown = null;      // null means your own channel
@@ -6047,6 +6076,8 @@
 
     var ownPosts = load('posts', []);
     var channelTab = 'home';
+    var communityPublic = load('community-public', false);   // the owner chooses if their community shows
+    var communityPosts = load('community', {});              // { channel name ('' for your own): [[name, text, mine]] }
     var channelSort = 'latest';
     var ICON_ANALYTICS = '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="8" y1="17" x2="8" y2="12"></line><line x1="12" y1="17" x2="12" y2="8"></line><line x1="16" y1="17" x2="16" y2="14"></line></svg>';
     var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4L8 20l-5 1 1-5z"></path></svg>';
@@ -6146,6 +6177,11 @@
         document.getElementById('channel-analytics').classList.remove('open');
       }
 
+      // A community only shows when its owner made it public. The owner always sees their own.
+      var hasCommunity = own || !!info.community;
+      document.getElementById('community-tab').style.display = hasCommunity ? '' : 'none';
+      if (!hasCommunity && channelTab === 'community') channelTab = 'home';
+
       // Tabs
       document.querySelectorAll('.channel-tab').forEach(function (tab) {
         tab.classList.toggle('active', tab.dataset.tab === channelTab);
@@ -6189,6 +6225,30 @@
         postsBox.appendChild(post);
       });
       document.getElementById('channel-posts-note').textContent = posts.length ? '' : 'No posts yet.';
+
+      // Community tab
+      document.getElementById('community-card').classList.toggle('open', own);
+      if (own) {
+        document.getElementById('community-status').textContent = communityPublic ? 'Your community is public' : 'Your community is private';
+        document.getElementById('community-help').textContent = communityPublic
+          ? 'The Community tab shows on your channel for everyone.'
+          : 'Only you can see this tab. Make it public to show it on your channel.';
+        document.getElementById('community-toggle').textContent = communityPublic ? 'Make private' : 'Make public';
+      }
+      var mine = communityPosts[own ? '' : name] || [];
+      var messages = mine.concat(own ? [] : (info.community || []));
+      var communityBox = document.getElementById('community-list');
+      communityBox.textContent = '';
+      messages.forEach(function (entry) {
+        var row = el('div', 'comment-row');
+        row.appendChild(commentAvatar(entry));
+        var body = el('div', 'video-info');
+        body.appendChild(el('div', 'channel-name', '@' + (entry[2] ? profileName : entry[0])));
+        body.appendChild(el('div', 'comment-text', entry[1]));
+        row.appendChild(body);
+        communityBox.appendChild(row);
+      });
+      document.getElementById('community-note').textContent = messages.length ? '' : 'No messages yet. Be the first to say something.';
     }
 
     function renderAnalytics(videoCount) {
@@ -6294,6 +6354,24 @@
       if (!text || channelShown !== null) return;
       ownPosts.unshift(text);
       save('posts', ownPosts);
+      input.value = '';
+      renderChannel();
+    });
+    document.getElementById('community-toggle').addEventListener('click', function () {
+      if (channelShown !== null) return;
+      communityPublic = !communityPublic;
+      save('community-public', communityPublic);
+      renderChannel();
+    });
+    document.getElementById('community-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('community-input');
+      var text = input.value.trim();
+      if (!text) return;
+      var key = channelShown === null ? '' : channelShown;
+      if (!communityPosts[key]) communityPosts[key] = [];
+      communityPosts[key].unshift([profileName, text, 1]);
+      save('community', communityPosts);
       input.value = '';
       renderChannel();
     });
@@ -6594,7 +6672,7 @@
         this.textContent = 'Tap again to erase your videos, cuts, likes and name';
         return;
       }
-      ['name', 'description', 'look', 'friends', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
+      ['name', 'description', 'look', 'friends', 'community', 'community-public', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
         .forEach(function (key) { try { localStorage.removeItem(storeKey(key)); } catch (err) {} });
       location.reload();
     });

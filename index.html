@@ -13,42 +13,18 @@
     return 'yemvideo-' + (YEM_SESSION && YEM_SESSION !== 'guest' ? YEM_SESSION + '-' : '') + key;
   }
 
-  // ----- Firebase (online accounts and channels) -----
-  // Paste your Firebase web app config between the braces to turn it on, for example:
-  //   var YEM_FIREBASE = { apiKey: '...', authDomain: '...', projectId: '...', appId: '...' };
-  // While it is null, accounts stay on this device only.
-  var YEM_FIREBASE = null;
-  // Loads Firebase's own code, then tells whoever is waiting (true = loaded).
-  var yemFirebaseWaiting = [], yemFirebaseState = YEM_FIREBASE ? 'loading' : 'off';
-  function whenFirebaseSettles(run) {
-    if (yemFirebaseState === 'loading') yemFirebaseWaiting.push(run);
-    else run(yemFirebaseState === 'ready');
-  }
-  if (YEM_FIREBASE) {
-    (function () {
-      var parts = ['app', 'auth', 'firestore'];
-      function settle(state) {
-        yemFirebaseState = state;
-        yemFirebaseWaiting.splice(0).forEach(function (run) { run(state === 'ready'); });
-      }
-      function next() {
-        if (!parts.length) { settle('ready'); return; }
-        var script = document.createElement('script');
-        script.src = 'https://www.gstatic.com/firebasejs/13.5.0/firebase-' + parts.shift() + '-compat.js';
-        script.onload = next;
-        script.onerror = function () { settle('failed'); };
-        document.head.appendChild(script);
-      }
-      next();
-    })();
-  }
-
   // BloxdSpace (the Bloxd.io fan community). Its public key is the same one its own page uses.
   var BLOXDSPACE = {
     site: 'https://10mohamednasser10.github.io/BloxdSpace/',
     api: 'https://okbyhmyemlozqozgikxw.supabase.co',
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rYnlobXllbWxvenFvemdpa3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1ODM1MDcsImV4cCI6MjEwNTE1OTUwN30.vap83LCc-1k1WFwVhaesQRimfLlcl3jJeRS5DJVL58I'
   };
+  // ----- Supabase (online accounts and channels) -----
+  // YemVideo keeps its accounts in the same Supabase project as BloxdSpace, so one login
+  // works for both. To use a different project, put its URL and public (anon) key here.
+  // Set it to null to keep accounts on this device only.
+  var YEM_SUPABASE = { url: BLOXDSPACE.api, key: BLOXDSPACE.key };
+
   // Asks BloxdSpace for data. token is only given right after a BloxdSpace login.
   function bloxdSpaceFetch(path, options, token) {
     options = options || {};
@@ -7571,30 +7547,50 @@
       try { localStorage.removeItem('yemvideo-session'); } catch (err) {}
       var leave = function () { location.reload(); };
       var here = current();
-      if (cloud && here && here.cloud) cloud.auth.signOut().then(leave, leave);
+      var session = here && here.cloud ? localRead(here.id, 'cloud-session') : null;
+      if (here) { try { localStorage.removeItem('yemvideo-' + here.id + '-cloud-session'); } catch (err) {} }
+      if (cloud && session) cloudCall('/auth/v1/logout', { method: 'POST' }, session.access).then(leave, leave);
       else leave();
     }
 
-    // ----- Firebase: online accounts and channel profiles -----
-    var cloud = null;
-    var cloudSettled = !YEM_FIREBASE;
-    function startCloud(loaded) {
-      cloudSettled = true;
-      if (loaded && window.firebase && storageWorks) try {
-        firebase.initializeApp(YEM_FIREBASE);
-        cloud = { auth: firebase.auth(), db: firebase.firestore() };
-        if (YEM_FIREBASE.emulator) {   // only used when testing on a developer's computer
-          cloud.auth.useEmulator(YEM_FIREBASE.emulator.auth, { disableWarnings: true });
-          cloud.db.useEmulator(YEM_FIREBASE.emulator.firestore[0], YEM_FIREBASE.emulator.firestore[1]);
-        }
-      } catch (err) { cloud = null; }
-      document.getElementById('auth').classList.toggle('online', !!cloud);
-      document.getElementById('auth-small').textContent = cloud ? 'Your account works on any device.'
-        : YEM_FIREBASE ? 'The online service could not be loaded. Accounts are saved on this device only for now.'
-        : 'Accounts are saved on this device only.';
-      if (cloud) watchCloudAccount();
+    // ----- Supabase: online accounts and channel profiles -----
+    var cloud = !!(YEM_SUPABASE && YEM_SUPABASE.url && YEM_SUPABASE.key && storageWorks && window.fetch);
+    document.getElementById('auth').classList.toggle('online', cloud);
+    document.getElementById('auth-small').textContent = cloud ? 'Your account works on any device.'
+      : 'Accounts are saved on this device only.';
+
+    // One request to Supabase. token is the signed-in person's; without it the public key is used.
+    function cloudCall(path, options, token) {
+      options = options || {};
+      var headers = { apikey: YEM_SUPABASE.key, Authorization: 'Bearer ' + (token || YEM_SUPABASE.key), 'Content-Type': 'application/json' };
+      if (options.prefer) headers.Prefer = options.prefer;
+      return fetch(YEM_SUPABASE.url + path, { method: options.method || 'GET', headers: headers, body: options.body ? JSON.stringify(options.body) : undefined })
+        .then(function (response) {
+          return response.text().then(function (text) {
+            var data = null;
+            try { data = text ? JSON.parse(text) : null; } catch (err) {}
+            if (!response.ok) {
+              var error = new Error((data && (data.error_description || data.msg || data.message || data.error)) || 'The online service answered with an error.');
+              error.status = response.status;
+              throw error;
+            }
+            return data;
+          });
+        });
     }
-    if (YEM_FIREBASE) document.getElementById('auth-small').textContent = 'Connecting to the online service...';
+
+    function keepSession(id, data) {
+      localWrite(id, 'cloud-session', { access: data.access_token, refresh: data.refresh_token,
+                                        expires: Date.now() + ((data.expires_in || 3600) * 1000) });
+    }
+    // A working login token for this account, renewed when it is about to run out.
+    function cloudToken(id) {
+      var session = localRead(id, 'cloud-session');
+      if (!session || !session.refresh) { var gone = new Error('No online login.'); gone.status = 401; return Promise.reject(gone); }
+      if (session.expires - Date.now() > 60000) return Promise.resolve(session.access);
+      return cloudCall('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh } })
+        .then(function (data) { keepSession(id, data); return data.access_token; });
+    }
 
     var CHANNEL_KEYS = ['name', 'description', 'look', 'community-public'];
     function localRead(id, key) {
@@ -7618,59 +7614,121 @@
       localWrite(id, 'community-public', !!data.communityPublic);
       localWrite(id, 'cloud-stamp', data.updatedAt || 0);
     }
-    function pushChannel(user) {
-      var id = 'fb' + user.uid;
+    function accountOf(id) {
+      var found = null;
+      accounts().forEach(function (entry) { if (entry.id === id) found = entry; });
+      return found;
+    }
+    function channelHandle(data) {
+      return (data.look && data.look.handle) || String(data.name).trim().replace(/\s+/g, '-').replace(/[^\w.\-]/g, '') || 'channel';
+    }
+    function pushChannel(id) {
+      var entry = accountOf(id);
+      if (!entry || !entry.uid) return Promise.resolve();
       var data = localChannel(id);
-      data.updatedAt = Date.now();
-      localWrite(id, 'cloud-stamp', data.updatedAt);
-      return cloud.db.collection('channels').doc(user.uid).set(data, { merge: true });
+      var stamp = Date.now();
+      return cloudToken(id).then(function (token) {
+        return cloudCall('/rest/v1/yv_channels?on_conflict=id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: { id: entry.uid, name: data.name, handle: channelHandle(data), description: data.description,
+                  look: data.look, community_public: data.communityPublic, updated_at: stamp } }, token);
+      }).then(function () { localWrite(id, 'cloud-stamp', stamp); });
+    }
+    function fetchChannel(id, uid, token) {
+      return cloudCall('/rest/v1/yv_channels?select=*&limit=1&id=eq.' + encodeURIComponent(uid), null, token)
+        .then(function (rows) {
+          var row = rows && rows[0];
+          return row ? { name: row.name, description: row.description, look: row.look,
+                         communityPublic: row.community_public, updatedAt: Number(row.updated_at) || 0 } : null;
+        });
     }
 
     function cloudProblem(error) {
-      var code = (error && error.code) || '';
-      if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(code)) return 'Wrong email or password.';
-      if (/email-already-in-use/.test(code)) return 'That email already has an account. Log in instead.';
-      if (/weak-password/.test(code)) return 'Choose a stronger password (at least 6 characters).';
-      if (/invalid-email/.test(code)) return 'Enter a valid email address.';
-      if (/too-many-requests/.test(code)) return 'Too many tries. Wait a little and try again.';
-      if (/user-disabled/.test(code)) return 'This account has been turned off.';
-      if (/network-request-failed|unavailable/.test(code)) return 'Could not reach the online service. Check your connection and try again.';
-      if (/operation-not-allowed/.test(code)) return 'Email login is not turned on in the Firebase project yet.';
-      if (/permission-denied/.test(code)) return 'The online database refused this. Its security rules may not be set up yet.';
-      return 'Something went wrong with the online service. Try again.';
+      var text = (error && error.message) || '';
+      var status = error && error.status;
+      if (!status) return 'Could not reach the online service. Check your connection and try again.';
+      if (/confirm/i.test(text)) return 'Confirm your email with the link we sent, then log in.';
+      if (/invalid login|invalid.*credential/i.test(text)) return 'Wrong email or password.';
+      if (/already (registered|been registered|exists)/i.test(text)) return 'That email already has an account. Log in instead.';
+      if (/password/i.test(text) && /(least|weak|short|characters)/i.test(text)) return 'Choose a stronger password (at least 6 characters).';
+      if (/signups? (not allowed|disabled)/i.test(text)) return 'New accounts are turned off in the online service.';
+      if (status === 429 || /rate limit|too many/i.test(text)) return 'Too many tries. Wait a little and try again.';
+      if (/invalid.*email|email.*invalid/i.test(text)) return 'Enter a valid email address.';
+      return 'The online service refused this: ' + text;
     }
 
-    // After Firebase accepts the login: remember the account on this device and bring its channel here.
-    function cloudFinish(user, email, chosenName) {
-      var id = 'fb' + user.uid;
+    // After Supabase accepts the login: remember the account on this device and bring its channel here.
+    function cloudFinish(data, email, chosenName) {
+      var uid = String(data.user.id);
+      var id = 'bs' + uid.replace(/[^a-zA-Z0-9]/g, '');
       var list = accounts();
-      if (!list.some(function (entry) { return entry.id === id; })) {
-        list.push({ id: id, email: email, cloud: true });
-        try { localStorage.setItem('yemvideo-accounts', JSON.stringify(list)); }
-        catch (err) { fail('This browser could not save the account.'); return Promise.resolve(); }
-      }
-      var doc = cloud.db.collection('channels').doc(user.uid);
-      return doc.get().then(function (snapshot) {
-        if (snapshot.exists) { storeChannel(id, snapshot.data()); return; }
-        if (chosenName || !localRead(id, 'name')) localWrite(id, 'name', (chosenName || email.split('@')[0]).slice(0, 30));
-        return pushChannel(user);
+      var entry = null;
+      list.forEach(function (item) {
+        if (item.id === id) entry = item;
+        else if (item.email === email) item.email = email + ' (device)';   // an older device-only account
+      });
+      if (!entry) { entry = { id: id, email: email }; list.push(entry); }
+      entry.cloud = true;
+      entry.uid = uid;
+      try { localStorage.setItem('yemvideo-accounts', JSON.stringify(list)); }
+      catch (err) { fail('This browser could not save the account.'); return Promise.resolve(); }
+      keepSession(id, data);
+      if (chosenName) localWrite(id, 'name', chosenName.slice(0, 30));
+
+      return fetchChannel(id, uid, data.access_token).catch(function () { return null; }).then(function (channel) {
+        if (channel) { storeChannel(id, channel); return; }
+        if (localRead(id, 'name')) return pushChannel(id).catch(function () {});
+        // First time here: start the channel from the BloxdSpace profile, when there is one.
+        return cloudCall('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&id=eq.' +
+          encodeURIComponent(uid), null, data.access_token).catch(function () { return []; }).then(function (rows) {
+          var profile = (rows && rows[0]) || {};
+          var name = String(profile.display_name || profile.username || email.split('@')[0]).slice(0, 30);
+          localWrite(id, 'name', name);
+          if (profile.bio) localWrite(id, 'description', String(profile.bio).slice(0, 300));
+          if (profile.avatar_url) localWrite(id, 'look', { avatar: profile.avatar_url, accent: '#0056B3', banner: { type: 'preset', value: 5 }, handle: '' });
+          if (profile.username && !localRead(id, 'bloxd')) localWrite(id, 'bloxd', {
+            name: profile.is_bloxd_username_public && profile.bloxd_username ? profile.bloxd_username : profile.username,
+            mode: '', about: String(profile.bio || '').slice(0, 80), picture: profile.avatar_url || '', space: profile.username });
+          return pushChannel(id).catch(function () {});
+        });
       }).then(function () { signIn(id); });
+    }
+
+    function cloudSignUp(email, password, name, retry) {
+      var username = name.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
+      if (username.length < 3) username = 'user_' + username;
+      if (retry) username = username.slice(0, 15) + '_' + Math.floor(1000 + Math.random() * 9000);
+      return cloudCall('/auth/v1/signup', { method: 'POST', body: { email: email, password: password, data: { username: username } } })
+        .catch(function (error) {
+          // The name may already be taken on BloxdSpace: try once more with numbers added.
+          if (!retry && /database error/i.test(error.message)) return cloudSignUp(email, password, name, true);
+          throw error;
+        });
     }
 
     function cloudSubmit(email, password, chosenName) {
       var button = document.getElementById('auth-submit');
-      button.disabled = true;
+      var spaceButton = document.getElementById('auth-space');
+      button.disabled = spaceButton.disabled = true;
       note.textContent = chosenName ? 'Creating your account...' : 'Logging in...';
-      var step = chosenName ? cloud.auth.createUserWithEmailAndPassword(email, password)
-                            : cloud.auth.signInWithEmailAndPassword(email, password);
-      step.then(function (result) { return cloudFinish(result.user, email, chosenName); })
-        .catch(function (error) { button.disabled = false; fail(cloudProblem(error)); });
+      var step = chosenName ? cloudSignUp(email, password, chosenName)
+        : cloudCall('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: password } });
+      step.then(function (data) {
+        if (data && data.access_token && data.user) return cloudFinish(data, email, chosenName);
+        button.disabled = spaceButton.disabled = false;
+        // Sign-up worked but the email must be confirmed before the first login.
+        var user = data && (data.user || data);
+        if (user && user.identities && !user.identities.length) { fail('That email already has an account. Log in instead.'); return; }
+        if (user && user.id) localWrite('bs' + String(user.id).replace(/[^a-zA-Z0-9]/g, ''), 'name', chosenName.slice(0, 30));
+        setMode('login');
+        emailInput.value = email;
+        note.textContent = 'Account created. Open the confirmation link sent to ' + email + ', then log in.';
+      }).catch(function (error) { button.disabled = spaceButton.disabled = false; fail(cloudProblem(error)); });
     }
 
     document.getElementById('auth-forgot').addEventListener('click', function () {
       var email = emailInput.value.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Type your email first, then press this again.', emailInput); return; }
-      cloud.auth.sendPasswordResetEmail(email).then(function () {
+      cloudCall('/auth/v1/recover', { method: 'POST', body: { email: email } }).then(function () {
         note.textContent = 'If that email has an account, a reset link is on its way.';
       }, function (error) { fail(cloudProblem(error)); });
     });
@@ -7724,10 +7782,9 @@
       var existing = null;
       list.forEach(function (account) { if (account.email === email) existing = account; });
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Enter a valid email address.', emailInput); return; }
-      if (!cloudSettled) { fail('Still connecting to the online service. Try again in a moment.'); return; }
 
       if (mode === 'login') {
-        if (cloud && !(existing && (existing.hash || existing.space))) {
+        if (cloud && !(existing && existing.hash)) {
           if (!password) { fail('Enter your password.', passwordInput); return; }
           cloudSubmit(email, password, '');
           return;
@@ -7759,56 +7816,14 @@
       signIn(account.id);
     });
 
-    // Log in with a BloxdSpace account. The email and password go to BloxdSpace only, to be
-    // checked there. YemVideo keeps neither the password nor the login token.
-    var spaceButton = document.getElementById('auth-space');
-    spaceButton.addEventListener('click', function () {
-      if (!storageWorks) { fail('This browser cannot save accounts here. Continue as guest instead.'); return; }
+    // "Log in with BloxdSpace" is the same online login: BloxdSpace and YemVideo share accounts.
+    document.getElementById('auth-space').addEventListener('click', function () {
+      if (!cloud) { fail('Online accounts are not available in this browser.'); return; }
       var email = emailInput.value.trim().toLowerCase();
       var password = passwordInput.value;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Enter your BloxdSpace email address.', emailInput); return; }
       if (!password) { fail('Enter your BloxdSpace password.', passwordInput); return; }
-      spaceButton.disabled = true;
-      note.textContent = 'Checking with BloxdSpace...';
-      bloxdSpaceFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: password }) })
-        .then(function (session) {
-          if (!session || !session.user || !session.user.id) throw new Error('BloxdSpace did not confirm the login.');
-          var id = 'bs' + String(session.user.id).replace(/[^a-zA-Z0-9]/g, '');
-          return bloxdSpaceFetch('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&id=eq.' +
-            encodeURIComponent(session.user.id), null, session.access_token)
-            .catch(function () { return []; })
-            .then(function (rows) { return { id: id, profile: (rows && rows[0]) || {} }; });
-        })
-        .then(function (result) {
-          var list = accounts();
-          var known = list.some(function (entry) { return entry.id === result.id; });
-          if (!known) {
-            // An older device-only account with the same email stays, marked so the two can be told apart.
-            list.forEach(function (entry) { if (entry.email === email) entry.email = email + ' (device)'; });
-            list.push({ id: result.id, email: email, space: true });
-            var profile = result.profile;
-            var prefix = 'yemvideo-' + result.id + '-';
-            var name = String(profile.display_name || profile.username || email.split('@')[0]).slice(0, 30);
-            try {
-              localStorage.setItem('yemvideo-accounts', JSON.stringify(list));
-              localStorage.setItem(prefix + 'name', JSON.stringify(name));
-              if (profile.bio) localStorage.setItem(prefix + 'description', JSON.stringify(String(profile.bio).slice(0, 300)));
-              if (profile.avatar_url) localStorage.setItem(prefix + 'look', JSON.stringify(
-                { avatar: profile.avatar_url, accent: '#0056B3', banner: { type: 'preset', value: 5 }, handle: '' }));
-              localStorage.setItem(prefix + 'bloxd', JSON.stringify({
-                name: profile.is_bloxd_username_public && profile.bloxd_username ? profile.bloxd_username : (profile.username || name),
-                mode: '', about: String(profile.bio || '').slice(0, 80), picture: profile.avatar_url || '', space: profile.username || '' }));
-            } catch (err) { spaceButton.disabled = false; fail('This browser could not save the account.'); return; }
-          }
-          signIn(result.id);
-        })
-        .catch(function (error) {
-          spaceButton.disabled = false;
-          if (error.status === 400 || error.status === 401 || error.status === 403 || error.status === 422)
-            fail(/confirm/i.test(error.message) ? 'Confirm your email on BloxdSpace first, then try again.'
-              : 'BloxdSpace did not accept that email and password.', passwordInput);
-          else fail('Could not reach BloxdSpace. Check your connection and try again.');
-        });
+      cloudSubmit(email, password, '');
     });
 
     // Show the screen when nobody is signed in (a missing account counts as signed out).
@@ -7816,28 +7831,26 @@
     if (account && signedIn().indexOf(account.id) === -1) keepSignedIn(signedIn().concat([account.id]));
 
     // Signed in with an online account: keep the channel on this device and online the same.
-    function watchCloudAccount() {
-      if (!(account && account.cloud)) return;
-      var stopWatching = cloud.auth.onAuthStateChanged(function (user) {
-        stopWatching();
-        if (!user || 'fb' + user.uid !== account.id) { signOut(); return; }   // the online login ended
-        var pushTimer = null;
-        window.yemCloudSave = function (key) {
-          if (CHANNEL_KEYS.indexOf(key) === -1) return;
-          clearTimeout(pushTimer);
-          pushTimer = setTimeout(function () { pushChannel(user).catch(function () {}); }, 800);
-        };
-        cloud.db.collection('channels').doc(user.uid).get().then(function (snapshot) {
-          if (!snapshot.exists) return pushChannel(user);
-          var data = snapshot.data();
-          if ((data.updatedAt || 0) > (localRead(account.id, 'cloud-stamp') || 0)) {
-            storeChannel(account.id, data);   // changed on another device: show the newer one
+    if (cloud && account && account.cloud && account.uid) {
+      var pushTimer = null;
+      window.yemCloudSave = function (key) {
+        if (CHANNEL_KEYS.indexOf(key) === -1) return;
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(function () { pushChannel(account.id).catch(function () {}); }, 800);
+      };
+      cloudToken(account.id).then(function (token) {
+        return fetchChannel(account.id, account.uid, token).then(function (channel) {
+          if (!channel) return pushChannel(account.id);
+          if (channel.updatedAt > (localRead(account.id, 'cloud-stamp') || 0)) {
+            storeChannel(account.id, channel);   // changed on another device: show the newer one
             location.reload();
           }
-        }).catch(function () {});
+        });
+      }).catch(function (error) {
+        // The online login has ended (for example the password was changed): ask to log in again.
+        if (error && (error.status === 400 || error.status === 401)) signOut();
       });
     }
-    whenFirebaseSettles(startCloud);
 
     // ----- Accounts window (the Accounts pill on the profile) -----
     var accountsDim = document.getElementById('accounts-dim');
@@ -7920,7 +7933,6 @@
         others.appendChild(email);
         var row = accountRow(channelOf(other.id), 'button');
         var loggedIn = ready.indexOf(other.id) !== -1;
-        if (other.cloud) loggedIn = !!(cloud && cloud.auth.currentUser && 'fb' + cloud.auth.currentUser.uid === other.id);
         addMeta(row, loggedIn ? '0 subscribers' : 'Logged out - tap to log in');
         row.addEventListener('click', function () {
           if (loggedIn) signIn(other.id);

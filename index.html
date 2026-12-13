@@ -2790,6 +2790,83 @@
     transition: transform 0.25s ease, width 0.25s ease;
   }
   
+  /* ---------- Bloxd.io profile card ---------- */
+  .bloxd-profile {
+    margin-bottom: 12px;
+  }
+  
+  .bloxd-top {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+  
+  .bloxd-show {
+    align-items: center;
+    display: flex;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  
+  .bloxd-player {
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    overflow: hidden;
+    background: #303134;
+    border-radius: 12px;
+    font-size: 2rem;
+    font-weight: 700;
+    color: white;
+  }
+  
+  .bloxd-player img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .bloxd-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+    overflow-wrap: anywhere;
+  }
+  
+  .bloxd-form {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  
+  .bloxd-profile.editing .bloxd-form {
+    display: flex;
+  }
+  
+  .bloxd-profile.editing .bloxd-show,
+  .bloxd-profile.editing #bloxd-play,
+  .bloxd-profile.editing #bloxd-edit {
+    display: none;
+  }
+  
+  .bloxd-note {
+    padding: 6px 0 0;
+  }
+  
+  .bloxd-note:empty {
+    display: none;
+  }
+  
+  .bloxd-small {
+    margin-top: 10px;
+    font-size: 0.75rem;
+    color: #777777;
+  }
+  
   /* ---------- Channel community ---------- */
   .community-card {
     margin-top: 0;
@@ -3495,6 +3572,43 @@
     <div class="profile-buttons">
       <button class="profile-action primary" id="open-channel" type="button">View channel</button>
       <button class="profile-action" id="edit-channel" type="button">Edit channel</button>
+    </div>
+    <div class="game-card open bloxd-profile" id="bloxd-profile">
+      <div class="bloxd-top">
+        <div class="game-card-title">Bloxd.io profile</div>
+        <button class="search-clear" id="bloxd-edit" type="button">Edit</button>
+      </div>
+      <div class="bloxd-show" id="bloxd-show">
+        <div class="bloxd-player" id="bloxd-player"></div>
+        <div class="video-info">
+          <div class="bloxd-name" id="bloxd-name"></div>
+          <div class="game-card-text" id="bloxd-mode"></div>
+          <div class="game-card-text" id="bloxd-about"></div>
+        </div>
+      </div>
+      <form class="bloxd-form" id="bloxd-form">
+        <label class="form-label" for="bloxd-name-input">Bloxd.io username</label>
+        <input class="form-input" id="bloxd-name-input" type="text" maxlength="30" placeholder="Your name in the game" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label class="form-label" for="bloxd-mode-input">Favourite mode</label>
+        <input class="form-input" id="bloxd-mode-input" type="text" maxlength="30" placeholder="For example BedWars" autocomplete="off">
+        <label class="form-label" for="bloxd-about-input">About your player</label>
+        <input class="form-input" id="bloxd-about-input" type="text" maxlength="80" placeholder="Anything you want to say" autocomplete="off">
+        <div class="game-buttons">
+          <button class="form-button game-link" id="bloxd-picture" type="button">Choose player picture</button>
+          <button class="form-button game-link" id="bloxd-picture-remove" type="button">Remove picture</button>
+        </div>
+        <div class="game-buttons">
+          <button class="form-button" type="submit">Save</button>
+          <button class="form-button game-link" id="bloxd-cancel" type="button">Cancel</button>
+        </div>
+        <input id="bloxd-file" type="file" accept="image/*" hidden>
+      </form>
+      <div class="view-note bloxd-note" id="bloxd-note"></div>
+      <div class="game-buttons" id="bloxd-play">
+        <button class="form-button game-play" type="button">Play here</button>
+        <a class="form-button game-link" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
+      </div>
+      <div class="bloxd-small">Filled in by you. YemVideo cannot read profiles from Bloxd.io.</div>
     </div>
     <form class="add-form profile-panel" id="profile-form">
       <label class="form-label" for="profile-input">Channel name</label>
@@ -6669,7 +6783,93 @@
       document.getElementById('library-note').textContent = /^0 /.test(count) ? empty : '';
     }
 
+    // ----- Bloxd.io profile card (typed in by hand; nothing is read from Bloxd) -----
+    var bloxd = load('bloxd', { name: '', mode: '', about: '', picture: '' });
+    var bloxdCard = document.getElementById('bloxd-profile');
+    var bloxdDraftPicture = '';
+
+    function paintBloxdPlayer(picture, name) {
+      var box = document.getElementById('bloxd-player');
+      box.textContent = '';
+      if (picture) {
+        var img = document.createElement('img');
+        img.alt = 'Bloxd.io player picture';
+        img.src = picture;
+        box.appendChild(img);
+      } else {
+        box.textContent = name ? name.charAt(0).toUpperCase() : '?';
+      }
+    }
+
+    function renderBloxd() {
+      bloxdCard.classList.remove('editing');
+      paintBloxdPlayer(bloxd.picture, bloxd.name);
+      document.getElementById('bloxd-name').textContent = bloxd.name || 'No Bloxd.io player yet';
+      document.getElementById('bloxd-mode').textContent = bloxd.name
+        ? (bloxd.mode ? 'Favourite mode: ' + bloxd.mode : '') : 'Press Edit to add your username and player picture.';
+      document.getElementById('bloxd-about').textContent = bloxd.name ? bloxd.about : '';
+    }
+
+    document.getElementById('bloxd-edit').addEventListener('click', function () {
+      document.getElementById('bloxd-name-input').value = bloxd.name;
+      document.getElementById('bloxd-mode-input').value = bloxd.mode;
+      document.getElementById('bloxd-about-input').value = bloxd.about;
+      bloxdDraftPicture = bloxd.picture;
+      document.getElementById('bloxd-note').textContent = bloxdDraftPicture ? 'A player picture is set.' : '';
+      bloxdCard.classList.add('editing');
+    });
+    document.getElementById('bloxd-cancel').addEventListener('click', function () {
+      document.getElementById('bloxd-note').textContent = '';
+      renderBloxd();
+    });
+    document.getElementById('bloxd-picture').addEventListener('click', function () {
+      document.getElementById('bloxd-file').click();
+    });
+    document.getElementById('bloxd-picture-remove').addEventListener('click', function () {
+      bloxdDraftPicture = '';
+      document.getElementById('bloxd-note').textContent = 'Picture removed. Press Save to keep the change.';
+    });
+    document.getElementById('bloxd-file').addEventListener('change', function () {
+      var file = this.files[0];
+      this.value = '';
+      var note = document.getElementById('bloxd-note');
+      if (!file) return;
+      if (file.type.indexOf('image/') !== 0) { note.textContent = 'Choose a picture file.'; return; }
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 240;
+        var scale = Math.max(240 / img.naturalWidth, 240 / img.naturalHeight);
+        var w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+        canvas.getContext('2d').drawImage(img, (240 - w) / 2, (240 - h) / 2, w, h);
+        URL.revokeObjectURL(url);
+        bloxdDraftPicture = canvas.toDataURL('image/jpeg', 0.85);
+        note.textContent = 'Picture chosen. Press Save to keep it.';
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        note.textContent = 'That picture could not be opened.';
+      };
+      img.src = url;
+    });
+    document.getElementById('bloxd-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var note = document.getElementById('bloxd-note');
+      var name = document.getElementById('bloxd-name-input').value.trim();
+      if (!name) {
+        note.textContent = 'Type your Bloxd.io username.';
+        document.getElementById('bloxd-name-input').focus();
+        return;
+      }
+      bloxd = { name: name, mode: document.getElementById('bloxd-mode-input').value.trim(),
+                about: document.getElementById('bloxd-about-input').value.trim(), picture: bloxdDraftPicture };
+      note.textContent = save('bloxd', bloxd) ? '' : 'Saved for now, but this browser could not keep it for next time.';
+      renderBloxd();
+    });
+
     function renderProfile() {
+      renderBloxd();
       paintOwnAvatar(document.getElementById('profile-avatar'));
       document.getElementById('profile-name').textContent = profileName;
       document.getElementById('profile-handle').textContent = ownHandle();
@@ -6721,7 +6921,7 @@
         this.textContent = 'Tap again to erase your videos, cuts, likes and name';
         return;
       }
-      ['name', 'description', 'look', 'friends', 'community', 'community-public', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
+      ['name', 'description', 'look', 'friends', 'bloxd', 'community', 'community-public', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
         .forEach(function (key) { try { localStorage.removeItem(storeKey(key)); } catch (err) {} });
       location.reload();
     });

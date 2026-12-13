@@ -4934,7 +4934,8 @@
     var openSound = null;
     var toastTimer;
 
-    function allCuts() { return userCuts.concat(sampleCuts); }
+    var remoteCuts = [];                      // cuts other people posted online
+    function allCuts() { return userCuts.concat(remoteCuts, sampleCuts); }
     function cutPicture(cut) { return cut.picture || (cut.pic ? 'https://picsum.photos/id/' + cut.pic + '/540/960' : fallbackPicture()); }
     function cutChannel(cut) { return cut.own ? profileName : cut.channel; }
     function cutFilter(cut) { return cut.effect && EFFECTS[cut.effect] ? EFFECTS[cut.effect] : ''; }
@@ -5411,6 +5412,7 @@
       userCuts.unshift(cut);
       notify('Your cut is live', cut.title, { type: 'cut', id: cut.id });
       save('cuts', userCuts);
+      if (window.yemCloudPublish) window.yemCloudPublish('cut', cut);
       renderCuts();
       cancelRemix();
       startCut = cut.id;
@@ -5856,6 +5858,7 @@
         ownVideos.unshift(data);
         notify('Your video is live', data.title, { type: 'video', key: data.id });
         var keptVideo = save('videos', ownVideos);
+        if (window.yemCloudPublish) window.yemCloudPublish('video', data);
         if (window.clearVideoSearch) window.clearVideoSearch();
         var newCard = createCard(data);
         grid.insertBefore(newCard, grid.firstChild);
@@ -5873,6 +5876,7 @@
       userCuts.unshift(cut);
       notify('Your cut is live', cut.title, { type: 'cut', id: cut.id });
       var kept = save('cuts', userCuts);
+      if (window.yemCloudPublish) window.yemCloudPublish('cut', cut);
       camText.value = '';
       renderCuts();
       closeCamera();
@@ -5933,6 +5937,7 @@
       card.dataset.tags = data.category;
       card.dataset.own = '1';
       if (data.id) card.dataset.vid = data.id;
+      if (data.video) card.dataset.video = data.video;
       if (data.effect) card.dataset.effect = data.effect;
       var box = el('div', 'thumbnail-container');
       var wrap = el('div', 'thumbnail');
@@ -5963,6 +5968,86 @@
     });
     if (ownVideos.length && window.refreshSearchIndex) window.refreshSearchIndex();
 
+    // ----- What the online layer (further down) needs from the app -----
+    function findOwn(kind, id) {
+      var list = kind === 'video' ? ownVideos : userCuts, found = null;
+      list.forEach(function (item) { if (item.id === id) found = item; });
+      return found;
+    }
+    window.yemApp = {
+      // The clip chosen for a post, while this visit lasts.
+      clipOf: function (id) { return sessionVideos[id] || ''; },
+      tell: function (text, sub, target) { notify(text, sub, target); },
+      // A post finished uploading: remember where its video lives.
+      uploaded: function (kind, id, videoUrl) {
+        var item = findOwn(kind, id);
+        if (!item) return;
+        item.online = true;
+        if (videoUrl) item.video = videoUrl;
+        save(kind === 'video' ? 'videos' : 'cuts', kind === 'video' ? ownVideos : userCuts);
+        if (kind === 'video' && videoUrl) {
+          var card = grid.querySelector('.video-card[data-vid="' + id + '"]');
+          if (card) card.dataset.video = videoUrl;
+        }
+      },
+      // Posts made with this account on another device.
+      adopt: function (posts) {
+        var changedVideos = false, changedCuts = false;
+        posts.slice().reverse().forEach(function (post) {
+          if (findOwn(post.kind, post.local_id)) return;
+          if (post.kind === 'video') {
+            var data = { id: post.local_id, title: post.title, category: post.category || 'Other', duration: post.duration || '0:00',
+                         picture: post.picture_url || '', video: post.video_url || '', online: true };
+            if (post.effect) data.effect = post.effect;
+            ownVideos.unshift(data);
+            grid.insertBefore(createCard(data), grid.firstChild);
+            changedVideos = true;
+          } else {
+            var cut = { id: post.local_id, title: post.title, views: '0 views', likes: 0, sound: sounds[post.sound] ? post.sound : 'orig',
+                        picture: post.picture_url || '', video: post.video_url || '', own: true, online: true };
+            if (post.effect) cut.effect = post.effect;
+            userCuts.unshift(cut);
+            changedCuts = true;
+          }
+        });
+        if (changedVideos) save('videos', ownVideos);
+        if (changedCuts) save('cuts', userCuts);
+        return changedVideos || changedCuts;
+      },
+      // Posts from other people. channels maps an owner id to { name, avatar, accent }.
+      show: function (posts, channels) {
+        remoteCuts = [];
+        grid.querySelectorAll('.video-card[data-remote]').forEach(function (card) { card.remove(); });
+        var firstSample = grid.querySelector('.video-card:not([data-own])');
+        posts.forEach(function (post) {
+          var channel = channels[post.owner] || { name: 'YemVideo user' };
+          if (post.kind === 'cut') {
+            var cut = { id: 'r' + post.id, title: post.title, channel: channel.name, views: '0 views', likes: 0,
+                        sound: sounds[post.sound] ? post.sound : 'orig', picture: post.picture_url || '', video: post.video_url || '' };
+            if (post.effect) cut.effect = post.effect;
+            remoteCuts.push(cut);
+            return;
+          }
+          var card = createCard({ id: 'r' + post.id, title: post.title, category: post.category || 'Other', duration: post.duration || '0:00',
+                                  picture: post.picture_url || '', video: post.video_url || '', effect: post.effect });
+          delete card.dataset.own;
+          card.dataset.remote = '1';
+          var avatar = card.querySelector('.own-avatar');
+          avatar.classList.remove('own-avatar');
+          paintAvatar(avatar, { avatar: channel.avatar || '', accent: channel.accent || ACCENTS[0] }, channel.name);
+          var name = card.querySelector('.own-name');
+          name.classList.remove('own-name');
+          name.textContent = channel.name;
+          card.querySelector('.video-meta').textContent = '0 views • ' + longAgo(post.created_at);
+          grid.insertBefore(card, firstSample);
+        });
+        renderCuts();
+        if (window.refreshSearchIndex) window.refreshSearchIndex();
+        if (!document.getElementById('search-status').classList.contains('show')) applyCategory();
+      },
+      refreshCuts: function () { renderCuts(); if (window.refreshSearchIndex) window.refreshSearchIndex(); }
+    };
+
     var addForm = document.getElementById('add-form');
     var addTitle = document.getElementById('add-title');
     var addCategory = document.getElementById('add-category');
@@ -5990,6 +6075,7 @@
         ownVideos.unshift(data);
         notify('Your video is live', data.title, { type: 'video', key: data.id });
         var kept = save('videos', ownVideos);
+        if (window.yemCloudPublish) window.yemCloudPublish('video', data);
         if (window.clearVideoSearch) window.clearVideoSearch();
         grid.insertBefore(createCard(data), grid.firstChild);
         if (window.refreshSearchIndex) window.refreshSearchIndex();
@@ -6071,7 +6157,7 @@
       button.addEventListener('click', function () { openSpace(''); });
     });
 
-    function timeAgo(text) {
+    function longAgo(text) {
       var minutes = Math.max(0, Math.round((Date.now() - new Date(text).getTime()) / 60000));
       if (isNaN(minutes)) return '';
       if (minutes < 1) return 'just now';
@@ -6107,7 +6193,7 @@
             var parts = [];
             if (author) parts.push(author);
             if (post.type) parts.push(post.type.charAt(0).toUpperCase() + post.type.slice(1));
-            if (post.created_at) parts.push(timeAgo(post.created_at));
+            if (post.created_at) parts.push(longAgo(post.created_at));
             row.appendChild(el('div', 'video-meta', parts.join(' • ')));
             row.addEventListener('click', function () { openSpace('p/' + encodeURIComponent(post.id)); });
             box.appendChild(row);
@@ -7894,6 +7980,100 @@
         if (error && (error.status === 400 || error.status === 401)) signOut();
       });
     }
+
+    // ----- Videos and cuts online -----
+    var MEDIA = 'yv-media';
+    var MEDIA_LIMIT = 50 * 1024 * 1024;   // Supabase's free plan takes files up to 50 MB
+    function uploadFile(path, blob, token) {
+      return fetch(YEM_SUPABASE.url + '/storage/v1/object/' + MEDIA + '/' + path, {
+        method: 'POST',
+        headers: { apikey: YEM_SUPABASE.key, Authorization: 'Bearer ' + token, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'true' },
+        body: blob
+      }).then(function (response) {
+        if (response.ok) return YEM_SUPABASE.url + '/storage/v1/object/public/' + MEDIA + '/' + path;
+        return response.text().then(function (text) {
+          var message = 'The file could not be uploaded.';
+          try { message = JSON.parse(text).message || message; } catch (err) {}
+          var error = new Error(message);
+          error.status = response.status;
+          throw error;
+        });
+      });
+    }
+    function blobFrom(url) {
+      if (!url) return Promise.resolve(null);
+      return fetch(url).then(function (response) { return response.blob(); }).catch(function () { return null; });
+    }
+    function extensionOf(blob) {
+      var type = (blob.type || '').split(';')[0];
+      return { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/ogg': 'ogv', 'video/x-matroska': 'mkv' }[type] || 'mp4';
+    }
+
+    if (cloud && account && account.cloud && account.uid) {
+      // Called by the app each time you post a video or a cut.
+      window.yemCloudPublish = function (kind, data) {
+        var app = window.yemApp;
+        var folder = account.uid + '/' + data.id;
+        var token, pictureUrl = '', videoUrl = '', skipped = '';
+        cloudToken(account.id).then(function (value) {
+          token = value;
+          return pushChannel(account.id);   // the channel has to exist online before its posts
+        }).then(function () {
+          return blobFrom(/^data:/.test(data.picture || '') ? data.picture : '');
+        }).then(function (picture) {
+          return picture ? uploadFile(folder + '.jpg', picture, token) : '';
+        }).then(function (url) {
+          pictureUrl = url;
+          return blobFrom(app.clipOf(data.id));
+        }).then(function (clip) {
+          if (!clip) return '';
+          if (clip.size > MEDIA_LIMIT) { skipped = 'The clip is over 50 MB, so only its picture and title are online.'; return ''; }
+          return uploadFile(folder + '.' + extensionOf(clip), clip, token);
+        }).then(function (url) {
+          videoUrl = url;
+          return cloudCall('/rest/v1/yv_posts?on_conflict=owner,local_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+            body: { owner: account.uid, kind: kind, local_id: data.id, title: data.title, category: data.category || null,
+                    duration: data.duration || null, effect: data.effect || null, sound: data.sound || null,
+                    picture_url: pictureUrl || null, video_url: videoUrl || null } }, token);
+        }).then(function () {
+          app.uploaded(kind, data.id, videoUrl);
+          app.tell('Saved online', skipped || '"' + data.title + '" can now be seen by everyone.',
+                   kind === 'video' ? { type: 'video', key: data.id } : { type: 'cut', id: data.id });
+        }).catch(function (error) {
+          var why = !error.status ? 'No connection to the online service.'
+            : /bucket|not found/i.test(error.message) && error.status !== 401 ? 'The online storage is not set up yet (run the setup script again).'
+            : /relation|schema cache|yv_posts/i.test(error.message) ? 'The online database is not set up yet (run the setup script again).'
+            : /exceeded|too large|payload/i.test(error.message) ? 'The file is too large for the online storage.'
+            : error.message;
+          app.tell('Not saved online', '"' + data.title + '" is on this device only. ' + why);
+        });
+      };
+    }
+
+    // Everyone (guests too) sees what has been posted online.
+    function loadOnlinePosts() {
+      var app = window.yemApp;
+      if (!cloud || !app) return;
+      cloudCall('/rest/v1/yv_posts?select=id,owner,kind,local_id,title,category,duration,effect,sound,picture_url,video_url,created_at&order=created_at.desc&limit=60')
+        .then(function (posts) {
+          posts = posts || [];
+          var myUid = account && account.cloud ? account.uid : '';
+          var mine = posts.filter(function (post) { return post.owner === myUid; });
+          var others = posts.filter(function (post) { return post.owner !== myUid; });
+          var changed = mine.length ? app.adopt(mine) : false;
+          var owners = [];
+          others.forEach(function (post) { if (owners.indexOf(post.owner) === -1) owners.push(post.owner); });
+          if (!owners.length) { if (changed) app.refreshCuts(); return; }
+          return cloudCall('/rest/v1/yv_channels?select=id,name,avatar:look->>avatar,accent:look->>accent&id=in.(' + owners.join(',') + ')')
+            .catch(function () { return []; })
+            .then(function (rows) {
+              var channels = {};
+              (rows || []).forEach(function (row) { channels[row.id] = { name: row.name, avatar: row.avatar, accent: row.accent }; });
+              app.show(others, channels);
+            });
+        }).catch(function () {});
+    }
+    loadOnlinePosts();
 
     // ----- Accounts window (the Accounts pill on the profile) -----
     var accountsDim = document.getElementById('accounts-dim');

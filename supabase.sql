@@ -1,5 +1,5 @@
 -- YemVideo: run this once in the Supabase SQL editor (Dashboard > SQL Editor > New query > Run).
--- It is safe to run again. It adds YemVideo's channel table next to BloxdSpace's tables
+-- It is safe to run again. It adds YemVideo's tables and its file storage,
 -- and does not change anything that already exists.
 
 create table if not exists public.yv_channels (
@@ -29,3 +29,72 @@ create policy "yv_channels_update_own" on public.yv_channels
 
 grant select on public.yv_channels to anon, authenticated;
 grant insert, update on public.yv_channels to authenticated;
+
+
+-- ---------- Videos and cuts ----------
+create table if not exists public.yv_posts (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references public.yv_channels (id) on delete cascade,
+  kind text not null check (kind in ('video', 'cut')),
+  local_id text not null,
+  title text not null default '',
+  category text,
+  duration text,
+  effect text,
+  sound text,
+  picture_url text,
+  video_url text,
+  created_at timestamptz not null default now(),
+  unique (owner, local_id)
+);
+
+create index if not exists yv_posts_created_at on public.yv_posts (created_at desc);
+
+alter table public.yv_posts enable row level security;
+
+-- Everyone can see posts; a person can only add, change or delete their own.
+drop policy if exists "yv_posts_read" on public.yv_posts;
+create policy "yv_posts_read" on public.yv_posts
+  for select using (true);
+
+drop policy if exists "yv_posts_insert_own" on public.yv_posts;
+create policy "yv_posts_insert_own" on public.yv_posts
+  for insert to authenticated with check (auth.uid() = owner);
+
+drop policy if exists "yv_posts_update_own" on public.yv_posts;
+create policy "yv_posts_update_own" on public.yv_posts
+  for update to authenticated using (auth.uid() = owner) with check (auth.uid() = owner);
+
+drop policy if exists "yv_posts_delete_own" on public.yv_posts;
+create policy "yv_posts_delete_own" on public.yv_posts
+  for delete to authenticated using (auth.uid() = owner);
+
+grant select on public.yv_posts to anon, authenticated;
+grant insert, update, delete on public.yv_posts to authenticated;
+
+-- ---------- File storage for the video and picture files ----------
+-- A public bucket: anyone can watch, files are limited to 50 MB (the free plan's limit).
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('yv-media', 'yv-media', true, 52428800)
+on conflict (id) do nothing;
+
+-- A person can only put files in their own folder (the folder is named after their user id).
+drop policy if exists "yv_media_read" on storage.objects;
+create policy "yv_media_read" on storage.objects
+  for select using (bucket_id = 'yv-media');
+
+drop policy if exists "yv_media_insert_own" on storage.objects;
+create policy "yv_media_insert_own" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "yv_media_update_own" on storage.objects;
+create policy "yv_media_update_own" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "yv_media_delete_own" on storage.objects;
+create policy "yv_media_delete_own" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);

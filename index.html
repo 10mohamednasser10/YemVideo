@@ -6,6 +6,13 @@
   <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
   <title> YemVideo || The next Generations of Social Media!</title>
   <script>
+  // Which account is signed in on this device. Each account keeps its own saved data.
+  var YEM_SESSION = null;
+  try { YEM_SESSION = localStorage.getItem('yemvideo-session'); } catch (err) {}
+  function storeKey(key) {
+    return 'yemvideo-' + (YEM_SESSION && YEM_SESSION !== 'guest' ? YEM_SESSION + '-' : '') + key;
+  }
+
   // If a thumbnail or avatar image cannot be loaded, show a built-in picture instead.
   var fallbackCount = 0;
   document.addEventListener('error', function (e) {
@@ -2692,6 +2699,122 @@
     stroke: red;
   }
   
+  /* ---------- Log in / sign up ---------- */
+  .auth {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    z-index: 900;
+    display: none;
+    background:
+      radial-gradient(520px 280px at 85% -60px, rgba(255, 59, 59, 0.22), transparent 70%),
+      radial-gradient(420px 260px at -10% 120px, rgba(245, 190, 90, 0.12), transparent 70%),
+      #0b0b0d;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    color: #f4f4f6;
+  }
+  
+  .auth.open {
+    display: block;
+  }
+  
+  .auth-box {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 48px 22px 32px;
+  }
+  
+  .auth-logo {
+    width: 64px;
+    height: 46px;
+    gap: 9px;
+    animation: none;
+  }
+  
+  .auth-logo div {
+    width: 6px;
+    height: 26px;
+    animation: none;
+  }
+  
+  .auth-title {
+    margin-top: 22px;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+  }
+  
+  .auth-sub {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    color: #a9a9b3;
+  }
+  
+  .auth-tabs {
+    display: flex;
+    gap: 4px;
+    margin-top: 24px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 4px;
+  }
+  
+  .auth-tab {
+    flex: 1;
+    height: 38px;
+    background: none;
+    border: none;
+    border-radius: 10px;
+    color: #a9a9b3;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  
+  .auth-tab.active {
+    background: white;
+    color: black;
+  }
+  
+  .auth-field {
+    display: none;
+  }
+  
+  .auth.signup .auth-field {
+    display: block;
+  }
+  
+  .auth-show {
+    background: none;
+    border: none;
+    color: #ff8a6b;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  
+  .auth-small {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #6d6d78;
+  }
+  
+  .account-line {
+    font-size: 0.9rem;
+    color: #f1f1f1;
+    overflow-wrap: anywhere;
+  }
+  
   /* ---------- Loading screen ---------- */
   .splash {
     position: fixed;
@@ -2783,6 +2906,33 @@
   }
   
   </style>
+  <div class="auth" id="auth">
+    <form class="auth-box" id="auth-form" novalidate>
+      <div class="splash-logo auth-logo"><div></div><div></div></div>
+      <div class="auth-title" id="auth-title">Welcome back</div>
+      <div class="auth-sub" id="auth-sub">Log in to your YemVideo account</div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" type="button" data-auth="login">Log in</button>
+        <button class="auth-tab" type="button" data-auth="signup">Sign up</button>
+      </div>
+      <div class="auth-field" id="auth-name-field">
+        <div class="editor-label">Channel name</div>
+        <input class="editor-input" id="auth-name" type="text" maxlength="30" placeholder="Your channel name" autocomplete="nickname">
+      </div>
+      <div class="editor-label">Email</div>
+      <input class="editor-input" id="auth-email" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email" autocapitalize="off" spellcheck="false">
+      <div class="editor-label"><span>Password</span><button class="auth-show" id="auth-show" type="button">Show</button></div>
+      <input class="editor-input" id="auth-password" type="password" maxlength="64" placeholder="At least 6 characters" autocomplete="current-password">
+      <div class="auth-field" id="auth-confirm-field">
+        <div class="editor-label">Confirm password</div>
+        <input class="editor-input" id="auth-confirm" type="password" maxlength="64" placeholder="Type it again" autocomplete="new-password">
+      </div>
+      <div class="editor-note" id="auth-note"></div>
+      <button class="editor-save wide" id="auth-submit" type="submit">Log in</button>
+      <button class="editor-discard" id="auth-guest" type="button">Continue as guest</button>
+      <div class="auth-small">Accounts are saved on this device only.</div>
+    </form>
+  </div>
   <div class="splash" id="splash" role="status" aria-label="Loading YemVideo">
     <div class="splash-logo"><div></div><div></div></div>
     <div class="splash-name">YemVideo</div>
@@ -3081,6 +3231,9 @@
       <div class="view-note" id="profile-note"></div>
     </form>
     <div class="add-form profile-panel" id="settings-panel">
+      <div class="form-label">Account</div>
+      <div class="account-line" id="account-line"></div>
+      <button class="form-button" id="account-button" type="button">Log out</button>
       <div class="form-label">Settings</div>
       <button class="form-button" id="clear-history" type="button">Clear history</button>
       <button class="form-button" id="reset-all" type="button">Reset everything</button>
@@ -3630,12 +3783,12 @@
     // ----- Saved data (kept in the browser, when the browser allows it) -----
     function load(key, fallback) {
       try {
-        var value = JSON.parse(localStorage.getItem('yemvideo-' + key));
+        var value = JSON.parse(localStorage.getItem(storeKey(key)));
         return value === null ? fallback : value;
       } catch (err) { return fallback; }
     }
     function save(key, value) {
-      try { localStorage.setItem('yemvideo-' + key, JSON.stringify(value)); return true; }
+      try { localStorage.setItem(storeKey(key), JSON.stringify(value)); return true; }
       catch (err) { return false; }
     }
 
@@ -6022,7 +6175,7 @@
       if (open && panel === profilePanel) profileInput.focus();
     }
 
-    document.getElementById('accounts-btn').addEventListener('click', openEditor);
+    document.getElementById('accounts-btn').addEventListener('click', function () { togglePanel(settingsPanel); });
     document.getElementById('edit-channel').addEventListener('click', openEditor);
     document.getElementById('settings-btn').addEventListener('click', function () { togglePanel(settingsPanel); });
     document.getElementById('profile-search').addEventListener('click', function () {
@@ -6050,7 +6203,7 @@
         return;
       }
       ['name', 'description', 'look', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
-        .forEach(function (key) { try { localStorage.removeItem('yemvideo-' + key); } catch (err) {} });
+        .forEach(function (key) { try { localStorage.removeItem(storeKey(key)); } catch (err) {} });
       location.reload();
     });
 
@@ -6067,6 +6220,183 @@
       renderProfile();
       profileNote.textContent = kept ? 'Saved.' : 'Saved for now, but this browser could not keep it for next time.';
     });
+  })();
+  </script>
+  <script>
+  // ----- Accounts: sign up, log in, log out -----
+  // There is no server, so accounts live in this browser only. Passwords are never stored
+  // as typed: only a salted SHA-256 fingerprint is kept.
+  (function () {
+    function sha256(ascii) {
+      function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+      var mathPow = Math.pow, maxWord = mathPow(2, 32), i, j, result = '';
+      var words = [], asciiBitLength = ascii.length * 8;
+      var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], primeCounter = k.length;
+      var isComposite = {};
+      for (var candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (i = 0; i < ascii.length; i++) {
+        j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength);
+      for (j = 0; j < words.length;) {
+        var w = words.slice(j, j += 16), oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var w15 = w[i - 15], w2 = w[i - 2];
+          var a = hash[0], e = hash[4];
+          var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+            (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+              w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) {
+        for (j = 3; j + 1; j--) {
+          var b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+    window.yemSha256 = sha256;
+
+    function fingerprint(password, salt) {
+      var value = unescape(encodeURIComponent(password));
+      for (var i = 0; i < 2000; i++) value = sha256(salt + value);
+      return value;
+    }
+
+    var storageWorks = false;
+    try {
+      localStorage.setItem('yemvideo-test', '1');
+      localStorage.removeItem('yemvideo-test');
+      storageWorks = true;
+    } catch (err) {}
+
+    function accounts() {
+      try { return JSON.parse(localStorage.getItem('yemvideo-accounts')) || []; }
+      catch (err) { return []; }
+    }
+    function current() {
+      if (!YEM_SESSION || YEM_SESSION === 'guest') return null;
+      var found = null;
+      accounts().forEach(function (account) { if (account.id === YEM_SESSION) found = account; });
+      return found;
+    }
+    function signIn(id) {
+      try { localStorage.setItem('yemvideo-session', id); } catch (err) {}
+      location.reload();
+    }
+    function signOut() {
+      try { localStorage.removeItem('yemvideo-session'); } catch (err) {}
+      location.reload();
+    }
+
+    var auth = document.getElementById('auth');
+    var note = document.getElementById('auth-note');
+    var nameInput = document.getElementById('auth-name');
+    var emailInput = document.getElementById('auth-email');
+    var passwordInput = document.getElementById('auth-password');
+    var confirmInput = document.getElementById('auth-confirm');
+    var mode = 'login';
+
+    function setMode(next) {
+      mode = next;
+      auth.classList.toggle('signup', mode === 'signup');
+      document.querySelectorAll('.auth-tab').forEach(function (tab) {
+        tab.classList.toggle('active', tab.dataset.auth === mode);
+      });
+      document.getElementById('auth-title').textContent = mode === 'signup' ? 'Create your account' : 'Welcome back';
+      document.getElementById('auth-sub').textContent = mode === 'signup'
+        ? 'Join YemVideo to post videos and cuts' : 'Log in to your YemVideo account';
+      document.getElementById('auth-submit').textContent = mode === 'signup' ? 'Create account' : 'Log in';
+      passwordInput.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+      note.textContent = '';
+    }
+
+    function fail(message, field) {
+      note.textContent = message;
+      if (field) field.focus();
+    }
+
+    document.querySelectorAll('.auth-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { setMode(tab.dataset.auth); });
+    });
+    document.getElementById('auth-show').addEventListener('click', function () {
+      var show = passwordInput.type === 'password';
+      passwordInput.type = confirmInput.type = show ? 'text' : 'password';
+      this.textContent = show ? 'Hide' : 'Show';
+    });
+    document.getElementById('auth-guest').addEventListener('click', function () {
+      if (storageWorks) signIn('guest');
+      else auth.classList.remove('open');
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!storageWorks) { fail('This browser cannot save accounts here. Continue as guest instead.'); return; }
+      var email = emailInput.value.trim().toLowerCase();
+      var password = passwordInput.value;
+      var list = accounts();
+      var existing = null;
+      list.forEach(function (account) { if (account.email === email) existing = account; });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Enter a valid email address.', emailInput); return; }
+
+      if (mode === 'login') {
+        if (!existing) { fail('No account with that email on this device. Sign up first.', emailInput); return; }
+        if (fingerprint(password, existing.salt) !== existing.hash) { fail('Wrong password.', passwordInput); return; }
+        signIn(existing.id);
+        return;
+      }
+
+      var name = nameInput.value.trim();
+      if (!name) { fail('Choose a channel name.', nameInput); return; }
+      if (existing) { fail('That email already has an account. Log in instead.', emailInput); return; }
+      if (password.length < 6) { fail('The password needs at least 6 characters.', passwordInput); return; }
+      if (password !== confirmInput.value) { fail('The two passwords do not match.', confirmInput); return; }
+      var salt = '';
+      var random = new Uint8Array(16);
+      (window.crypto || window.msCrypto).getRandomValues(random);
+      for (var i = 0; i < random.length; i++) salt += (random[i] < 16 ? '0' : '') + random[i].toString(16);
+      var account = { id: 'u' + Date.now().toString(36), email: email, salt: salt, hash: fingerprint(password, salt) };
+      list.push(account);
+      try {
+        localStorage.setItem('yemvideo-accounts', JSON.stringify(list));
+        // The channel starts with the name chosen here.
+        localStorage.setItem('yemvideo-' + account.id + '-name', JSON.stringify(name));
+      } catch (err) { fail('This browser could not save the account.'); return; }
+      signIn(account.id);
+    });
+
+    // Show the screen when nobody is signed in (a missing account counts as signed out).
+    var account = current();
+    if (storageWorks && !account && YEM_SESSION !== 'guest') {
+      setMode(accounts().length ? 'login' : 'signup');
+      auth.classList.add('open');
+    }
+
+    // Profile > settings: who is signed in, and the way out.
+    document.getElementById('account-line').textContent = account ? 'Signed in as ' + account.email
+      : storageWorks ? 'You are browsing as a guest.' : 'Accounts are not available in this browser.';
+    var accountButton = document.getElementById('account-button');
+    accountButton.textContent = account ? 'Log out' : 'Log in or sign up';
+    accountButton.style.display = storageWorks ? '' : 'none';
+    accountButton.addEventListener('click', signOut);
   })();
   </script>
 </body>

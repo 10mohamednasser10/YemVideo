@@ -2699,6 +2699,43 @@
     stroke: red;
   }
   
+  /* ---------- Channel description page ---------- */
+  .about-screen {
+    padding-bottom: 30px;
+  }
+  
+  .about-heading {
+    padding: 20px 16px 8px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: white;
+  }
+  
+  .about-text {
+    padding: 0 16px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #f1f1f1;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  
+  .about-detail {
+    align-items: center;
+    display: flex;
+    gap: 16px;
+    padding: 10px 16px;
+    font-size: 0.95rem;
+    color: #f1f1f1;
+    overflow-wrap: anywhere;
+  }
+  
+  .about-detail svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  
   /* ---------- Log in / sign up ---------- */
   .auth {
     position: fixed;
@@ -3482,6 +3519,19 @@
         <button class="camera-tab" id="camera-create" type="button">CREATE</button>
       </div>
     </div>
+  </div>
+
+  <div class="sound-screen about-screen" id="about-screen">
+    <div class="search-bar sound-bar">
+      <button class="search-btn" id="about-back" type="button" aria-label="Leave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+      </button>
+      <span class="notify-bar-title" id="about-title"></span>
+    </div>
+    <div class="about-heading">Description</div>
+    <div class="about-text" id="about-text"></div>
+    <div class="about-heading">Details</div>
+    <div id="about-details"></div>
   </div>
 
   <div class="sound-screen notify-screen" id="notify-screen">
@@ -5882,9 +5932,37 @@
     document.getElementById('channel-search').addEventListener('click', function () {
       document.getElementById('search-open').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    document.getElementById('channel-about').addEventListener('click', function () {
-      this.classList.toggle('expanded');
-    });
+    // The description opens on its own page, with the channel details under it.
+    var aboutScreen = document.getElementById('about-screen');
+    var ABOUT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">';
+    var ABOUT_ICONS = {
+      handle: ABOUT_ICON + '<circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"></path></svg>',
+      people: ABOUT_ICON + '<circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M19 21a7 7 0 0 0-2-5"></path></svg>',
+      video: ABOUT_ICON + '<rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15" fill="white"></polygon></svg>',
+      cut: ABOUT_ICON + '<circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.1" y2="15.9"></line><line x1="14.5" y1="14.5" x2="20" y2="20"></line><line x1="8.1" y1="8.1" x2="12" y2="12"></line></svg>'
+    };
+    function openAbout() {
+      var stats = document.getElementById('channel-stats').textContent.split(' • ');
+      var cuts = channelCutsList().length;
+      document.getElementById('about-title').textContent = document.getElementById('channel-name').textContent;
+      document.getElementById('about-text').textContent = document.getElementById('channel-description').textContent;
+      var details = document.getElementById('about-details');
+      details.textContent = '';
+      [['handle', document.getElementById('channel-handle').textContent],
+       ['people', stats[0]], ['video', stats[1]],
+       ['cut', cuts + (cuts === 1 ? ' cut' : ' cuts')]].forEach(function (row) {
+        var line = el('div', 'about-detail');
+        line.innerHTML = ABOUT_ICONS[row[0]];
+        line.appendChild(el('span', '', row[1]));
+        details.appendChild(line);
+      });
+      aboutScreen.scrollTop = 0;
+      aboutScreen.classList.add('open');
+    }
+    function closeAbout() { aboutScreen.classList.remove('open'); }
+    document.getElementById('channel-about').addEventListener('click', openAbout);
+    document.getElementById('about-back').addEventListener('click', closeAbout);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAbout(); });
     document.getElementById('channel-tabs').addEventListener('click', function (e) {
       if (!e.target.dataset || !e.target.dataset.tab) return;
       channelTab = e.target.dataset.tab;

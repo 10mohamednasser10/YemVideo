@@ -2947,7 +2947,7 @@
   }
   
   /* Channels on Subscriptions: picture on top, name and button under it */
-  #channel-list, #friends-list, #friends-more {
+  #channel-list, #friends-list, .friend-rows {
     display: flex;
     gap: 6px;
     overflow-x: auto;
@@ -2955,11 +2955,11 @@
     padding: 4px 10px 8px;
   }
   
-  #channel-list::-webkit-scrollbar, #friends-list::-webkit-scrollbar, #friends-more::-webkit-scrollbar {
+  #channel-list::-webkit-scrollbar, #friends-list::-webkit-scrollbar, .friend-rows::-webkit-scrollbar {
     display: none;
   }
   
-  #channel-list .channel-row, #friends-list .channel-row, #friends-more .channel-row {
+  #channel-list .channel-row, #friends-list .channel-row, .friend-rows .channel-row {
     width: 104px;
     flex-shrink: 0;
     flex-direction: column;
@@ -2968,23 +2968,23 @@
     text-align: center;
   }
   
-  #channel-list .channel-avatar-sm, #friends-list .channel-avatar-sm, #friends-more .channel-avatar-sm {
+  #channel-list .channel-avatar-sm, #friends-list .channel-avatar-sm, .friend-rows .channel-avatar-sm {
     width: 60px;
     height: 60px;
   }
   
-  #channel-list .video-info, #friends-list .video-info, #friends-more .video-info {
+  #channel-list .video-info, #friends-list .video-info, .friend-rows .video-info {
     width: 100%;
   }
   
-  #channel-list .video-title, #friends-list .video-title, #friends-more .video-title {
+  #channel-list .video-title, #friends-list .video-title, .friend-rows .video-title {
     font-size: 0.85rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   
-  #channel-list .subscribe-btn, #friends-list .subscribe-btn, #friends-more .subscribe-btn {
+  #channel-list .subscribe-btn, #friends-list .subscribe-btn, .friend-rows .subscribe-btn {
     width: 100%;
     padding: 0;
     font-size: 12.5px;
@@ -3053,6 +3053,56 @@
     min-width: 200px;
     flex: none;
     padding: 12px 22px;
+  }
+
+  /* ---------- Social features ---------- */
+  .app-toast {
+    position: fixed;
+    bottom: 80px;
+    z-index: 950;
+    text-align: center;
+  }
+
+  .app-toast.show {
+    display: block;
+  }
+
+  .comment-delete {
+    align-self: flex-start;
+    flex-shrink: 0;
+    border: none;
+    background: none;
+    padding: 2px 0;
+    color: #aaaaaa;
+    font-family: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .busy, button:disabled.subscribe-btn, .comment-delete:disabled {
+    opacity: 0.5;
+  }
+
+  .friends-gate {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 30px 16px;
+  }
+
+  .friends-gate .profile-action {
+    flex: none;
+    min-width: 200px;
+    padding: 12px 22px;
+  }
+
+  .friend-rows .subscribe-btn + .subscribe-btn {
+    margin-top: 4px;
+  }
+
+  .friend-rows:empty {
+    display: none;
   }
 
   .bloxd-profile.empty:not(.editing) {
@@ -4254,12 +4304,25 @@
       <div class="video-grid" id="subs-grid"></div>
     </div>
     <div id="friends-panel" style="display: none">
-      <div class="view-title">Friends</div>
-      <div class="view-note" id="friends-note"></div>
-      <div id="friends-list"></div>
-      <div class="view-title">People you can add</div>
-      <div class="view-note" id="friends-more-note"></div>
-      <div id="friends-more"></div>
+      <div class="friends-gate" id="friends-gate">
+        <div class="view-note" id="friends-gate-note">Log in to find people and add friends.</div>
+        <button class="profile-action primary" id="friends-login" type="button">Log in or sign up</button>
+      </div>
+      <div id="friends-body">
+        <form class="comment-form" id="friend-search-form">
+          <input class="form-input" id="friend-search" type="text" maxlength="40" placeholder="Search people by name" autocomplete="off">
+          <button class="form-button" type="submit">Search</button>
+        </form>
+        <div class="view-note" id="friend-search-note"></div>
+        <div class="friend-rows" id="friend-results"></div>
+        <div class="view-title" id="friend-in-title">Friend requests</div>
+        <div class="friend-rows" id="friend-in"></div>
+        <div class="view-title" id="friend-out-title">Sent requests</div>
+        <div class="friend-rows" id="friend-out"></div>
+        <div class="view-title">Friends</div>
+        <div class="view-note" id="friends-note"></div>
+        <div id="friends-list"></div>
+      </div>
     </div>
   </div>
 
@@ -4813,6 +4876,7 @@
   </div>
 
   <input id="gif-file" type="file" accept="image/gif" hidden>
+  <div class="cut-toast app-toast" id="app-toast" role="status"></div>
 
   <div class="sound-screen" id="sound-screen">
     <div class="search-bar sound-bar">
@@ -5119,19 +5183,9 @@
 
     // ----- Notifications (the bell) -----
     var notifyScreen = document.getElementById('notify-screen');
-    var notifications = load('notifications', null);
-    if (notifications === null) {
-      var now = Date.now();
-      notifications = [
-        { id: 'n3', text: 'Football Daily uploaded a new video', sub: 'The greatest goals of the season so far.',
-          time: now - 20 * 60000, target: { type: 'video', key: 'The greatest goals of the season so far.' } },
-        { id: 'n2', text: 'LaughBox posted a new cut', sub: 'My cat did not expect that',
-          time: now - 3 * 3600000, target: { type: 'cut', id: 'c4' } },
-        { id: 'n1', text: 'Welcome to YemVideo', sub: 'Subscribe to channels and post videos to get notifications here.',
-          time: now - 26 * 3600000, target: null }
-      ];
-      save('notifications', notifications);
-    }
+    // Things this device did (a video went live, you subscribed). Likes, comments and friend
+    // requests from other people come from the online database, never from made-up samples.
+    var notifications = (load('notifications', []) || []).filter(function (n) { return ['n1', 'n2', 'n3'].indexOf(n.id) === -1; });
 
     // Each bell gets a red badge showing how many notifications are unread.
     var bellBadges = [];
@@ -5150,11 +5204,16 @@
       cut: '<circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.1" y2="15.9"></line><line x1="14.5" y1="14.5" x2="20" y2="20"></line><line x1="8.1" y1="8.1" x2="12" y2="12"></line>',
       subscribe: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line>',
       live: '<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"></path><polyline points="22 4 12 14 9 11"></polyline>',
+      like: '<path d="M12 21s-7.500-4.600-10-9.300C.300 8.300 2 4.500 5.600 4.500c2 0 3.400 1 4.400 2.400 1-1.400 2.400-2.400 4.400-2.400 3.600 0 5.300 3.800 3.600 7.200C19.500 16.400 12 21 12 21z" transform="translate(1 0)"></path>',
+      comment: '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"></path>',
       welcome: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>'
     };
 
     // Picks the icon for a notification from what it says and where it leads.
     function notifyKind(n) {
+      if (n.kind === 'like') return 'like';
+      if (n.kind === 'comment') return 'comment';
+      if (n.kind === 'friend_request' || n.kind === 'friend_accepted') return 'subscribe';
       if (/^You subscribed/.test(n.text)) return 'subscribe';
       if (/^Your (video|cut) is live/.test(n.text)) return 'live';
       if (n.target && n.target.type === 'cut') return 'cut';
@@ -5170,15 +5229,33 @@
       return Math.floor(minutes / 1440) + ' d ago';
     }
 
+    // Notifications from the online database, turned into the same shape as the device's own.
+    function onlineNotifications() {
+      return (social().notifications || []).map(function (n) {
+        var what = n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
+        var text = n.kind === 'like' ? n.name + ' liked your ' + what
+          : n.kind === 'comment' ? n.name + ' commented on your ' + what
+          : n.kind === 'friend_request' ? n.name + ' sent you a friend request'
+          : n.name + ' accepted your friend request';
+        var sub = n.kind === 'comment' ? (n.detail || '') : n.content ? contentTitle(n.content) : '';
+        return { id: n.id, online: true, kind: n.kind, text: text, sub: sub, time: new Date(n.created_at).getTime(), read: n.read,
+                 target: n.content ? { type: 'content', key: n.content } : { type: 'friends' } };
+      });
+    }
+    function allNotifications() {
+      return onlineNotifications().concat(notifications).sort(function (x, y) { return y.time - x.time; });
+    }
+
     function renderNotifications() {
-      var unread = notifications.filter(function (n) { return !n.read; }).length;
+      var everything = allNotifications();
+      var unread = everything.filter(function (n) { return !n.read; }).length;
       bellBadges.forEach(function (badge) {
         badge.textContent = unread > 9 ? '9+' : unread;
         badge.classList.toggle('show', unread > 0);
       });
       var list = document.getElementById('notify-list');
       list.textContent = '';
-      notifications.forEach(function (n) {
+      everything.forEach(function (n) {
         var row = el('div', 'notify-row' + (n.read ? ' read' : ''));
         row.appendChild(el('div', 'notify-dot'));
         var kind = notifyKind(n);
@@ -5193,7 +5270,7 @@
         row.addEventListener('click', function () { followNotification(n); });
         list.appendChild(row);
       });
-      document.getElementById('notify-note').textContent = notifications.length ? '' : 'No notifications yet.';
+      document.getElementById('notify-note').textContent = everything.length ? '' : 'No notifications yet.';
     }
 
     function notify(text, sub, target) {
@@ -5205,6 +5282,7 @@
 
     function openNotifications() {
       renderNotifications();
+      if (social().loadNotifications) social().loadNotifications();
       notifyScreen.scrollTop = 0;
       notifyScreen.classList.add('open');
     }
@@ -5215,12 +5293,23 @@
 
     // Tapping a notification marks it read and opens what it is about.
     function followNotification(n) {
-      n.read = true;
-      save('notifications', notifications);
+      if (n.online) {
+        if (!n.read) social().markRead(n.id).catch(function (error) { social().toast(social().explain(error)); });
+      } else {
+        n.read = true;
+        save('notifications', notifications);
+      }
       renderNotifications();
       var target = n.target;
       if (!target) return;
-      if (target.type === 'cut') {
+      if (target.type === 'friends') {
+        closeNotifications();
+        showView('subscriptions');
+        setSubsMode('friends');
+      } else if (target.type === 'content') {
+        if (openContent(target.key)) closeNotifications();
+        else social().toast('That ' + (target.key.indexOf('cut:') === 0 ? 'cut' : 'video') + ' is not available any more.');
+      } else if (target.type === 'cut') {
         var exists = allCuts().some(function (cut) { return cut.id === target.id; });
         if (!exists) return;
         closeNotifications();
@@ -5249,16 +5338,20 @@
     }
 
     document.getElementById('notify-back').addEventListener('click', closeNotifications);
-    document.getElementById('notify-read').addEventListener('click', function () {
-      notifications.forEach(function (n) { n.read = true; });
-      save('notifications', notifications);
-      renderNotifications();
-    });
-    document.getElementById('notify-clear').addEventListener('click', function () {
-      notifications = [];
-      save('notifications', notifications);
-      renderNotifications();
-    });
+    function notifyButton(id, local, remote) {
+      document.getElementById(id).addEventListener('click', function () {
+        var button = this;
+        local();
+        save('notifications', notifications);
+        renderNotifications();
+        if (!social().online || !social().notifications.length) return;
+        button.disabled = true;
+        social()[remote]().catch(function (error) { social().toast(social().explain(error)); })
+          .then(function () { button.disabled = false; renderNotifications(); });
+      });
+    }
+    notifyButton('notify-read', function () { notifications.forEach(function (n) { n.read = true; }); }, 'markRead');
+    notifyButton('notify-clear', function () { notifications = []; }, 'clearNotifications');
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeNotifications();
     });
@@ -5305,6 +5398,107 @@
       });
     });
 
+    // ----- Social features live in the online database (see yemSocial further down) -----
+    function social() {
+      return window.yemSocial || { online: false, uid: '', likes: {}, counts: {}, friends: [], notifications: [],
+                                   need: function () { return false; }, toast: function () {}, explain: function () { return ''; } };
+    }
+    // The name a piece of content has in the database.
+    function cutKey(cut) {
+      if (cut.owner) return 'cut:' + cut.owner + ':' + cut.localId;
+      if (cut.own) return 'cut:' + (social().uid || 'local') + ':' + cut.id;
+      return 'cut:sample:' + cut.id;
+    }
+    function cardKey(card) {
+      if (card.dataset.owner) return 'video:' + card.dataset.owner + ':' + card.dataset.local;
+      if (card.dataset.own) return 'video:' + (social().uid || 'local') + ':' + card.dataset.vid;
+      return 'video:sample:' + videoKey(card).slice(0, 180);
+    }
+    function likesOf(key) { var count = social().counts[key]; return count ? count.likes : 0; }
+    function commentsCount(key) { var count = social().counts[key]; return count ? count.comments : 0; }
+    function contentTitle(key) {
+      var title = '';
+      if (key.indexOf('cut:') === 0) allCuts().forEach(function (cut) { if (cutKey(cut) === key) title = cut.title; });
+      else grid.querySelectorAll('.video-card').forEach(function (card) {
+        if (cardKey(card) === key) title = card.querySelector('.video-title').textContent.trim();
+      });
+      return title;
+    }
+    // Opens the video or cut with this key. False when it is not here.
+    function openContent(key) {
+      if (key.indexOf('cut:') === 0) {
+        var found = null;
+        allCuts().forEach(function (cut) { if (!found && cutKey(cut) === key) found = cut; });
+        if (!found) return false;
+        startCut = found.id;
+        showView('cuts');
+        return true;
+      }
+      var card = null;
+      grid.querySelectorAll('.video-card').forEach(function (other) { if (!card && cardKey(other) === key) card = other; });
+      if (!card) return false;
+      openWatch(card);
+      return true;
+    }
+    // One comment list, used under videos and in the cuts player.
+    function loadComments(key, box, heading, complain, changed) {
+      var service = social();
+      box.dataset.key = key;
+      box.textContent = '';
+      if (!service.comments) { box.appendChild(el('div', 'view-note', 'Comments need the online service, which is not set up here.')); return; }
+      box.appendChild(el('div', 'view-note', 'Loading comments…'));
+      service.comments(key).then(function (list) {
+        if (box.dataset.key !== key) return;
+        heading.textContent = 'Comments (' + list.length + ')';
+        box.textContent = '';
+        if (!list.length) box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
+        list.forEach(function (comment) {
+          var row = el('div', 'comment-row');
+          var avatar = el('div', 'channel-avatar-sm cut-avatar');
+          paintAvatar(avatar, { avatar: comment.avatar || '', accent: comment.accent || ACCENTS[0] }, comment.name);
+          row.appendChild(avatar);
+          var body = el('div', 'video-info');
+          body.appendChild(el('div', 'channel-name', '@' + comment.name + ' · ' + longAgo(comment.created_at)));
+          body.appendChild(commentBody(comment.gif ? { gif: comment.gif } : comment.body));
+          row.appendChild(body);
+          if (comment.mine) {
+            var remove = el('button', 'comment-delete', 'Delete');
+            remove.type = 'button';
+            remove.addEventListener('click', function () {
+              remove.disabled = true;
+              remove.textContent = 'Deleting…';
+              service.deleteComment(comment.id, key).then(function () {
+                loadComments(key, box, heading, complain, changed);
+                if (changed) changed();
+              }, function (error) {
+                remove.disabled = false;
+                remove.textContent = 'Delete';
+                complain(service.explain(error));
+              });
+            });
+            row.appendChild(remove);
+          }
+          box.appendChild(row);
+        });
+      }, function (error) {
+        if (box.dataset.key !== key) return;
+        box.textContent = '';
+        box.appendChild(el('div', 'view-note', service.explain(error)));
+      });
+    }
+    // Sends a comment for the logged-in person. Guests are taken to the login screen first.
+    function sendComment(key, value, form, complain, done) {
+      if (!social().need({ type: 'comment', content: key, value: value })) return;
+      if (form.dataset.busy) return;
+      var button = form.querySelector('button[type="submit"]');
+      form.dataset.busy = '1';
+      if (button) { button.disabled = true; button.dataset.label = button.textContent; button.textContent = 'Sending…'; }
+      social().addComment(key, value).then(done, function (error) { complain(social().explain(error)); }).then(function () {
+        delete form.dataset.busy;
+        if (button) { button.disabled = false; button.textContent = button.dataset.label; }
+      });
+    }
+
     function el(tag, className, text) {
       var node = document.createElement(tag);
       if (className) node.className = className;
@@ -5321,12 +5515,12 @@
       orig: 'Original sound'
     };
     var sampleCuts = [
-      { id: 'c1', title: 'This goal was unreal', channel: 'Football Daily', views: '1.4M views', likes: 96400, pic: 1058, sound: 's1', video: '' },
-      { id: 'c2', title: 'When the boss fight goes wrong', channel: 'ProGamer', views: '820K views', likes: 41200, pic: 1069, sound: 's2', video: '' },
-      { id: 'c3', title: 'Naruto run in real life', channel: 'AnimeZone', views: '2.3M views', likes: 187000, pic: 1074, sound: 's3', video: '' },
-      { id: 'c4', title: 'My cat did not expect that', channel: 'LaughBox', views: '5.1M views', likes: 412000, pic: 1084, sound: 's3', video: '' },
-      { id: 'c5', title: '10 second travel tip', channel: 'YemVideo', views: '310K views', likes: 12800, pic: 1036, sound: 's1', video: '' },
-      { id: 'c6', title: 'Wait for the ending', channel: 'StreamHub', views: '960K views', likes: 58300, pic: 1043, sound: 's2', video: '' }
+      { id: 'c1', title: 'This goal was unreal', channel: 'Football Daily', views: '1.4M views', likes: 0, pic: 1058, sound: 's1', video: '' },
+      { id: 'c2', title: 'When the boss fight goes wrong', channel: 'ProGamer', views: '820K views', likes: 0, pic: 1069, sound: 's2', video: '' },
+      { id: 'c3', title: 'Naruto run in real life', channel: 'AnimeZone', views: '2.3M views', likes: 0, pic: 1074, sound: 's3', video: '' },
+      { id: 'c4', title: 'My cat did not expect that', channel: 'LaughBox', views: '5.1M views', likes: 0, pic: 1084, sound: 's3', video: '' },
+      { id: 'c5', title: '10 second travel tip', channel: 'YemVideo', views: '310K views', likes: 0, pic: 1036, sound: 's1', video: '' },
+      { id: 'c6', title: 'Wait for the ending', channel: 'StreamHub', views: '960K views', likes: 0, pic: 1043, sound: 's2', video: '' }
     ];
     var userCuts = load('cuts', []);          // remixes you made
     var cutState = load('cut-state', {});     // { id: { like, dislike, save } }
@@ -5334,12 +5528,6 @@
     var remixSound = null;
     var startCut = null;                      // which cut the Cuts screen should open on
     var lastCut = load('last-cut', null);     // where you left off
-    var userComments = load('cut-comments', {});
-    var sampleComments = [
-      ['Sami', 'This is so good'], ['Lina', 'Watched it five times already'],
-      ['Omar', 'How did you even film this?'], ['Noor', 'The sound fits perfectly'],
-      ['Adam', 'Part two please'], ['Maya', 'Sending this to everyone']
-    ];
 
     var cutsGrid = document.getElementById('cuts-grid');
     var player = document.getElementById('cut-player');
@@ -5468,6 +5656,7 @@
         tapTimer = setTimeout(function () { tapTimer = null; togglePause(); }, 260);
       });
       function likeWithBurst(e) {
+        if (!social().need({ type: 'like', content: key })) return;
         var box = slide.getBoundingClientRect();
         var burst = el('div', 'like-burst');
         burst.innerHTML = '<svg viewBox="0 0 24 24" width="110" height="110"><path fill="red" stroke="white" stroke-width="0.6" d="M12 21s-7.5-4.6-10-9.3C.3 8.300 2 4.500 5.600 4.500c2 0 3.400 1 4.400 2.400C11 5.500 12.400 4.500 14.400 4.500 18 4.500 19.700 8.300 18 11.700 17.500 12.700 12 21 12 21z" transform="translate(1.500 0)"/></svg>';
@@ -5475,12 +5664,7 @@
         burst.style.top = (e.clientY - box.top) + 'px';
         burst.addEventListener('animationend', function () { burst.remove(); });
         slide.appendChild(burst);
-        if (!state.like) {
-          state.like = true;
-          state.dislike = false;
-          save('cut-state', cutState);
-        }
-        refresh();
+        likeCut(true);
         like.classList.remove('bump');
         void like.offsetWidth;
         like.classList.add('bump');
@@ -5504,6 +5688,7 @@
       slide.appendChild(textBox);
 
       var state = stateOf(cut);
+      var key = cutKey(cut);
       var actions = el('div', 'cut-actions');
       var like = actionButton('like', '');
       var dislike = actionButton('dislike', 'Dislike');
@@ -5521,28 +5706,37 @@
       soundBox.appendChild(boxImg);
 
       function refresh() {
-        like.classList.toggle('on', !!state.like);
+        like.classList.toggle('on', !!social().likes[key]);
         dislike.classList.toggle('on', !!state.dislike);
         saveBtn.classList.toggle('on', !!state.save);
-        like.lastChild.textContent = compact((cut.likes || 0) + (state.like ? 1 : 0));
+        like.lastChild.textContent = compact(likesOf(key));
         saveBtn.lastChild.textContent = state.save ? 'Saved' : 'Save';
-        comment.lastChild.textContent = cut.noComments ? 'Off' : compact(commentsOf(cut).length);
+        comment.lastChild.textContent = cut.noComments ? 'Off' : compact(commentsCount(key));
         var uses = allCuts().filter(function (other) { return other.sound === cut.sound; }).length;
         remix.lastChild.textContent = uses > 1 ? compact(uses) : 'Remix';
       }
       refresh();
 
-      like.addEventListener('click', function () {
-        state.like = !state.like;
-        if (state.like) state.dislike = false;
-        save('cut-state', cutState);
-        refresh();
-      });
+      // A like is saved online for the logged-in person; guests are sent to the login screen.
+      function likeCut(onlyAdd) {
+        if (!social().need({ type: 'like', content: key })) return;
+        if (like.disabled) return;
+        like.disabled = true;
+        like.classList.add('busy');
+        social().toggleLike(key, onlyAdd).then(function (liked) {
+          if (liked && state.dislike) { state.dislike = false; save('cut-state', cutState); }
+        }, function (error) { showToast(social().explain(error)); }).then(function () {
+          like.disabled = false;
+          like.classList.remove('busy');
+          refresh();
+        });
+      }
+      like.addEventListener('click', function () { likeCut(false); });
       dislike.addEventListener('click', function () {
         state.dislike = !state.dislike;
-        if (state.dislike) state.like = false;
         save('cut-state', cutState);
         refresh();
+        if (state.dislike && social().likes[key]) likeCut(false);
       });
       saveBtn.addEventListener('click', function () {
         state.save = !state.save;
@@ -5627,10 +5821,15 @@
     function openPlayer(id) {
       feed.textContent = '';
       allCuts().forEach(function (cut) { feed.appendChild(buildSlide(cut)); });
+      if (social().load) social().load(allCuts().map(cutKey)).then(refreshSlides, function () {});
       player.classList.add('open');
       document.body.classList.add('locked');
       currentIndex = -1;
       goToCut(id);
+    }
+
+    function refreshSlides() {
+      Array.prototype.forEach.call(feed.children, function (slide) { if (slide.updateCounts) slide.updateCounts(); });
     }
 
     function closePlayer() {
@@ -5751,30 +5950,11 @@
     var commentInput = document.getElementById('comment-input');
     var commentCut = null;
 
-    function commentsOf(cut) {
-      var base = [];
-      if (!cut.own) {
-        var at = sampleCuts.indexOf(cut);
-        base = [sampleComments[at % sampleComments.length], sampleComments[(at + 3) % sampleComments.length]];
-      }
-      var mine = (userComments[cut.id] || []).map(function (text) { return [profileName, text, true]; });
-      return mine.concat(base);
-    }
-
     function renderComments() {
-      var list = commentsOf(commentCut);
-      document.getElementById('comment-heading').textContent = 'Comments (' + list.length + ')';
-      commentList.textContent = '';
-      if (!list.length) commentList.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
-      list.forEach(function (entry) {
-        var row = el('div', 'comment-row');
-        row.appendChild(commentAvatar(entry));
-        var body = el('div', 'video-info');
-        body.appendChild(el('div', 'channel-name', '@' + entry[0]));
-        body.appendChild(commentBody(entry[1]));
-        row.appendChild(body);
-        commentList.appendChild(row);
-      });
+      var key = cutKey(commentCut);
+      var heading = document.getElementById('comment-heading');
+      heading.textContent = 'Comments';
+      loadComments(key, commentList, heading, showToast, refreshSlides);
     }
 
     function showComments(cut) {
@@ -5792,18 +5972,17 @@
       e.preventDefault();
       var text = commentInput.value.trim();
       if (!text || !commentCut) return;
-      commentInput.value = '';
       addCutComment(text);
     });
 
     function addCutComment(value) {
       if (!commentCut) return;
-      (userComments[commentCut.id] = userComments[commentCut.id] || []).unshift(value);
-      if (!save('cut-comments', userComments)) showToast('Sent, but this browser could not save it for next time');
-      renderComments();
-      commentList.scrollTop = 0;
-      Array.prototype.forEach.call(feed.children, function (slide) {
-        if (slide.dataset.id === commentCut.id && slide.updateCounts) slide.updateCounts();
+      var typed = typeof value === 'string';
+      sendComment(cutKey(commentCut), value, document.getElementById('comment-form'), showToast, function () {
+        if (typed) commentInput.value = '';
+        renderComments();
+        commentList.scrollTop = 0;
+        refreshSlides();
       });
     }
     setupGifTray('gif-tray-cut', 'gif-btn-cut', addCutComment, showToast);
@@ -6504,7 +6683,7 @@
         posts.forEach(function (post) {
           var channel = channels[post.owner] || { name: 'YemVideo user' };
           if (post.kind === 'cut') {
-            var cut = { id: 'r' + post.id, title: post.title, channel: channel.name, views: '0 views', likes: 0,
+            var cut = { id: 'r' + post.id, owner: post.owner, localId: post.local_id, title: post.title, channel: channel.name, views: '0 views', likes: 0,
                         sound: sounds[post.sound] ? post.sound : 'orig', picture: post.picture_url || '', video: post.video_url || '' };
             if (post.effect) cut.effect = post.effect;
             remoteCuts.push(cut);
@@ -6514,6 +6693,8 @@
                                   picture: post.picture_url || '', video: post.video_url || '', effect: post.effect });
           delete card.dataset.own;
           card.dataset.remote = '1';
+          card.dataset.owner = post.owner;
+          card.dataset.local = post.local_id;
           var avatar = card.querySelector('.own-avatar');
           avatar.classList.remove('own-avatar');
           paintAvatar(avatar, { avatar: channel.avatar || '', accent: channel.accent || ACCENTS[0] }, channel.name);
@@ -6527,7 +6708,26 @@
         if (window.refreshSearchIndex) window.refreshSearchIndex();
         if (!document.getElementById('search-status').classList.contains('show')) applyCategory();
       },
-      refreshCuts: function () { renderCuts(); if (window.refreshSearchIndex) window.refreshSearchIndex(); }
+      refreshCuts: function () { renderCuts(); if (window.refreshSearchIndex) window.refreshSearchIndex(); },
+      // The online database has news: redraw whatever shows it.
+      social: function (what) {
+        if (what === 'notifications') renderNotifications();
+        else if (what === 'friends') { if (subsMode === 'friends') renderFriends(); }
+        else {
+          refreshSlides();
+          if (watchCard && document.getElementById('view-watch').classList.contains('active')) renderWatch();
+        }
+      },
+      openContent: function (key) { return openContent(key); },
+      contentKeys: function () {
+        var keys = allCuts().map(cutKey);
+        grid.querySelectorAll('.video-card').forEach(function (card) { keys.push(cardKey(card)); });
+        return keys;
+      },
+      reloadComments: function () {
+        if (watchCard) loadWatchComments();
+        if (commentCut && commentSheet.classList.contains('open')) renderComments();
+      }
     };
 
     var addForm = document.getElementById('add-form');
@@ -6702,7 +6902,6 @@
     // ----- Watch page (opens when you tap a video) -----
     var watchPlayer = document.getElementById('watch-player');
     var videoState = load('video-state', {});         // { key: { like, dislike, save } }
-    var videoComments = load('video-comments', {});   // { key: [texts] }
     var watchCard = null;
     var watchCameFrom = 'home';
 
@@ -6726,15 +6925,13 @@
       watchPlayer.classList.remove('playing');
     }
 
-    function watchCommentsList() {
-      var key = videoKey(watchCard);
-      var base = [];
-      if (!watchCard.dataset.own) {
-        var seed = 0;
-        for (var i = 0; i < key.length; i++) seed += key.charCodeAt(i);
-        base = [sampleComments[seed % sampleComments.length], sampleComments[(seed + 2) % sampleComments.length]];
-      }
-      return (videoComments[key] || []).map(function (text) { return [profileName, text, true]; }).concat(base);
+    function loadWatchComments() {
+      if (!watchCard) return;
+      var heading = document.getElementById('watch-comments-title');
+      heading.textContent = 'Comments';
+      loadComments(cardKey(watchCard), document.getElementById('watch-comments'), heading, function (message) {
+        document.getElementById('watch-note').textContent = message;
+      });
     }
 
     function renderWatch() {
@@ -6766,9 +6963,12 @@
 
       // Like, dislike, save, share
       var state = videoState[key] || {};
+      var contentKey = cardKey(card);
+      var liked = !!social().likes[contentKey];
+      var likes = likesOf(contentKey);
       var actions = document.getElementById('watch-actions');
       actions.textContent = '';
-      [['like', state.like ? 'Liked' : 'Like', !!state.like], ['dislike', 'Dislike', !!state.dislike],
+      [['like', likes ? compact(likes) : 'Like', liked], ['dislike', 'Dislike', !!state.dislike],
        ['save', state.save ? 'Saved' : 'Save', !!state.save], ['share', 'Share', false]].forEach(function (item) {
         var button = el('button', 'watch-action ' + item[0] + (item[2] ? ' on' : ''));
         button.type = 'button';
@@ -6778,20 +6978,8 @@
         actions.appendChild(button);
       });
 
-      // Comments
-      var comments = watchCommentsList();
-      document.getElementById('watch-comments-title').textContent = 'Comments (' + comments.length + ')';
-      var box = document.getElementById('watch-comments');
-      box.textContent = '';
-      comments.forEach(function (entry) {
-        var row = el('div', 'comment-row');
-        row.appendChild(commentAvatar(entry));
-        var body = el('div', 'video-info');
-        body.appendChild(el('div', 'channel-name', '@' + entry[0]));
-        body.appendChild(commentBody(entry[1]));
-        row.appendChild(body);
-        box.appendChild(row);
-      });
+      // Comments are loaded from the online database when the video changes.
+      if (document.getElementById('watch-comments').dataset.key !== contentKey) loadWatchComments();
 
       // Up next: every other video
       copyCards(document.getElementById('watch-next'), function (other) { return videoKey(other) !== key; });
@@ -7075,12 +7263,31 @@
         }
         return;
       }
+      if (action === 'like') { likeWatch(); return; }
       state[action] = !state[action];
-      if (action === 'like' && state.like) state.dislike = false;
-      if (action === 'dislike' && state.dislike) state.like = false;
       save('video-state', videoState);
       renderWatch();
+      if (action === 'dislike' && state.dislike && social().likes[cardKey(watchCard)]) likeWatch();
     });
+    // A like is saved online for the logged-in person; guests are sent to the login screen.
+    var likingWatch = false;
+    function likeWatch() {
+      var card = watchCard, contentKey = cardKey(card), key = videoKey(card);
+      if (!social().need({ type: 'like', content: contentKey })) return;
+      if (likingWatch) return;
+      likingWatch = true;
+      var button = document.querySelector('#watch-actions .watch-action.like');
+      if (button) { button.disabled = true; button.classList.add('busy'); }
+      social().toggleLike(contentKey).then(function (liked) {
+        if (liked && videoState[key] && videoState[key].dislike) { videoState[key].dislike = false; save('video-state', videoState); }
+        document.getElementById('watch-note').textContent = '';
+      }, function (error) {
+        document.getElementById('watch-note').textContent = social().explain(error);
+      }).then(function () {
+        likingWatch = false;
+        if (watchCard === card) renderWatch();
+      });
+    }
     document.getElementById('watch-subscribe').addEventListener('click', function (e) {
       e.stopPropagation();
       var channel = document.getElementById('watch-channel-name').textContent;
@@ -7096,20 +7303,20 @@
     });
     document.getElementById('watch-comment-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var input = document.getElementById('watch-comment-input');
-      var text = input.value.trim();
+      var text = document.getElementById('watch-comment-input').value.trim();
       if (!text || !watchCard) return;
-      input.value = '';
       addWatchComment(text);
     });
 
     function addWatchComment(value) {
       if (!watchCard) return;
-      var key = videoKey(watchCard);
-      (videoComments[key] = videoComments[key] || []).unshift(value);
-      var kept = save('video-comments', videoComments);
-      renderWatch();
-      document.getElementById('watch-note').textContent = kept ? '' : 'Sent, but this browser could not save it for next time.';
+      var typed = typeof value === 'string';
+      var note = document.getElementById('watch-note');
+      sendComment(cardKey(watchCard), value, document.getElementById('watch-comment-form'), function (message) { note.textContent = message; }, function () {
+        if (typed) document.getElementById('watch-comment-input').value = '';
+        note.textContent = '';
+        loadWatchComments();
+      });
     }
     setupGifTray('gif-tray-watch', 'gif-btn-watch', addWatchComment, function (message) {
       document.getElementById('watch-note').textContent = message;
@@ -7145,43 +7352,97 @@
     }
 
     // The card at the top switches between your subscriptions and your friends.
-    var friends = load('friends', []);
     var subsMode = 'subscriptions';
-
-    function renderFriends() {
-      var mine = document.getElementById('friends-list');
-      var more = document.getElementById('friends-more');
-      mine.textContent = '';
-      more.textContent = '';
-      var counts = [0, 0];
-      channels().forEach(function (channel) {
-        var on = friends.indexOf(channel.name) !== -1;
-        var row = el('div', 'channel-row');
-        row.appendChild(channel.avatar.cloneNode(true));
-        var info = el('div', 'video-info');
-        info.appendChild(el('div', 'video-title', channel.name));
-        info.appendChild(el('div', 'video-meta', on ? 'Friend' : channel.count + (channel.count === 1 ? ' video' : ' videos')));
-        info.style.cursor = 'pointer';
-        info.addEventListener('click', function () { showChannel(channel.name); });
-        row.appendChild(info);
-        var button = el('button', 'subscribe-btn' + (on ? ' subscribed' : ''), on ? 'Remove' : 'Add friend');
+    // Friends are real accounts: requests and friendships are kept in the online database.
+    function personRow(person, meta, buttons) {
+      var row = el('div', 'channel-row');
+      var avatar = el('div', 'channel-avatar-sm');
+      paintAvatar(avatar, { avatar: person.avatar || '', accent: person.accent || ACCENTS[0] }, person.name);
+      row.appendChild(avatar);
+      var info = el('div', 'video-info');
+      info.appendChild(el('div', 'video-title', person.name));
+      info.appendChild(el('div', 'video-meta', meta));
+      row.appendChild(info);
+      buttons.forEach(function (item) {
+        var button = el('button', 'subscribe-btn' + (item.plain ? ' subscribed' : ''), item.label);
         button.type = 'button';
         button.addEventListener('click', function () {
-          var at = friends.indexOf(channel.name);
-          if (at === -1) friends.push(channel.name);
-          else friends.splice(at, 1);
-          save('friends', friends);
-          renderFriends();
+          if (row.dataset.busy) return;            // one request at a time, however fast the taps
+          row.dataset.busy = '1';
+          row.querySelectorAll('button').forEach(function (other) { other.disabled = true; });
+          button.textContent = item.doing || 'Working…';
+          item.run().then(function () {
+            return social().loadFriends();
+          }).catch(function (error) {
+            social().toast(social().explain(error));
+          }).then(function () { renderFriends(); });
         });
         row.appendChild(button);
-        (on ? mine : more).appendChild(row);
-        counts[on ? 0 : 1]++;
       });
-      mine.style.display = counts[0] ? '' : 'none';
-      more.style.display = counts[1] ? '' : 'none';
-      document.getElementById('friends-note').textContent = counts[0] ? '' : 'You have no friends yet. Add someone from the list below.';
-      document.getElementById('friends-more-note').textContent = counts[1] ? '' : 'Everyone here is already your friend.';
+      return row;
     }
+
+    var friendResults = null;       // people found by the last search
+    function renderFriends() {
+      var service = social();
+      var signedIn = !!service.online;
+      document.getElementById('friends-gate').style.display = signedIn ? 'none' : 'flex';
+      document.getElementById('friends-body').style.display = signedIn ? '' : 'none';
+      if (!signedIn) return;
+
+      var incoming = document.getElementById('friend-in');
+      var outgoing = document.getElementById('friend-out');
+      var mine = document.getElementById('friends-list');
+      var found = document.getElementById('friend-results');
+      [incoming, outgoing, mine, found].forEach(function (box) { box.textContent = ''; });
+      var relation = {};
+      service.friends.forEach(function (request) {
+        relation[request.other.id] = request;
+        if (request.status === 'accepted') {
+          mine.appendChild(personRow(request.other, 'Friend', [
+            { label: 'Remove', plain: true, doing: 'Removing…', run: function () { return service.removeFriend(request.id); } }]));
+        } else if (request.mine) {
+          outgoing.appendChild(personRow(request.other, request.status === 'pending' ? 'Request sent' : 'Declined', [
+            { label: request.status === 'pending' ? 'Cancel' : 'Remove', plain: true, doing: 'Removing…', run: function () { return service.removeFriend(request.id); } }]));
+        } else if (request.status === 'pending') {
+          incoming.appendChild(personRow(request.other, 'Wants to be friends', [
+            { label: 'Accept', doing: 'Accepting…', run: function () { return service.answerFriend(request.id, 'accepted'); } },
+            { label: 'Reject', plain: true, doing: 'Rejecting…', run: function () { return service.answerFriend(request.id, 'rejected'); } }]));
+        }
+      });
+      (friendResults || []).forEach(function (person) {
+        var request = relation[person.id];
+        var meta = !request ? '@' + person.handle
+          : request.status === 'accepted' ? 'Friend'
+          : request.status === 'rejected' ? (request.mine ? 'Declined' : 'You declined')
+          : request.mine ? 'Request sent' : 'Wants to be friends';
+        found.appendChild(personRow(person, meta, request ? [] : [
+          { label: 'Add friend', doing: 'Sending…', run: function () { return service.sendFriendRequest(person.id); } }]));
+      });
+      document.getElementById('friend-in-title').style.display = incoming.children.length ? '' : 'none';
+      document.getElementById('friend-out-title').style.display = outgoing.children.length ? '' : 'none';
+      mine.style.display = mine.children.length ? '' : 'none';
+      document.getElementById('friends-note').textContent = mine.children.length ? '' : 'You have no friends yet. Search for someone above.';
+    }
+
+    document.getElementById('friends-login').addEventListener('click', function () { social().need(null); });
+    document.getElementById('friend-search-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var form = this;
+      var note = document.getElementById('friend-search-note');
+      var text = document.getElementById('friend-search').value.trim();
+      if (!social().need(null) || form.dataset.busy) return;
+      if (text.length < 2) { note.textContent = 'Type at least 2 letters.'; return; }
+      form.dataset.busy = '1';
+      note.textContent = 'Searching…';
+      social().searchPeople(text).then(function (people) {
+        friendResults = people;
+        note.textContent = people.length ? '' : 'Nobody is called "' + text + '".';
+      }, function (error) {
+        friendResults = null;
+        note.textContent = social().explain(error);
+      }).then(function () { delete form.dataset.busy; renderFriends(); });
+    });
 
     function setSubsMode(mode) {
       subsMode = mode;
@@ -7190,7 +7451,12 @@
       });
       document.getElementById('subs-panel').style.display = mode === 'subscriptions' ? '' : 'none';
       document.getElementById('friends-panel').style.display = mode === 'friends' ? '' : 'none';
-      if (mode === 'friends') renderFriends();
+      if (mode === 'friends') {
+        renderFriends();
+        if (social().online) social().loadFriends().then(renderFriends, function (error) {
+          document.getElementById('friends-note').textContent = social().explain(error);
+        });
+      }
     }
     document.querySelectorAll('.subs-switch').forEach(function (button) {
       button.addEventListener('click', function () { setSubsMode(button.dataset.subs); });
@@ -7285,9 +7551,7 @@
       if (channelSort === 'oldest') list.reverse();
       if (channelSort === 'popular') {
         list.sort(function (x, y) {
-          var likesX = (x.likes || 0) + (cutState[x.id] && cutState[x.id].like ? 1 : 0);
-          var likesY = (y.likes || 0) + (cutState[y.id] && cutState[y.id].like ? 1 : 0);
-          return likesY - likesX;
+          return likesOf(cutKey(y)) - likesOf(cutKey(x));
         });
       }
       return list;
@@ -7461,13 +7725,18 @@
       if (document.getElementById('view-channel').classList.contains('active')) moveTabLine();
     });
 
+    var analyticsAsked = false;
     function renderAnalytics(videoCount) {
       var mine = userCuts;
       var likes = 0, comments = 0;
       mine.forEach(function (cut) {
-        if (cutState[cut.id] && cutState[cut.id].like) likes++;
-        comments += (userComments[cut.id] || []).length;
+        likes += likesOf(cutKey(cut));
+        comments += commentsCount(cutKey(cut));
       });
+      if (!analyticsAsked && mine.length && social().load) {
+        analyticsAsked = true;
+        social().load(mine.map(cutKey)).then(function () { renderAnalytics(videoCount); }, function () {});
+      }
       var box = document.getElementById('channel-analytics');
       box.textContent = '';
       [['Subscribers', 0], ['Videos', videoCount], ['Cuts', mine.length],
@@ -7578,6 +7847,7 @@
       var input = document.getElementById('community-input');
       var text = input.value.trim();
       if (!text) return;
+      if (!social().need(null)) return;
       var key = channelShown === null ? '' : channelShown;
       if (!communityPosts[key]) communityPosts[key] = [];
       communityPosts[key].unshift([profileName, text, 1]);
@@ -8326,15 +8596,6 @@
         button.disabled = spaceButton.disabled = false;
         var theirs = /invalid login|invalid.*credential|already (registered|been registered|exists)|invalid.*email|email.*invalid/i.test(error.message) ||
                      (/password/i.test(error.message) && /(least|weak|short|characters)/i.test(error.message));
-        // Signing up never dead-ends: when the online service is the problem, the account is made on this device.
-        if (chosenName && !theirs) {
-          var why = error.status ? 'The online service said: ' + error.message + ' (' + error.status + ').' : 'The online service did not answer.';
-          if (deviceSignUp(email, password, chosenName, true)) {
-            note.textContent = why + ' Your account was made on this device instead. Logging you in...';
-            button.disabled = spaceButton.disabled = true;
-          }
-          return;
-        }
         fail(cloudProblem(error) + (error.status && !theirs ? ' (' + error.status + ')' : ''));
       });
     }
@@ -8500,7 +8761,7 @@
         clearTimeout(pushTimer);
         pushTimer = setTimeout(function () { pushChannel(account.id).catch(function () {}); }, 800);
       };
-      cloudToken(account.id).then(function (token) {
+      var channelReady = cloudToken(account.id).then(function (token) {
         return fetchChannel(account.id, account.uid, token).then(function (channel) {
           if (!channel) return pushChannel(account.id);
           if (channel.updatedAt > (localRead(account.id, 'cloud-stamp') || 0)) {
@@ -8508,7 +8769,8 @@
             location.reload();
           }
         });
-      }).catch(function (error) {
+      });
+      channelReady.catch(function (error) {
         // The online login has ended (for example the password was changed): ask to log in again.
         if (error && (error.status === 400 || error.status === 401)) signOut();
       });
@@ -8604,7 +8866,10 @@
               (rows || []).forEach(function (row) { channels[row.id] = { name: row.name, avatar: row.avatar, accent: row.accent }; });
               app.show(others, channels);
             });
-        }).catch(function () {});
+        }).catch(function () {}).then(function () {
+          // Like and comment totals for the posts that just arrived.
+          if (window.yemSocial && window.yemSocial.refreshTotals) window.yemSocial.refreshTotals().catch(function () {});
+        });
     }
     loadOnlinePosts();
 
@@ -8619,7 +8884,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 a');
+      line(true, 'App version 2026-12-14 c');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email
@@ -8639,6 +8904,18 @@
       .then(function () { return cloudCall('/rest/v1/yv_posts?select=id'); })
       .then(function (rows) { line(true, 'Posts table is there (' + (rows ? rows.length : 0) + ' posts online).'); },
             function (error) { line(false, 'Posts table: ' + why(error)); })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_counts', { method: 'POST', body: { keys: ['video:sample:check'] } }); })
+      .then(function () { line(true, 'Likes and comments are set up.'); },
+            function (error) { line(false, 'Likes and comments (run the newest setup script): ' + why(error)); })
+      .then(function () {
+        if (!(account && account.cloud)) return;
+        return cloudToken(account.id).then(function (token) {
+          return cloudCall('/rest/v1/yv_friend_requests?select=id&limit=1', null, token)
+            .then(function () { return cloudCall('/rest/v1/yv_notifications?select=id&limit=1', null, token); })
+            .then(function () { line(true, 'Friends and notifications are set up.'); },
+                  function (error) { line(false, 'Friends and notifications (run the newest setup script): ' + why(error)); });
+        }, function () {});
+      })
       .then(function () {
         if (!(account && account.cloud)) return;
         return cloudToken(account.id).then(function (token) {
@@ -8771,6 +9048,249 @@
     });
 
     // The app opens straight away without an account; logging in is something people choose to do.
+
+
+    // =====================================================================
+    // Social features: likes, comments, friends, notifications.
+    // Everything here is read from and written to the online database as the logged-in person.
+    // The database itself refuses anything a person is not allowed to do.
+    // =====================================================================
+    var online = !!(cloud && account && account.cloud && account.uid);
+    var social = window.yemSocial = { online: online, uid: online ? account.uid : '', likes: {}, counts: {}, friends: [], notifications: [] };
+    var people = {};          // user id -> { id, name, handle, avatar, accent }
+    var toastTimer = null;
+
+    social.toast = function (text) {
+      var box = document.getElementById('app-toast');
+      box.textContent = text;
+      box.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.classList.remove('show'); }, 3500);
+    };
+    // Turns a database error into words. Never hides it.
+    social.explain = function (error) {
+      var text = (error && error.message) || '';
+      var status = error && error.status;
+      if (!status) return text && !/fetch|network|load failed/i.test(text) ? text : 'No connection to the online service. Nothing was saved.';
+      if (status === 401 || /jwt/i.test(text)) return 'Your login has ended. Log in again.';
+      if (/yv_friend_requests_pair/.test(text)) return 'There is already a request between you two.';
+      if (/yv_likes_pkey/.test(text)) return 'You already liked this.';
+      if (/yv_friend_requests_check/.test(text)) return 'You cannot add yourself.';
+      if (/yv_comments_check/.test(text)) return 'A comment cannot be empty.';
+      if (status === 404 || /schema cache|does not exist|Could not find/i.test(text)) return 'The online database is missing this feature. Run the newest setup script in Supabase.';
+      if (status === 403 || /row-level security|permission denied/i.test(text)) return 'The online database did not allow that.';
+      if (/foreign key/i.test(text)) return 'That account or post no longer exists.';
+      return 'The online service refused this: ' + text + ' (' + status + ')';
+    };
+    // True when an online account is logged in. Otherwise the login screen opens, and what the
+    // person was trying to do is remembered so it happens right after they log in.
+    social.need = function (pending) {
+      if (online) return true;
+      try {
+        if (pending) sessionStorage.setItem('yemvideo-pending', JSON.stringify(pending));
+        else sessionStorage.removeItem('yemvideo-pending');
+      } catch (err) {}
+      if (!storageWorks) { social.toast('This browser cannot keep a login here.'); return false; }
+      openAuth('login');
+      note.textContent = !cloud ? 'Online accounts are not set up for this copy of YemVideo.'
+        : account ? 'This account only exists on this device. Log in with an online account to do this.'
+        : 'Log in or sign up to do this.';
+      return false;
+    };
+
+    function asMe(path, options) {
+      return channelReady.catch(function () {}).then(function () { return cloudToken(account.id); }).then(function (token) { return cloudCall(path, options, token); });
+    }
+    function tellApp(what) { if (window.yemApp && window.yemApp.social) window.yemApp.social(what); }
+    var PEOPLE = 'select=id,name,handle,avatar:look->>avatar,accent:look->>accent';
+    function remember(rows) {
+      (rows || []).forEach(function (row) {
+        people[row.id] = { id: row.id, name: row.name || 'YemVideo user', handle: row.handle || 'channel', avatar: row.avatar || '', accent: row.accent || '' };
+      });
+    }
+    function loadPeople(ids) {
+      var missing = ids.filter(function (id, at) { return id && !people[id] && ids.indexOf(id) === at; });
+      if (!missing.length) return Promise.resolve();
+      return cloudCall('/rest/v1/yv_channels?' + PEOPLE + '&id=in.(' + missing.join(',') + ')').then(remember);
+    }
+    function person(id) { return people[id] || { id: id, name: 'YemVideo user', handle: 'channel', avatar: '', accent: '' }; }
+
+    // ----- Likes and totals -----
+    social.load = function (keys) {
+      if (!cloud) return Promise.resolve();
+      keys = keys.filter(function (key, at) { return key && keys.indexOf(key) === at; }).slice(0, 200);
+      if (!keys.length) return Promise.resolve();
+      return cloudCall('/rest/v1/rpc/yv_counts', { method: 'POST', body: { keys: keys } }).then(function (rows) {
+        (rows || []).forEach(function (row) { social.counts[row.content] = { likes: row.likes, comments: row.comments }; });
+      });
+    };
+    var liking = {};
+    social.toggleLike = function (key, onlyAdd) {
+      if (liking[key]) return liking[key];            // a second tap waits for the first
+      var liked = !!social.likes[key];
+      if (liked && onlyAdd) return Promise.resolve(true);
+      var request = liked
+        ? asMe('/rest/v1/yv_likes?content=eq.' + encodeURIComponent(key) + '&user_id=eq.' + account.uid, { method: 'DELETE' })
+        : asMe('/rest/v1/yv_likes', { method: 'POST', body: { content: key }, prefer: 'return=minimal' })
+            .catch(function (error) { if (error.status !== 409) throw error; });   // already liked from another device
+      liking[key] = request.then(function () {
+        if (liked) delete social.likes[key]; else social.likes[key] = true;
+        return social.load([key]).catch(function () {});
+      }).then(function () { delete liking[key]; return !liked; }, function (error) { delete liking[key]; throw error; });
+      return liking[key];
+    };
+
+    // ----- Comments -----
+    social.comments = function (key) {
+      if (!cloud) return Promise.resolve([]);
+      var rows;
+      return cloudCall('/rest/v1/yv_comments?select=id,user_id,body,gif,created_at&order=created_at.desc&limit=100&content=eq.' + encodeURIComponent(key))
+        .then(function (found) {
+          rows = found || [];
+          return loadPeople(rows.map(function (row) { return row.user_id; }));
+        }).then(function () {
+          social.counts[key] = { likes: (social.counts[key] || { likes: 0 }).likes, comments: rows.length };
+          return rows.map(function (row) {
+            var who = person(row.user_id);
+            return { id: row.id, name: who.name, avatar: who.avatar, accent: who.accent, body: row.body, gif: row.gif,
+                     created_at: row.created_at, mine: online && row.user_id === account.uid };
+          });
+        });
+    };
+    social.addComment = function (key, value) {
+      var body = { content: key };
+      var ready = Promise.resolve();
+      if (value && value.gif) {
+        if (/^data:/.test(value.gif)) {
+          // A GIF picked from the phone is stored in the person's own online folder first.
+          ready = blobFrom(value.gif).then(function (blob) {
+            if (!blob) throw new Error('That GIF could not be read.');
+            return channelReady.catch(function () {}).then(function () { return cloudToken(account.id); }).then(function (token) {
+              return uploadFile(account.uid + '/gif-' + Date.now() + '.gif', blob, token);
+            });
+          }).then(function (url) { body.gif = url; });
+        } else body.gif = String(value.gif);
+      } else {
+        body.body = String(value || '').trim().slice(0, 500);
+        if (!body.body) return Promise.reject(new Error('A comment cannot be empty.'));
+      }
+      return ready.then(function () { return asMe('/rest/v1/yv_comments', { method: 'POST', body: body, prefer: 'return=minimal' }); })
+        .then(function () { return social.load([key]).catch(function () {}); });
+    };
+    social.deleteComment = function (id, key) {
+      return asMe('/rest/v1/yv_comments?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + account.uid, { method: 'DELETE', prefer: 'return=representation' })
+        .then(function (rows) {
+          if (!rows || !rows.length) throw new Error('That comment could not be deleted.');
+          return social.load([key]).catch(function () {});
+        });
+    };
+
+    // ----- Friends -----
+    social.loadFriends = function () {
+      if (!online) return Promise.resolve();
+      var rows;
+      return asMe('/rest/v1/yv_friend_requests?select=id,sender,recipient,status,created_at&order=created_at.desc').then(function (found) {
+        rows = found || [];
+        return loadPeople(rows.map(function (row) { return row.sender === account.uid ? row.recipient : row.sender; }));
+      }).then(function () {
+        social.friends = rows.map(function (row) {
+          var mine = row.sender === account.uid;
+          return { id: row.id, status: row.status, mine: mine, other: person(mine ? row.recipient : row.sender) };
+        });
+      });
+    };
+    social.searchPeople = function (text) {
+      var words = text.replace(/[*,()"\\%:]/g, ' ').trim().slice(0, 40);
+      if (!words) return Promise.resolve([]);
+      var like = encodeURIComponent('*' + words + '*');
+      return asMe('/rest/v1/yv_channels?' + PEOPLE + '&or=(name.ilike.' + like + ',handle.ilike.' + like + ')&id=neq.' + account.uid + '&order=name&limit=20')
+        .then(function (rows) { remember(rows); return (rows || []).map(function (row) { return person(row.id); }); });
+    };
+    social.sendFriendRequest = function (id) {
+      if (id === account.uid) return Promise.reject(new Error('You cannot add yourself.'));
+      return asMe('/rest/v1/yv_friend_requests', { method: 'POST', body: { recipient: id }, prefer: 'return=minimal' });
+    };
+    social.answerFriend = function (id, status) {
+      return asMe('/rest/v1/yv_friend_requests?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: { status: status }, prefer: 'return=representation' })
+        .then(function (rows) { if (!rows || !rows.length) throw new Error('That request is no longer waiting for an answer.'); });
+    };
+    social.removeFriend = function (id) {
+      return asMe('/rest/v1/yv_friend_requests?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+    };
+
+    // ----- Notifications -----
+    var lastNewest = null;
+    social.loadNotifications = function () {
+      if (!online) return Promise.resolve();
+      var rows;
+      return asMe('/rest/v1/yv_notifications?select=id,actor,kind,content,detail,read,created_at&order=created_at.desc&limit=50').then(function (found) {
+        rows = found || [];
+        return loadPeople(rows.map(function (row) { return row.actor; }));
+      }).then(function () {
+        social.notifications = rows.map(function (row) {
+          return { id: row.id, kind: row.kind, content: row.content, detail: row.detail, read: row.read, created_at: row.created_at, name: person(row.actor).name };
+        });
+        var newest = rows.length ? rows[0].id : '';
+        var changed = lastNewest !== null && newest !== lastNewest;
+        lastNewest = newest;
+        tellApp('notifications');
+        if (changed) {
+          // Something new happened: bring the friends list and the totals up to date too.
+          social.loadFriends().then(function () { tellApp('friends'); }, function () {});
+          var keys = rows.map(function (row) { return row.content; }).filter(Boolean);
+          social.load(keys).then(function () { tellApp('counts'); if (window.yemApp.reloadComments) window.yemApp.reloadComments(); }, function () {});
+        }
+      });
+    };
+    social.markRead = function (id) {
+      var path = '/rest/v1/yv_notifications?recipient=eq.' + account.uid + (id ? '&id=eq.' + encodeURIComponent(id) : '&read=is.false');
+      return asMe(path, { method: 'PATCH', body: { read: true }, prefer: 'return=minimal' }).then(function () {
+        social.notifications.forEach(function (n) { if (!id || n.id === id) n.read = true; });
+        tellApp('notifications');
+      });
+    };
+    social.clearNotifications = function () {
+      return asMe('/rest/v1/yv_notifications?recipient=eq.' + account.uid, { method: 'DELETE' }).then(function () {
+        social.notifications = [];
+        lastNewest = '';
+        tellApp('notifications');
+      });
+    };
+
+    // ----- Start: totals for everyone, the rest for the logged-in person -----
+    (function () {
+      var app = window.yemApp;
+      if (!cloud || !app) return;
+      function everyKey() { return app.contentKeys ? app.contentKeys() : []; }
+      social.refreshTotals = function () { return social.load(everyKey()).then(function () { tellApp('counts'); }); };
+      social.refreshTotals().catch(function () {});
+      if (!online) return;
+      asMe('/rest/v1/yv_likes?select=content').then(function (rows) {
+        (rows || []).forEach(function (row) { social.likes[row.content] = true; });
+        tellApp('counts');
+      }).catch(function (error) { if (error.status !== 401 && error.status !== 400) social.toast(social.explain(error)); });
+      social.loadFriends().then(function () { tellApp('friends'); }).catch(function () {});
+
+      // New notifications are fetched every 20 seconds while the page is being looked at.
+      function check() { if (!document.hidden) social.loadNotifications().catch(function () {}); }
+      check();
+      setInterval(check, 20000);
+      document.addEventListener('visibilitychange', check);
+
+      // What the person tried to do before logging in happens now.
+      var pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem('yemvideo-pending')); sessionStorage.removeItem('yemvideo-pending'); } catch (err) {}
+      if (!pending || !pending.type) return;
+      var done = pending.type === 'like' ? social.toggleLike(pending.content, true).then(function () { return 'Liked.'; })
+        : pending.type === 'comment' ? social.addComment(pending.content, pending.value).then(function () { return 'Your comment was posted.'; })
+        : Promise.resolve('');
+      done.then(function (message) {
+        if (pending.content) app.openContent(pending.content);
+        tellApp('counts');
+        if (app.reloadComments) app.reloadComments();
+        if (message) social.toast(message);
+      }, function (error) { social.toast(social.explain(error)); });
+    })();
 
     // Profile > settings: who is signed in, and the way out.
     document.getElementById('account-line').textContent = account ? 'Signed in as ' + account.email + (account.cloud ? ' (online account)' : '')

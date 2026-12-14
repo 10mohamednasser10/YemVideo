@@ -1,7 +1,25 @@
 # YemVideo
 
-A single-page video app prototype: a Home feed with categories and search, Cuts (short vertical videos), a camera for posting, channels, subscriptions, notifications and a profile.
+A single-page video app: a Home feed with categories and search, Cuts (short vertical videos), a camera for posting, channels, subscriptions, friends, notifications and a profile.
 
-Everything is in `index.html` — open it in a browser to run it. There is no server: videos, cuts, likes, comments and profile details are stored in the browser on the device.
+Everything is in `index.html`. Accounts and social features use a Supabase project (its address and public key are near the top of the file).
 
-The camera and microphone need the page to be served over `https` (for example with GitHub Pages).
+## What is kept online (Supabase)
+
+- Accounts (Supabase Auth) and channels
+- Videos and cuts, with their files
+- Likes, comments, friend requests / friendships and notifications
+
+Guests can browse. Liking, commenting and adding friends need a logged-in account; the database itself refuses these for anyone who is not logged in.
+
+Still kept only in the browser: dislikes, saved videos, watch history, subscriptions, community messages and channel posts.
+
+## Setting up the database
+
+1. Open the Supabase dashboard and choose the project.
+2. Go to **SQL Editor** → **New query**.
+3. Paste the whole of `supabase.sql` and press **Run**.
+
+The script is safe to run again; run it again whenever it changes. Afterwards, **Settings → Check online connection** in the app lists which parts are working.
+
+The camera and microphone need the page to be served over `https`.

@@ -22,7 +22,7 @@
   // ----- Supabase (online accounts and channels) -----
   // YemVideo's own Supabase project: its URL and public (publishable) key.
   // Set it to null to keep accounts on this device only.
-  var YEM_SUPABASE = { url: 'https://vchysvyczjfapbalkyoe.supabase.co', key: 'sb_publishable_Tn-t4jq4yoLbrfX0u_Rb0A_u7nCo2pX' };
+  var YEM_SUPABASE = { url: 'https://uhmxbvfxowwxpycctpcn.supabase.co', key: 'sb_publishable_3V3lkW5LBm8FqGIt4pSKaw_DJBl0d8r' };
 
   // Asks BloxdSpace for data. token is only given right after a BloxdSpace login.
   function bloxdSpaceFetch(path, options, token) {
@@ -9237,7 +9237,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 f');
+      line(true, 'App version 2026-12-14 g');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

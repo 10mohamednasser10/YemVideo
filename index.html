@@ -1570,6 +1570,10 @@
     border-radius: 50%;
     z-index: 2;
     cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   
   .camera.recording .camera-shutter {
@@ -1901,43 +1905,85 @@
   }
   
   .camera-gallery {
-    width: 36px;
-    height: 36px;
-    background: #303134;
-    border: 2px solid white;
-    border-radius: 7px;
-    justify-content: center;
+    position: absolute;
+    left: 20px;
+    bottom: 14px;
+    width: 56px;
+    background: none;
+    border: none;
+    padding: 0;
+    flex-direction: column;
     align-items: center;
     display: flex;
-    flex-shrink: 0;
+    gap: 6px;
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px black;
+    z-index: 2;
     cursor: pointer;
   }
   
+  .camera-gallery-box {
+    width: 48px;
+    height: 48px;
+    background: #303134;
+    border: 2px solid white;
+    border-radius: 10px;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    overflow: hidden;
+  }
+  
   .camera-gallery svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+  }
+  
+  .camera-gallery img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  
+  .camera-gallery.has-picture img {
+    display: block;
+  }
+  
+  .camera-gallery.has-picture svg {
+    display: none;
+  }
+  
+  .camera.recording .camera-gallery, .camera.reviewing .camera-gallery {
+    visibility: hidden;
   }
   
   .camera-tabs {
     flex: 1;
     justify-content: center;
+    align-items: center;
     display: flex;
-    gap: 26px;
-    padding-right: 36px;
+    gap: 4px;
   }
   
   .camera-tab {
+    height: 40px;
     background: none;
     border: none;
+    border-radius: 20px;
+    padding: 0 16px;
     color: #aaaaaa;
     font-family: inherit;
     font-size: 15px;
     font-weight: bold;
-    letter-spacing: 0.5px;
     cursor: pointer;
   }
   
   .camera-tab.active {
+    background: #303134;
     color: white;
   }
   
@@ -4779,6 +4825,13 @@
         <button class="camera-mode" type="button" data-mode="photo">PHOTO</button>
         <button class="camera-mode" type="button" data-mode="text">TEXT</button>
       </div>
+      <button class="camera-gallery" id="camera-gallery" type="button" aria-label="Pick a photo or video">
+        <span class="camera-gallery-box">
+          <img id="camera-gallery-img" alt="">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        </span>
+        <span>Add</span>
+      </button>
       <button class="camera-shutter" id="camera-shutter" type="button" aria-label="Capture"></button>
       <div class="camera-effects" id="camera-effects">
         <button class="camera-effect" type="button" data-effect="bw"><img alt=""><span>B&amp;W</span></button>
@@ -4859,15 +4912,14 @@
       <div class="cut-toast" id="camera-toast"></div>
     </div>
     <div class="camera-bottom">
-      <button class="camera-gallery" id="camera-gallery" type="button" aria-label="Pick a photo or video">
-        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-      </button>
       <input id="camera-file" type="file" accept="image/*,video/*" hidden>
       <input id="camera-native-photo" type="file" accept="image/*" capture="environment" hidden>
       <input id="camera-native-video" type="file" accept="video/*" capture="environment" hidden>
       <div class="camera-tabs">
-        <button class="camera-tab active" type="button">CAMERA</button>
-        <button class="camera-tab" id="camera-create" type="button">CREATE</button>
+        <button class="camera-tab" type="button" data-kind="video">Video</button>
+        <button class="camera-tab active" type="button" data-kind="cut">Cut</button>
+        <button class="camera-tab" id="camera-live" type="button">Live</button>
+        <button class="camera-tab" id="camera-create" type="button">Post</button>
       </div>
     </div>
   </div>
@@ -6467,6 +6519,8 @@
       document.body.classList.add('locked');
       clearReview();
       setMode(camMode);
+      setKind(camKind);
+      showAddPicture();
       setCameraSound(camSound);
       requestCamera();
     }
@@ -6536,6 +6590,9 @@
         chip.classList.toggle('active', chip.dataset.kind === kind);
       });
       document.getElementById('detail-kind-value').textContent = kind === 'cut' ? 'Cut' : 'Video';
+      document.querySelectorAll('.camera-tab[data-kind]').forEach(function (tab) {
+        tab.classList.toggle('active', tab.dataset.kind === kind);
+      });
       document.getElementById('camera-review').classList.toggle('as-video', kind !== 'cut');
       camTitle.placeholder = kind === 'cut' ? 'Give your cut a title' : 'Give your video a title';
     }
@@ -6592,8 +6649,26 @@
     detailRows.addEventListener('change', refreshDetails);
     camTitle.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
 
+    // The Add square shows the newest picture this device has from you: what you just picked or
+    // captured, otherwise your latest post. (A web page cannot look inside the phone's gallery.)
+    var camLastPicture = '';
+    function showAddPicture() {
+      var newest = null;
+      ownVideos.concat(userCuts).forEach(function (item) {
+        if (item.picture && (!newest || Number(String(item.id).slice(1)) > Number(String(newest.id).slice(1)))) newest = item;
+      });
+      var picture = camLastPicture || (newest ? newest.picture : '');
+      var button = document.getElementById('camera-gallery');
+      if (picture) document.getElementById('camera-gallery-img').src = picture;
+      button.classList.toggle('has-picture', !!picture);
+    }
+    document.getElementById('camera-gallery-img').addEventListener('error', function () {
+      document.getElementById('camera-gallery').classList.remove('has-picture');
+    });
+
     function review(item) {
       camPending = item;
+      if (item.picture) { camLastPicture = item.picture; showAddPicture(); }
       setKind(camKind);
       resetDetails();
       document.getElementById('detail-size').textContent = item.size > 50 * 1024 * 1024
@@ -6622,9 +6697,9 @@
       camReviewVideo.classList.remove('show');
     }
 
-    function startRecording() {
+    function startRecording(most) {
       if (!camStream || !window.MediaRecorder) { openNativeCamera(); return; }
-      var limit = Number(camMode) * 1000;
+      var limit = most || Number(camMode) * 1000;
       var poster = captureFrame(camVideo, camFacing === 'user');
       var widePoster = captureFrame(camVideo, camFacing === 'user', true);
       var effect = camEffect;
@@ -6697,7 +6772,38 @@
       }
     }
 
-    document.getElementById('camera-shutter').addEventListener('click', function () {
+    // Holding the button down records for as long as it is held (a tap still works as before).
+    var camHold = null, camHeld = false, camHoldWait = null;
+    var shutter = document.getElementById('camera-shutter');
+    shutter.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      camHeld = false;
+      clearTimeout(camHold);
+      clearInterval(camHoldWait);
+      if (camRecorder || camCount.textContent || camMode === 'text' || !camStream || !window.MediaRecorder) return;
+      try { shutter.setPointerCapture(e.pointerId); } catch (err) {}
+      camHold = setTimeout(function () {
+        camHeld = true;
+        startRecording(camMode === 'photo' ? 15000 : 0);
+      }, 350);
+    });
+    function releaseShutter() {
+      clearTimeout(camHold);
+      if (!camHeld) return;
+      // Recording starts a moment after the press (the microphone is asked first): wait for it, then stop.
+      var tries = 0;
+      clearInterval(camHoldWait);
+      camHoldWait = setInterval(function () {
+        if (camRecorder) { clearInterval(camHoldWait); setTimeout(function () { stopRecording(false); }, 250); }
+        else if (++tries > 40) clearInterval(camHoldWait);
+      }, 100);
+    }
+    shutter.addEventListener('pointerup', releaseShutter);
+    shutter.addEventListener('pointercancel', releaseShutter);
+    shutter.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    shutter.addEventListener('click', function () {
+      if (camHeld) { camHeld = false; return; }      // the end of a hold, not a tap
       if (camRecorder) { stopRecording(false); return; }
       if (camCount.textContent) return;
       // Without a live preview the phone's camera app opens at once (it has its own timer).
@@ -6717,6 +6823,12 @@
       if (e.target.dataset && e.target.dataset.mode) setMode(e.target.dataset.mode);
     });
     document.getElementById('camera-close').addEventListener('click', closeCamera);
+    document.querySelector('.camera-tabs').addEventListener('click', function (e) {
+      if (e.target.dataset && e.target.dataset.kind) setKind(e.target.dataset.kind);
+    });
+    document.getElementById('camera-live').addEventListener('click', function () {
+      cameraToast('Going live is not available in YemVideo yet');
+    });
     document.getElementById('camera-create').addEventListener('click', function () {
       closeCamera();
       showView('add');
@@ -9320,7 +9432,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 i');
+      line(true, 'App version 2026-12-14 j');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

@@ -6229,6 +6229,7 @@
 
     // ----- Remix: make your own cut with someone's sound -----
     function startRemix(soundId, title) {
+      if (!member()) return;
       remixSound = soundId;
       closePlayer();
       showView('add');
@@ -6426,6 +6427,7 @@
     }
 
     function openCamera() {
+      if (!member()) return;            // posting needs an account
       cam.classList.add('open');
       document.body.classList.add('locked');
       clearReview();
@@ -6744,7 +6746,7 @@
     });
     document.getElementById('camera-review').addEventListener('submit', function (e) {
       e.preventDefault();
-      if (!camPending) return;
+      if (!camPending || !member()) return;
       if (camKind === 'video') {
         var data = { id: 'v' + Date.now(), title: camTitle.value.trim() || 'My video', category: 'Other',
                      duration: formatDuration(camPending.duration || 0), picture: camPending.wide || camPending.picture };
@@ -6979,6 +6981,7 @@
 
     addForm.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (!member()) return;
       var title = addTitle.value.trim();
       if (!title) return;
       var file = addFile.files && addFile.files[0];

@@ -3044,9 +3044,19 @@
   }
   
   .profile-guest-icon {
-    width: 96px;
-    height: 96px;
+    width: 130px;
+    height: 130px;
     margin-bottom: 22px;
+  }
+
+  .profile-guest .profile-action {
+    min-width: 200px;
+    flex: none;
+    padding: 12px 22px;
+  }
+
+  .bloxd-profile.empty:not(.editing) {
+    display: none;
   }
   
   .profile-guest .profile-buttons {
@@ -4275,15 +4285,8 @@
       </div>
     </div>
     <div class="profile-guest" id="profile-guest">
-      <svg class="profile-guest-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <circle cx="12" cy="9.5" r="3.2"></circle>
-        <path d="M5.6 19.2a7.2 7.2 0 0 1 12.8 0"></path>
-      </svg>
-      <div class="profile-buttons">
-        <button class="profile-action primary" id="guest-login" type="button">Log in</button>
-        <button class="profile-action" id="guest-signup" type="button">Sign up</button>
-      </div>
+      <img class="profile-guest-icon" src="data:image/png;base64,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" alt="">
+      <button class="profile-action primary" id="guest-login" type="button">Log in or sign up</button>
     </div>
     <div class="profile-head">
       <div class="channel-avatar-sm profile-avatar" id="profile-avatar"></div>
@@ -4704,6 +4707,10 @@
       <label class="set-row set-member">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4L8 20l-5 1 1-5z"></path></svg>
         <button class="set-text" id="set-channel" type="button">Edit channel</button>
+      </label>
+      <label class="set-row set-member">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"></path><path d="M4 7.500l8 4.500 8-4.500"></path><line x1="12" y1="12" x2="12" y2="21"></line></svg>
+        <button class="set-text" id="set-bloxd" type="button">Add Bloxd.io profile</button>
       </label>
       <label class="set-row">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
@@ -7842,6 +7849,9 @@
 
     function renderBloxd() {
       bloxdCard.classList.remove('editing');
+      // The card stays off the channel until its owner adds a player.
+      bloxdCard.classList.toggle('empty', !bloxd.name);
+      document.getElementById('set-bloxd').textContent = bloxd.name ? 'Edit Bloxd.io profile' : 'Add Bloxd.io profile';
       paintBloxdPlayer(bloxd.picture, bloxd.name);
       document.getElementById('bloxd-name').textContent = bloxd.name || 'No Bloxd.io player yet';
       document.getElementById('bloxd-mode').textContent = bloxd.name
@@ -7976,6 +7986,11 @@
     // Rows that lead to another screen close Settings first.
     [['set-accounts', function () { document.getElementById('accounts-btn').click(); }],
      ['set-channel', openEditor],
+     ['set-bloxd', function () {
+       showView('profile');
+       document.getElementById('bloxd-edit').click();
+       bloxdCard.scrollIntoView({ block: 'center' });
+     }],
      ['set-notifications', openNotifications]].forEach(function (pair) {
       document.getElementById(pair[0]).addEventListener('click', function () {
         settingsScreen.classList.remove('open');
@@ -8747,18 +8762,14 @@
     });
     document.getElementById('accounts-guest').addEventListener('click', function () { signIn('guest'); });
     document.getElementById('accounts-logout').addEventListener('click', signOut);
-    // Nobody logged in: the profile shows only an icon with Log in and Sign up.
+    // Nobody logged in: the profile shows only a picture with one button under it.
     document.body.classList.toggle('signed-out', !account);
     document.getElementById('guest-login').addEventListener('click', function () { openAuth('login'); });
-    document.getElementById('guest-signup').addEventListener('click', function () { openAuth('signup'); });
     document.getElementById('auth-close').addEventListener('click', function () {
       auth.classList.remove('open', 'can-leave');
     });
 
-    if (storageWorks && !account && YEM_SESSION !== 'guest') {
-      setMode(accounts().length ? 'login' : 'signup');
-      auth.classList.add('open');
-    }
+    // The app opens straight away without an account; logging in is something people choose to do.
 
     // Profile > settings: who is signed in, and the way out.
     document.getElementById('account-line').textContent = account ? 'Signed in as ' + account.email + (account.cloud ? ' (online account)' : '')

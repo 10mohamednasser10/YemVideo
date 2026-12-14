@@ -9389,8 +9389,20 @@
       var here = current();
       var session = here && here.cloud ? localRead(here.id, 'cloud-session') : null;
       if (here) { try { localStorage.removeItem('yemvideo-' + here.id + '-cloud-session'); } catch (err) {} }
-      if (cloud && session) cloudCall('/auth/v1/logout', { method: 'POST' }, session.access).then(leave, leave);
-      else leave();
+      if (cloud && session) {
+        // This device stops getting the account's push notifications before the login ends.
+        var forget = Promise.resolve();
+        try {
+          if (navigator.serviceWorker && window.PushManager) forget = Promise.race([
+            navigator.serviceWorker.ready.then(function (registration) { return registration.pushManager.getSubscription(); }).then(function (device) {
+              if (!device) return;
+              return cloudCall('/rest/v1/yv_push_subscriptions?endpoint=eq.' + encodeURIComponent(device.endpoint), { method: 'DELETE' }, session.access);
+            }),
+            new Promise(function (resolve) { setTimeout(resolve, 1500); })
+          ]).catch(function () {});
+        } catch (err) {}
+        forget.then(function () { return cloudCall('/auth/v1/logout', { method: 'POST' }, session.access); }).then(leave, leave);
+      } else leave();
     }
 
     // ----- Supabase: online accounts and channel profiles -----
@@ -10135,7 +10147,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 o');
+      line(true, 'App version 2026-12-14 p');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -10162,6 +10174,9 @@
       .then(function () { return cloudCall('/rest/v1/rpc/yv_view', { method: 'POST', body: { key: 'check', device: 'check' } }); })
       .then(function () { line(true, 'Views are set up.'); },
             function (error) { line(false, 'Views (run supabase-views.sql in Supabase): ' + why(error)); })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_push_key', { method: 'POST', body: {} }); })
+      .then(function (key) { line(!!key, key ? 'Push notifications are set up.' : 'Push: the database is ready, but the yv-push function has not run yet. Deploy it in Supabase, then switch phone notifications on.'); },
+            function (error) { line(false, 'Push (run supabase-push.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_live_now', { method: 'POST', body: {} }); })
       .then(function () { line(true, 'Live is set up.'); },
             function (error) { line(false, 'Live (run supabase-live.sql in Supabase): ' + why(error)); })
@@ -10410,6 +10425,64 @@
         if (!viewProblemShown) { viewProblemShown = true; social.toast('Views are not being counted: ' + social.explain(error)); }
       });
     };
+    // ----- Push: notifications that arrive even when YemVideo is closed -----
+    // The browser gives this device a push address; it is saved for the logged-in account, and
+    // the yv-push function on Supabase sends to it whenever a notification is made.
+    function keyBytes(text) {
+      var padded = text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4);
+      var raw = atob(padded), out = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+    window.yemPush = {
+      // Resolves with: on, unsupported, login, no-sql, no-function, or an error message.
+      enable: function () {
+        if (!online) return Promise.resolve('login');
+        if (!navigator.serviceWorker || !window.PushManager || !/^https?:$/.test(location.protocol)) return Promise.resolve('unsupported');
+        return cloudCall('/rest/v1/rpc/yv_push_key', { method: 'POST', body: {} }).then(function (key) {
+          if (key) return key;
+          // The sender makes its key the first time anybody asks.
+          return fetch(YEM_SUPABASE.url + '/functions/v1/yv-push', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': YEM_SUPABASE.key }, body: JSON.stringify({ action: 'key' })
+          }).then(function (response) {
+            if (!response.ok) throw { stage: 'no-function' };
+            return response.json();
+          }, function () { throw { stage: 'no-function' }; }).then(function (data) {
+            if (!data || !data.key) throw { stage: 'no-function' };
+            return data.key;
+          });
+        }, function (error) {
+          throw { stage: error.status ? 'no-sql' : 'offline' };
+        }).then(function (key) {
+          return navigator.serviceWorker.ready.then(function (registration) {
+            return registration.pushManager.getSubscription().then(function (old) {
+              var same = old && old.options && old.options.applicationServerKey &&
+                         btoa(String.fromCharCode.apply(null, new Uint8Array(old.options.applicationServerKey))) === btoa(String.fromCharCode.apply(null, keyBytes(key)));
+              if (old && same) return old;
+              return (old ? old.unsubscribe() : Promise.resolve()).then(function () {
+                return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+              });
+            });
+          });
+        }).then(function (device) {
+          var json = device.toJSON();
+          return asMe('/rest/v1/rpc/yv_push_register', { method: 'POST',
+            body: { device_endpoint: json.endpoint, device_p256dh: json.keys.p256dh, device_auth: json.keys.auth } });
+        }).then(function () { return 'on'; }, function (error) {
+          if (error && error.stage) return error.stage;
+          return (error && error.message) || 'failed';
+        });
+      },
+      disable: function () {
+        if (!navigator.serviceWorker || !window.PushManager) return Promise.resolve();
+        return navigator.serviceWorker.ready.then(function (registration) { return registration.pushManager.getSubscription(); }).then(function (device) {
+          if (!device) return;
+          var gone = online ? asMe('/rest/v1/yv_push_subscriptions?endpoint=eq.' + encodeURIComponent(device.endpoint), { method: 'DELETE' }).catch(function () {}) : Promise.resolve();
+          return gone.then(function () { return device.unsubscribe(); });
+        }).catch(function () {});
+      }
+    };
+
     var liking = {};
     social.toggleLike = function (key, onlyAdd) {
       if (liking[key]) return liking[key];            // a second tap waits for the first
@@ -10659,6 +10732,22 @@
       bellRow.textContent = 'Phone notifications: ' + (on ? 'On' : 'Off');
     }
     paintBell();
+    var PUSH_SAYS = {
+      on: 'Turned on. New likes, comments and friend requests arrive even when YemVideo is closed.',
+      unsupported: 'Turned on. They show while YemVideo is open or in the background; this browser cannot receive them when it is closed.',
+      login: 'Turned on, but log in with an online account to receive them.',
+      offline: 'Turned on. Delivery for a closed app could not be set up without a connection; it will be tried again next time.',
+      'no-sql': 'Turned on for while YemVideo is open. Delivery when closed is not set up yet: run supabase-push.sql in Supabase.',
+      'no-function': 'Turned on for while YemVideo is open. Delivery when closed is not set up yet: deploy the yv-push function in Supabase.'
+    };
+    function registerPush(tell) {
+      if (!window.yemPush) { if (tell) bellNote.textContent = PUSH_SAYS.login; return; }
+      window.yemPush.enable().then(function (state) {
+        if (tell) bellNote.textContent = PUSH_SAYS[state] || 'Turned on for while YemVideo is open. This device could not be registered for delivery when closed: ' + state;
+      });
+    }
+    // Already switched on: keep this device registered to whoever is logged in now.
+    if (wanted() && 'Notification' in window && Notification.permission === 'granted') setTimeout(function () { registerPush(false); }, 3000);
     bellRow.addEventListener('click', function () {
       bellNote.textContent = '';
       if (!('Notification' in window)) {
@@ -10672,6 +10761,7 @@
         try { localStorage.removeItem('yemvideo-system-notify'); } catch (err) {}
         paintBell();
         bellNote.textContent = 'Turned off. Notifications stay inside the bell.';
+        if (window.yemPush) window.yemPush.disable();
         return;
       }
       if (Notification.permission === 'denied') {
@@ -10687,8 +10777,9 @@
         if (answer !== 'granted') { bellNote.textContent = 'Not turned on: the permission was not given.'; paintBell(); return; }
         try { localStorage.setItem('yemvideo-system-notify', '1'); } catch (err) {}
         paintBell();
-        bellNote.textContent = 'Turned on. New likes, comments and friend requests will show here while YemVideo is open or in the background.';
+        bellNote.textContent = 'Turned on. Setting up delivery for when YemVideo is closed...';
         if (window.yemShowSystemNotification) window.yemShowSystemNotification('YemVideo notifications are on', 'This is what they will look like.', 'yv-test');
+        registerPush(true);
       }
     });
 

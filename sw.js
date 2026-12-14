@@ -28,6 +28,19 @@ self.addEventListener('fetch', function (event) {
   event.respondWith(caches.match(request).then(function (hit) { return hit || fetch(request); }));
 });
 
+// A push from the yv-push function: show it, unless YemVideo is already on screen (its bell shows it).
+self.addEventListener('push', function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (err) {}
+  var title = data.title || 'YemVideo';
+  var options = { body: data.body || 'You have a new notification.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: data.tag || 'yv-push' };
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    var onScreen = list.some(function (page) { return page.visibilityState === 'visible' && page.focused; });
+    if (onScreen) return;
+    return self.registration.showNotification(title, options);
+  }));
+});
+
 // Tapping a notification brings YemVideo to the front and opens its notifications list.
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();

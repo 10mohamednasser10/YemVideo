@@ -34,3 +34,13 @@ The files in `media/` are short excerpts used as placeholder footage for the bui
 ## Live
 
 Going live sends the camera straight from the broadcaster's browser to each viewer (WebRTC, up to 8 viewers). Supabase only lists who is live and lets the two sides find each other. A project set up before Live was added needs `supabase-live.sql` run once in the SQL editor (`supabase.sql` and `supabase-reset.sql` already include it).
+
+## Push notifications (when the app is closed)
+
+Likes, comments and friend requests can reach a phone even when YemVideo is closed. One-time setup in Supabase:
+
+1. SQL Editor: run `supabase-push.sql`.
+2. Edge Functions: create a function named exactly `yv-push`, paste `supabase/functions/yv-push/index.ts`, deploy, and turn **Verify JWT** off for it (it checks its own secret instead).
+3. In the app: Settings > Phone notifications > On, on each device that should receive them.
+
+No keys go in the app or this repository: the function makes its own signing keys and keeps them in a table only the server can read. On iPhone, push only works after YemVideo is added to the Home Screen.

@@ -2843,6 +2843,42 @@
     height: 44px;
   }
   
+  /* ---------- Profile when nobody is logged in ---------- */
+  .profile-guest {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 18vh;
+  }
+  
+  .profile-guest-icon {
+    width: 96px;
+    height: 96px;
+    margin-bottom: 22px;
+  }
+  
+  .profile-guest .profile-buttons {
+    width: 100%;
+  }
+  
+  body.signed-out .profile-guest {
+    display: flex;
+  }
+  
+  body.signed-out #view-profile > *:not(.profile-top):not(.profile-guest) {
+    display: none !important;
+  }
+  
+  body.signed-out #accounts-btn {
+    visibility: hidden;
+  }
+  
+  /* ---------- Settings page ---------- */
+  .settings-screen .profile-panel {
+    display: flex;
+    margin-top: 6px;
+  }
+  
   /* ---------- Online connection check ---------- */
   .cloud-report {
     font-size: 0.85rem;
@@ -3990,6 +4026,17 @@
         </svg>
       </div>
     </div>
+    <div class="profile-guest" id="profile-guest">
+      <svg class="profile-guest-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="9.5" r="3.2"></circle>
+        <path d="M5.6 19.2a7.2 7.2 0 0 1 12.8 0"></path>
+      </svg>
+      <div class="profile-buttons">
+        <button class="profile-action primary" id="guest-login" type="button">Log in</button>
+        <button class="profile-action" id="guest-signup" type="button">Sign up</button>
+      </div>
+    </div>
     <div class="profile-head">
       <div class="channel-avatar-sm profile-avatar" id="profile-avatar"></div>
       <div class="video-info">
@@ -4053,17 +4100,6 @@
       <button class="form-button" type="submit">Save</button>
       <div class="view-note" id="profile-note"></div>
     </form>
-    <div class="add-form profile-panel" id="settings-panel">
-      <div class="form-label">Account</div>
-      <div class="account-line" id="account-line"></div>
-      <button class="form-button" id="account-button" type="button">Log out</button>
-      <button class="form-button" id="cloud-check" type="button">Check online connection</button>
-      <div class="cloud-report" id="cloud-report"></div>
-      <div class="form-label">Settings</div>
-      <button class="form-button" id="clear-history" type="button">Clear history</button>
-      <button class="form-button" id="reset-all" type="button">Reset everything</button>
-      <div class="view-note" id="settings-note"></div>
-    </div>
     <div class="view-title">History</div>
     <div class="view-note" id="history-note"></div>
     <div class="history-row" id="history-row"></div>
@@ -4344,6 +4380,26 @@
     </div>
     <div class="game-hint">If this stays blank, the site is not allowing itself to be shown inside other apps. Use "Open in browser".</div>
     <div class="game-frame" id="game-frame"></div>
+  </div>
+
+  <div class="sound-screen settings-screen" id="settings-screen">
+    <div class="search-bar sound-bar">
+      <button class="search-btn" id="settings-back" type="button" aria-label="Leave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+      </button>
+      <span class="notify-bar-title">Settings</span>
+    </div>
+    <div class="add-form profile-panel" id="settings-panel">
+      <div class="form-label">Account</div>
+      <div class="account-line" id="account-line"></div>
+      <button class="form-button" id="account-button" type="button">Log out</button>
+      <button class="form-button" id="cloud-check" type="button">Check online connection</button>
+      <div class="cloud-report" id="cloud-report"></div>
+      <div class="form-label">Settings</div>
+      <button class="form-button" id="clear-history" type="button">Clear history</button>
+      <button class="form-button" id="reset-all" type="button">Reset everything</button>
+      <div class="view-note" id="settings-note"></div>
+    </div>
   </div>
 
   <div class="sound-screen about-screen" id="about-screen">
@@ -7514,7 +7570,14 @@
     }
 
     document.getElementById('edit-channel').addEventListener('click', openEditor);
-    document.getElementById('settings-btn').addEventListener('click', function () { togglePanel(settingsPanel); });
+    var settingsScreen = document.getElementById('settings-screen');
+    document.getElementById('settings-btn').addEventListener('click', function () {
+      settingsNote.textContent = '';
+      settingsScreen.scrollTop = 0;
+      settingsScreen.classList.add('open');
+    });
+    document.getElementById('settings-back').addEventListener('click', function () { settingsScreen.classList.remove('open'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') settingsScreen.classList.remove('open'); });
     document.getElementById('profile-search').addEventListener('click', function () {
       document.getElementById('search-open').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -8255,6 +8318,10 @@
     });
     document.getElementById('accounts-guest').addEventListener('click', function () { signIn('guest'); });
     document.getElementById('accounts-logout').addEventListener('click', signOut);
+    // Nobody logged in: the profile shows only an icon with Log in and Sign up.
+    document.body.classList.toggle('signed-out', !account);
+    document.getElementById('guest-login').addEventListener('click', function () { openAuth('login'); });
+    document.getElementById('guest-signup').addEventListener('click', function () { openAuth('signup'); });
     document.getElementById('auth-close').addEventListener('click', function () {
       auth.classList.remove('open', 'can-leave');
     });

@@ -328,6 +328,7 @@
    color: black;
  }
 
+
   .search-screen {
     position: fixed;
     top: 0;
@@ -4138,7 +4139,104 @@
     to { transform: translateX(250%); }
   }
   
-  </style>
+    /* ===== Laptops and desktops: bar on top with search, menu down the left, videos in columns ===== */
+  .desk-only, .desk-search, .side-extra { display: none; }
+  .watch-main, .watch-side { display: contents; }
+
+  @media (min-width: 1000px) {
+    body { padding: 112px 0 0 240px; }
+    body.no-categories, body.profile-open { padding-top: 56px; }
+    body.profile-open header { display: flex; }
+
+    header { height: 56px; background: #0f0f0f; padding: 0 24px; gap: 24px; }
+    .logo-title { font-size: 20px; flex-shrink: 0; }
+    #search-open { display: none; }
+    .desk-only { display: flex; }
+    .desk-search { flex: 0 1 640px; height: 40px; align-items: center; display: flex; }
+    .desk-search input {
+      flex: 1; min-width: 0; height: 100%; background: #121212; border: 1px solid #303134; border-right: none;
+      border-radius: 20px 0 0 20px; outline: none; padding: 0 16px; color: white; font-family: inherit; font-size: 16px;
+    }
+    .desk-search input:focus { border-color: #0056B3; }
+    .desk-go {
+      width: 64px; height: 100%; background: #303134; border: 1px solid #303134; border-radius: 0 20px 20px 0;
+      justify-content: center; align-items: center; display: flex; cursor: pointer;
+    }
+    .desk-round {
+      width: 40px; height: 40px; background: #1f1f1f; border: none; border-radius: 50%; margin-left: 12px;
+      justify-content: center; align-items: center; display: flex; flex-shrink: 0; cursor: pointer;
+    }
+    .desk-go svg, .desk-round svg { width: 20px; height: 20px; }
+    header .header-icons { gap: 20px; flex-shrink: 0; }
+    .desk-create {
+      height: 36px; background: #303134; border: none; border-radius: 18px; align-items: center; gap: 6px;
+      padding: 0 16px 0 12px; color: white; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .desk-create svg { width: 20px; height: 20px; }
+    .desk-avatar { width: 32px; height: 32px; border: none; padding: 0; font-size: 14px; color: white; cursor: pointer; overflow: hidden; }
+    .desk-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .categories-container {
+      top: 56px; left: 240px; width: calc(100% - 240px); height: 56px; background: #0f0f0f;
+      padding: 0 24px; gap: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    }
+    .categories-container::-webkit-scrollbar { display: none; }
+    .categories { height: 32px; border-radius: 8px; padding: 0 12px; flex-shrink: 0; white-space: nowrap; cursor: pointer; }
+
+    footer {
+      top: 56px; bottom: 0; width: 240px; height: auto; background: #0f0f0f; backdrop-filter: none;
+      flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 12px; overflow-y: auto;
+    }
+    .footer-item, .side-link {
+      flex: none; width: 100%; height: 40px; flex-direction: row; justify-content: flex-start; align-items: center; display: flex;
+      gap: 24px; border-radius: 10px; padding: 0 12px; font-size: 14px; color: white; cursor: pointer;
+    }
+    .footer-item:hover, .footer-item.active, .side-link:hover { background: #303134; }
+    .footer-item.active { font-weight: 600; }
+    .side-extra { display: block; border-top: 1px solid #303134; margin-top: 12px; padding-top: 12px; }
+    .side-title { padding: 6px 12px 4px; font-size: 16px; font-weight: 600; }
+    .side-link { background: none; border: none; font-family: inherit; text-align: left; }
+    .side-link svg { width: 24px; height: 24px; flex-shrink: 0; }
+
+    .view { max-width: 1284px; margin: 0 auto; padding: 0 24px 40px; }
+    #view-home, #view-watch { max-width: none; }
+    #view-home { padding-top: 8px; }
+    #view-profile, #view-channel { padding-left: 0; padding-right: 0; }
+
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 16px; }
+    .video-grid .video-card { margin-bottom: 0; }
+    .video-title { font-size: 16px; }
+    .video-card .channel-avatar-sm { width: 36px; height: 36px; font-size: 14px; }
+    .video-details { margin-top: 12px; gap: 12px; }
+    .channel-name, .video-meta { font-size: 14px; }
+
+    .home-ad {
+      background: #1f1f1f; border-radius: 14px; grid-template-columns: minmax(280px, 400px) 1fr; align-items: center;
+      display: grid; gap: 24px; padding: 16px; margin-bottom: 24px;
+    }
+    .home-cuts { margin: 8px 0 32px; }
+    .home-cuts-title { padding: 0 0 12px; font-size: 20px; }
+    .cuts-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 0; }
+
+    #view-watch.active { align-items: flex-start; display: flex; gap: 24px; padding-top: 24px; }
+    .watch-main { flex: 1; min-width: 0; display: block; }
+    .watch-side { width: 400px; flex-shrink: 0; display: block; }
+    .watch-player { max-width: none; border-radius: 14px; }
+    .watch-side > .view-title { margin-top: 0; padding-top: 0; }
+    .watch-side .video-grid { display: block; }
+    .watch-side .video-card { flex-direction: row; align-items: flex-start; display: flex; gap: 8px; margin-bottom: 8px; }
+    .watch-side .thumbnail-container { width: 168px; flex-shrink: 0; border-radius: 8px; }
+    .watch-side .video-details { margin-top: 0; min-width: 0; }
+    .watch-side .channel-avatar-sm { display: none; }
+    .watch-side .video-title { font-size: 14px; }
+    .watch-side .channel-name, .watch-side .video-meta { font-size: 12px; }
+    .watch-side .duration { right: 4px; bottom: 4px; padding: 1px 4px; }
+
+    .profile-top .header-icons .bell-wrap, #profile-search, #channel-search { display: none; }
+    .cut-player { top: 56px; left: 240px; width: calc(100% - 240px); height: calc(100% - 56px); }
+  }
+
+</style>
   <div class="accounts-dim" id="accounts-dim">
     <div class="accounts-box" role="dialog" aria-label="Accounts">
       <div class="accounts-head">
@@ -4220,7 +4318,20 @@
     <div class="logo-title">
       <a href="#"><div class="logo"><div class="logo-pause"></div><div class="logo-pause"></div></div>YemVideo</a>
     </div>
+    <form class="desk-search" id="desk-search">
+      <input id="desk-search-input" type="search" placeholder="Search" autocomplete="off" aria-label="Search YemVideo">
+      <button class="desk-go" type="submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+      </button>
+      <button class="desk-round" id="desk-mic" type="button" aria-label="Search by voice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><line x1="12" y1="18" x2="12" y2="22"></line></svg>
+      </button>
+    </form>
     <div class="header-icons">
+      <button class="desk-only desk-create" id="desk-create" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        Create
+      </button>
       <svg class="header-icon" id="search-open" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Search">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
@@ -4229,6 +4340,7 @@
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
         <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
       </svg>
+      <button class="desk-only channel-avatar-sm desk-avatar" id="desk-avatar" type="button" aria-label="Your profile"></button>
     </div>
   </header>
   <div class="categories-container">
@@ -4667,6 +4779,7 @@
   </div>
 
   <div class="view" id="view-watch">
+    <div class="watch-main">
     <div class="watch-player" id="watch-player">
       <button class="cut-back" id="watch-back" type="button" aria-label="Back">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
@@ -4700,8 +4813,11 @@
       <button class="form-button" type="submit">Send</button>
     </form>
     <div id="watch-comments"></div>
+    </div>
+    <div class="watch-side">
     <div class="view-title">Up next</div>
     <div class="video-grid" id="watch-next"></div>
+    </div>
   </div>
 
   <div class="view" id="view-channel">
@@ -4816,6 +4932,16 @@
       </svg>
       Profile
     </a>
+    <div class="side-extra" id="side-extra">
+      <div class="side-title">Explore</div>
+      <button class="side-link" type="button" data-cat="Gaming"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>Gaming</button>
+      <button class="side-link" type="button" data-cat="Football"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>Football</button>
+      <button class="side-link" type="button" data-cat="Naruto"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>Naruto</button>
+      <button class="side-link" type="button" data-cat="Bloxd"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>Bloxd</button>
+      <button class="side-link" type="button" data-cat="Funny"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>Funny</button>
+      <button class="side-link" type="button" data-cat="Live"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>Live</button>
+      <button class="side-link" id="side-settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.800 2.800l-.1-.1a1.7 1.7 0 0 0-1.800-.3 1.7 1.7 0 0 0-1 1.500V21a2 2 0 0 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 0 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 0 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 0 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"></path></svg>Settings</button>
+    </div>
   </footer>
 
   <div class="cut-player" id="cut-player">
@@ -5651,6 +5777,36 @@
         showView(item.dataset.view);
       });
     });
+
+    // ----- The wide-screen bar and menu (hidden on phones) -----
+    document.getElementById('desk-search').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = document.getElementById('desk-search-input').value.trim();
+      if (!text) { if (window.clearVideoSearch) window.clearVideoSearch(); showView('home'); return; }
+      var form = document.getElementById('search-form');
+      document.getElementById('search-input').value = text;
+      if (form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+    document.getElementById('desk-mic').addEventListener('click', function () {
+      document.getElementById('search-open').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      document.getElementById('search-mic').click();
+    });
+    document.getElementById('desk-create').addEventListener('click', function () { cancelRemix(); openCamera(); });
+    document.getElementById('desk-avatar').addEventListener('click', function () { cancelRemix(); showView('profile'); });
+    document.getElementById('side-extra').addEventListener('click', function (e) {
+      var link = e.target.closest ? e.target.closest('.side-link') : null;
+      if (!link) return;
+      cancelRemix();
+      if (link.id === 'side-settings') { showView('profile'); document.getElementById('settings-btn').dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
+      if (window.clearVideoSearch) window.clearVideoSearch();
+      document.getElementById('desk-search-input').value = '';
+      showView('home');
+      document.querySelectorAll('.categories-container .categories').forEach(function (chip) {
+        if (chip.textContent.trim() === link.dataset.cat) chip.click();
+      });
+    });
+    setTimeout(function () { paintOwnAvatar(document.getElementById('desk-avatar')); }, 0);
 
     // Nobody is logged in. Guests can browse, but subscribing, liking, commenting, friends and
     // notifications all need an account: the login screen opens instead.
@@ -9922,7 +10078,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 l');
+      line(true, 'App version 2026-12-14 m');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

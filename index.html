@@ -5612,6 +5612,7 @@
 
     // ----- Switching screens -----
     function showView(name) {
+      if (name === 'home' && homeStale && !document.getElementById('view-home').classList.contains('active')) rankHome();
       document.querySelectorAll('.view').forEach(function (view) {
         var show = view.id === 'view-' + name;
         // A page that was not already showing slides in from the right.
@@ -5677,6 +5678,100 @@
       return 'video:sample:' + videoKey(card).slice(0, 180);
     }
     function likesOf(key) { var count = social().counts[key]; return count ? count.likes : 0; }
+
+    // ----- Views: real totals from the online database -----
+    function viewsOf(key) { var count = social().counts[key]; return count && count.views ? count.views : 0; }
+    function viewsText(key) { var n = viewsOf(key); return compact(n) + (n === 1 ? ' view' : ' views'); }
+    // Every card on Home shows its real views and how old it is.
+    function paintViews() {
+      grid.querySelectorAll('.video-card').forEach(function (card) {
+        if (card.dataset.liveOwner) return;
+        var meta = card.querySelector('.video-meta');
+        if (!meta) return;
+        if (!card.dataset.created && card.dataset.age === undefined) card.dataset.age = (meta.textContent.split('\u2022')[1] || '').trim();
+        var age = card.dataset.created ? longAgo(new Date(Number(card.dataset.created)).toISOString()) : card.dataset.age;
+        meta.textContent = viewsText(cardKey(card)) + (age ? ' \u2022 ' + age : '');
+      });
+    }
+    // A view counts after a few seconds of real watching, not when something is merely opened.
+    var viewClocks = {};
+    function startViewClock(name, key, seconds, isPlaying, info) {
+      clearInterval(viewClocks[name]);
+      var watched = 0, counted = false;
+      viewClocks[name] = setInterval(function () {
+        if (document.hidden || !isPlaying()) return;
+        watched++;
+        learn(info, 1);
+        if (!counted && watched >= seconds) {
+          counted = true;
+          markSeen(key);
+          if (social().view) social().view(key);
+        }
+      }, 1000);
+    }
+    function stopViewClock(name) { clearInterval(viewClocks[name]); }
+
+    // ----- Recommendations -----
+    // What comes first on Home, in Up next and in Cuts is worked out from: how popular a post is
+    // (views, likes, comments), how new it is, and what you watch (the categories and channels you
+    // spend time on, your subscriptions), with things you already watched pushed down for a while.
+    var taste = load('taste', null) || { cat: {}, ch: {}, seen: {} };
+    var tasteTicks = 0, homeStale = false;
+    function learn(info, seconds) {
+      if (info.category) taste.cat[info.category] = (taste.cat[info.category] || 0) + seconds;
+      if (info.channel) taste.ch[info.channel] = (taste.ch[info.channel] || 0) + seconds;
+      homeStale = true;
+      if (++tasteTicks % 5 === 0) save('taste', taste);
+    }
+    function markSeen(key) {
+      taste.seen[key] = Date.now();
+      var keys = Object.keys(taste.seen);
+      if (keys.length > 300) keys.sort(function (a, b) { return taste.seen[a] - taste.seen[b]; }).slice(0, keys.length - 300).forEach(function (old) { delete taste.seen[old]; });
+      save('taste', taste);
+    }
+    function total(map) { var sum = 0; Object.keys(map).forEach(function (k) { sum += map[k]; }); return sum; }
+    // The same small shuffle for a whole day, so the order does not jump around on every visit.
+    function dailyLuck(key) {
+      var text = key + new Date().toDateString(), hash = 2166136261;
+      for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = (hash * 16777619) >>> 0; }
+      return hash / 4294967295;
+    }
+    function ageInDays(created, text) {
+      if (created) return Math.max(0, (Date.now() - created) / 86400000);
+      var match = /(\d+)\s*(minute|hour|day|week|month|year)/.exec(text || '');
+      if (!match) return 30;
+      return Number(match[1]) * { minute: 1 / 1440, hour: 1 / 24, day: 1, week: 7, month: 30, year: 365 }[match[2]];
+    }
+    function scoreOf(item) {
+      var count = social().counts[item.key] || {};
+      var popular = Math.log(1 + (count.views || 0)) + 2 * Math.log(1 + (count.likes || 0)) + 3 * Math.log(1 + (count.comments || 0));
+      var fresh = 3 / Math.sqrt(1 + item.days / 7);
+      var cats = total(taste.cat), chans = total(taste.ch);
+      var yours = (cats && item.category ? 4 * (taste.cat[item.category] || 0) / cats : 0) +
+                  (chans && item.channel ? 3 * (taste.ch[item.channel] || 0) / chans : 0);
+      if (!isGuest() && item.channel && subscriptions.indexOf(item.channel) !== -1) yours += 2;
+      var seenAt = taste.seen[item.key];
+      var seen = seenAt ? -4 * Math.max(0, 1 - (Date.now() - seenAt) / (7 * 86400000)) : 0;
+      var justPosted = item.own && item.days < 0.02 ? 6 : 0;      // your new post is easy to find at first
+      return popular + fresh + yours + seen + justPosted + 1.2 * dailyLuck(item.key);
+    }
+    function cardItem(card) {
+      var channel = card.querySelector('.channel-name');
+      return { key: cardKey(card), category: card.dataset.tags || '', channel: channel ? channel.textContent.trim() : '',
+               days: ageInDays(Number(card.dataset.created) || 0, card.dataset.age), own: !!card.dataset.own };
+    }
+    function cutItem(cut) {
+      var made = cut.created || (/^u\d{12,}$/.test(String(cut.id)) ? Number(String(cut.id).slice(1)) : 0);
+      return { key: cutKey(cut), category: '', channel: cutChannel(cut), days: ageInDays(made, ''), own: !!cut.own };
+    }
+    function rankHome() {
+      var cards = [];
+      grid.querySelectorAll('.video-card').forEach(function (card) { if (!card.dataset.liveOwner) cards.push([scoreOf(cardItem(card)), card]); });
+      cards.sort(function (a, b) { return b[0] - a[0]; });
+      cards.forEach(function (pair) { grid.appendChild(pair[1]); });
+      homeStale = false;
+    }
+    var rankedWithCounts = false;
     function commentsCount(key) { var count = social().counts[key]; return count ? count.comments : 0; }
     function contentTitle(key) {
       var title = '';
@@ -5777,12 +5872,12 @@
       orig: 'Original sound'
     };
     var sampleCuts = [
-      { id: 'c1', title: 'This goal was unreal', channel: 'Football Daily', views: '1.4M views', likes: 0, pic: 1058, sound: 's1', video: '' },
-      { id: 'c2', title: 'When the boss fight goes wrong', channel: 'ProGamer', views: '820K views', likes: 0, pic: 1069, sound: 's2', video: '' },
-      { id: 'c3', title: 'Naruto run in real life', channel: 'AnimeZone', views: '2.3M views', likes: 0, pic: 1074, sound: 's3', video: '' },
-      { id: 'c4', title: 'My cat did not expect that', channel: 'LaughBox', views: '5.1M views', likes: 0, pic: 1084, sound: 's3', video: '' },
-      { id: 'c5', title: '10 second travel tip', channel: 'YemVideo', views: '310K views', likes: 0, pic: 1036, sound: 's1', video: '' },
-      { id: 'c6', title: 'Wait for the ending', channel: 'StreamHub', views: '960K views', likes: 0, pic: 1043, sound: 's2', video: '' }
+      { id: 'c1', title: 'This goal was unreal', channel: 'Football Daily', views: '0 views', likes: 0, pic: 1058, sound: 's1', video: '' },
+      { id: 'c2', title: 'When the boss fight goes wrong', channel: 'ProGamer', views: '0 views', likes: 0, pic: 1069, sound: 's2', video: '' },
+      { id: 'c3', title: 'Naruto run in real life', channel: 'AnimeZone', views: '0 views', likes: 0, pic: 1074, sound: 's3', video: '' },
+      { id: 'c4', title: 'My cat did not expect that', channel: 'LaughBox', views: '0 views', likes: 0, pic: 1084, sound: 's3', video: '' },
+      { id: 'c5', title: '10 second travel tip', channel: 'YemVideo', views: '0 views', likes: 0, pic: 1036, sound: 's1', video: '' },
+      { id: 'c6', title: 'Wait for the ending', channel: 'StreamHub', views: '0 views', likes: 0, pic: 1043, sound: 's2', video: '' }
     ];
     var userCuts = load('cuts', []);          // remixes you made
     var cutState = load('cut-state', {});     // { id: { like, dislike, save } }
@@ -5909,7 +6004,7 @@
         img.style.filter = cutFilter(cut);
         var info = el('div', 'cut-info');
         info.appendChild(el('div', 'cut-title', cut.title));
-        info.appendChild(el('div', 'cut-views', cut.views));
+        info.appendChild(el('div', 'cut-views', viewsText(cutKey(cut))));
         card.appendChild(img);
         card.appendChild(info);
         card.addEventListener('click', function () { startCut = cut.id; showView('cuts'); });
@@ -6142,6 +6237,12 @@
       closeComments();
       showCutMenu(false);
       if (feed.children[index]) markWatched(feed.children[index].dataset.id);
+      var nowSlide = feed.children[index], nowCut = null;
+      if (nowSlide) allCuts().forEach(function (cut) { if (String(cut.id) === nowSlide.dataset.id) nowCut = cut; });
+      if (nowCut) startViewClock('cut', cutKey(nowCut), 3, function () {
+        return player.classList.contains('open') && feed.children[currentIndex] === nowSlide && !nowSlide.classList.contains('paused');
+      }, cutItem(nowCut));
+      else stopViewClock('cut');
       if (feed.children[index]) { lastCut = feed.children[index].dataset.id; save('last-cut', lastCut); }
       Array.prototype.forEach.call(feed.children, function (slide, i) {
         var active = i === index;
@@ -6207,7 +6308,9 @@
 
     function openPlayer(id) {
       feed.textContent = '';
-      feedCuts().forEach(function (cut) { feed.appendChild(buildSlide(cut)); });
+      feedCuts().map(function (cut) { return [scoreOf(cutItem(cut)), cut]; })
+        .sort(function (a, b) { return b[0] - a[0]; })
+        .forEach(function (pair) { feed.appendChild(buildSlide(pair[1])); });
       document.getElementById('cut-menu-label').textContent = cutFeed ? FEED_NAMES[cutFeed] : 'Cut';
       cutMenu.querySelectorAll('[data-feed]').forEach(function (item) { item.classList.toggle('active', item.dataset.feed === cutFeed); });
       var empty = document.getElementById('cut-empty');
@@ -6231,6 +6334,7 @@
       cutFeed = '';
       setCutMenuOpen(false);
       player.classList.remove('open', 'show-menu');
+      stopViewClock('cut');
       document.body.classList.remove('locked');
       feed.textContent = '';
       currentIndex = -1;
@@ -7118,6 +7222,8 @@
       card.dataset.tags = data.category;
       card.dataset.own = '1';
       if (data.id) card.dataset.vid = data.id;
+      var madeAt = data.created || Number(String(data.id || '').slice(1));
+      if (madeAt > 1e12) card.dataset.created = madeAt;
       if (data.video) card.dataset.video = data.video;
       if (data.effect) card.dataset.effect = data.effect;
       var box = el('div', 'thumbnail-container');
@@ -7204,13 +7310,15 @@
           var channel = channels[post.owner] || { name: 'YemVideo user' };
           if (post.kind === 'cut') {
             var cut = { id: 'r' + post.id, owner: post.owner, localId: post.local_id, title: post.title, channel: channel.name, views: '0 views', likes: 0,
+                        created: Date.parse(post.created_at) || 0,
                         sound: sounds[post.sound] ? post.sound : 'orig', picture: post.picture_url || '', video: post.video_url || '' };
             if (post.effect) cut.effect = post.effect;
             remoteCuts.push(cut);
             return;
           }
           var card = createCard({ id: 'r' + post.id, title: post.title, category: post.category || 'Other', duration: post.duration || '0:00',
-                                  picture: post.picture_url || '', video: post.video_url || '', effect: post.effect });
+                                  picture: post.picture_url || '', video: post.video_url || '', effect: post.effect,
+                                  created: Date.parse(post.created_at) || 0 });
           delete card.dataset.own;
           card.dataset.remote = '1';
           card.dataset.owner = post.owner;
@@ -7224,6 +7332,8 @@
           card.querySelector('.video-meta').textContent = '0 views • ' + longAgo(post.created_at);
           grid.insertBefore(card, firstSample);
         });
+        paintViews();
+        rankHome();
         renderCuts();
         if (window.refreshSearchIndex) window.refreshSearchIndex();
         if (!document.getElementById('search-status').classList.contains('show')) applyCategory();
@@ -7268,6 +7378,10 @@
         if (what === 'notifications') renderNotifications();
         else if (what === 'friends') { if (subsMode === 'friends') renderFriends(); }
         else {
+          paintViews();
+          // The first totals to arrive put Home in order; after that it only reorders between visits.
+          if (!rankedWithCounts || !document.getElementById('view-home').classList.contains('active')) { rankedWithCounts = true; rankHome(); }
+          renderCuts();
           refreshSlides();
           if (watchCard && document.getElementById('view-watch').classList.contains('active')) renderWatch();
         }
@@ -7292,6 +7406,8 @@
         if (commentCut && commentSheet.classList.contains('open')) renderComments();
       }
     };
+    // Real view counts and the recommended order from the first moment (totals arrive a little later).
+    setTimeout(function () { paintViews(); rankHome(); }, 0);
 
     var addForm = document.getElementById('add-form');
     var addTitle = document.getElementById('add-title');
@@ -7552,7 +7668,12 @@
       if (document.getElementById('watch-comments').dataset.key !== contentKey) loadWatchComments();
 
       // Up next: every other video
-      copyCards(document.getElementById('watch-next'), function (other) { return videoKey(other) !== key; });
+      // Up next: the same ranking as Home, leaning towards this video's category and channel.
+      var nowItem = cardItem(card);
+      copyCards(document.getElementById('watch-next'), function (other) { return videoKey(other) !== key && !other.dataset.liveOwner; }, function (other) {
+        var item = cardItem(other);
+        return scoreOf(item) + (item.category && item.category === nowItem.category ? 2.5 : 0) + (item.channel && item.channel === nowItem.channel ? 1.5 : 0);
+      });
     }
 
     function openWatch(clicked) {
@@ -7614,6 +7735,13 @@
         document.getElementById('watch-note').textContent = 'The clip of this video is no longer on this device and it was not saved online, so only its picture is left. Post it again to make it play.' +
           (savedCopy ? ' Open YemVideo from its website address, not as a downloaded file, so clips are kept.' : '');
       } else watchControl.play();
+      if (!liveOwner) {
+        var item = cardItem(card);
+        var whole = parseLength(lengthText) || 0;
+        startViewClock('watch', item.key, whole ? Math.max(2, Math.min(5, Math.round(whole / 2))) : 5, function () {
+          return watchCard === card && watchPlayer.classList.contains('playing') && document.getElementById('view-watch').classList.contains('active');
+        }, item);
+      } else stopViewClock('watch');
       if (liveOwner && window.yemLive) {
         var liveNote = document.getElementById('watch-note');
         liveNote.textContent = 'Connecting to the live...';
@@ -7970,10 +8098,13 @@
       return out;
     }
 
-    function copyCards(target, filter) {
+    function copyCards(target, filter, order) {
       target.textContent = '';
       var count = 0;
-      grid.querySelectorAll('.video-card').forEach(function (card) {
+      var cards = Array.prototype.slice.call(grid.querySelectorAll('.video-card'));
+      if (order) cards = cards.map(function (card) { return [order(card), card]; })
+        .sort(function (a, b) { return b[0] - a[0]; }).map(function (pair) { return pair[1]; });
+      cards.forEach(function (card) {
         if (!filter(card)) return;
         var copy = card.cloneNode(true);
         copy.style.display = '';
@@ -8285,7 +8416,7 @@
         img.src = cutPicture(cut);
         img.style.filter = cutFilter(cut);
         card.appendChild(img);
-        card.appendChild(el('div', 'channel-cut-views', cut.views));
+        card.appendChild(el('div', 'channel-cut-views', viewsText(cutKey(cut))));
         card.addEventListener('click', function () { startCut = cut.id; showView('cuts'); });
         cutsBox.appendChild(card);
       });
@@ -9791,7 +9922,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 k');
+      line(true, 'App version 2026-12-14 l');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -9815,6 +9946,9 @@
       .then(function () { return cloudCall('/rest/v1/rpc/yv_counts', { method: 'POST', body: { keys: ['video:sample:check'] } }); })
       .then(function () { line(true, 'Likes and comments are set up.'); },
             function (error) { line(false, 'Likes and comments (run the newest setup script): ' + why(error)); })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_view', { method: 'POST', body: { key: 'check', device: 'check' } }); })
+      .then(function () { line(true, 'Views are set up.'); },
+            function (error) { line(false, 'Views (run supabase-views.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_live_now', { method: 'POST', body: {} }); })
       .then(function () { line(true, 'Live is set up.'); },
             function (error) { line(false, 'Live (run supabase-live.sql in Supabase): ' + why(error)); })
@@ -10035,7 +10169,32 @@
       keys = keys.filter(function (key, at) { return key && keys.indexOf(key) === at; }).slice(0, 200);
       if (!keys.length) return Promise.resolve();
       return cloudCall('/rest/v1/rpc/yv_counts', { method: 'POST', body: { keys: keys } }).then(function (rows) {
-        (rows || []).forEach(function (row) { social.counts[row.content] = { likes: row.likes, comments: row.comments }; });
+        (rows || []).forEach(function (row) { social.counts[row.content] = { likes: row.likes, comments: row.comments, views: row.views || 0 }; });
+      });
+    };
+    // One view for this person on this video or cut. The database keeps it to one a day and
+    // never counts people watching their own posts.
+    var viewed = {}, viewProblemShown = false;
+    function deviceId() {
+      var id = '';
+      try { id = localStorage.getItem('yemvideo-device') || ''; } catch (err) {}
+      if (!/^[A-Za-z0-9]{12,60}$/.test(id)) {
+        id = '';
+        while (id.length < 24) id += Math.random().toString(36).slice(2);
+        id = id.slice(0, 24);
+        try { localStorage.setItem('yemvideo-device', id); } catch (err) {}
+      }
+      return id;
+    }
+    social.view = function (key) {
+      if (!cloud || viewed[key]) return;
+      if (online && key.split(':')[1] === account.uid) return;
+      viewed[key] = true;
+      var sent = online ? asMe('/rest/v1/rpc/yv_view', { method: 'POST', body: { key: key } })
+                        : cloudCall('/rest/v1/rpc/yv_view', { method: 'POST', body: { key: key, device: deviceId() } });
+      sent.then(function () { return social.load([key]); }).then(function () { tellApp('counts'); }).catch(function (error) {
+        viewed[key] = false;
+        if (!viewProblemShown) { viewProblemShown = true; social.toast('Views are not being counted: ' + social.explain(error)); }
       });
     };
     var liking = {};

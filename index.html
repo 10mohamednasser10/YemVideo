@@ -8137,7 +8137,9 @@
     // One request to Supabase. token is the signed-in person's; without it the public key is used.
     function cloudCall(path, options, token) {
       options = options || {};
-      var headers = { apikey: YEM_SUPABASE.key, Authorization: 'Bearer ' + (token || YEM_SUPABASE.key), 'Content-Type': 'application/json' };
+      // The key alone identifies the app; the Authorization line is only for a logged-in person's token.
+      var headers = { apikey: YEM_SUPABASE.key, 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
       if (options.prefer) headers.Prefer = options.prefer;
       return fetch(YEM_SUPABASE.url + path, { method: options.method || 'GET', headers: headers, body: options.body ? JSON.stringify(options.body) : undefined })
         .then(function (response) {
@@ -8304,7 +8306,40 @@
       step.then(function (data) {
         if (data && data.access_token && data.user) return cloudFinish(data, email, chosenName);
         throw new Error('The online service did not confirm the login.');
-      }).catch(function (error) { button.disabled = spaceButton.disabled = false; fail(cloudProblem(error)); });
+      }).catch(function (error) {
+        button.disabled = spaceButton.disabled = false;
+        var theirs = /invalid login|invalid.*credential|already (registered|been registered|exists)|invalid.*email|email.*invalid/i.test(error.message) ||
+                     (/password/i.test(error.message) && /(least|weak|short|characters)/i.test(error.message));
+        // Signing up never dead-ends: when the online service is the problem, the account is made on this device.
+        if (chosenName && !theirs) {
+          var why = error.status ? 'The online service said: ' + error.message + ' (' + error.status + ').' : 'The online service did not answer.';
+          if (deviceSignUp(email, password, chosenName, true)) {
+            note.textContent = why + ' Your account was made on this device instead. Logging you in...';
+            button.disabled = spaceButton.disabled = true;
+          }
+          return;
+        }
+        fail(cloudProblem(error) + (error.status && !theirs ? ' (' + error.status + ')' : ''));
+      });
+    }
+
+    // An account kept on this device: only a scrambled fingerprint of the password is stored.
+    function deviceSignUp(email, password, name, wait) {
+      var list = accounts();
+      var salt = '';
+      var random = new Uint8Array(16);
+      (window.crypto || window.msCrypto).getRandomValues(random);
+      for (var i = 0; i < random.length; i++) salt += (random[i] < 16 ? '0' : '') + random[i].toString(16);
+      var account = { id: 'u' + Date.now().toString(36), email: email, salt: salt, hash: fingerprint(password, salt) };
+      list.push(account);
+      try {
+        localStorage.setItem('yemvideo-accounts', JSON.stringify(list));
+        // The channel starts with the name chosen here.
+        localStorage.setItem('yemvideo-' + account.id + '-name', JSON.stringify(name));
+      } catch (err) { fail('This browser could not save the account.'); return false; }
+      if (wait) setTimeout(function () { signIn(account.id); }, 2500);
+      else signIn(account.id);
+      return true;
     }
 
     document.getElementById('auth-forgot').addEventListener('click', function () {
@@ -8384,18 +8419,7 @@
       if (password.length < 6) { fail('The password needs at least 6 characters.', passwordInput); return; }
       if (password !== confirmInput.value) { fail('The two passwords do not match.', confirmInput); return; }
       if (cloud) { cloudSubmit(email, password, name); return; }
-      var salt = '';
-      var random = new Uint8Array(16);
-      (window.crypto || window.msCrypto).getRandomValues(random);
-      for (var i = 0; i < random.length; i++) salt += (random[i] < 16 ? '0' : '') + random[i].toString(16);
-      var account = { id: 'u' + Date.now().toString(36), email: email, salt: salt, hash: fingerprint(password, salt) };
-      list.push(account);
-      try {
-        localStorage.setItem('yemvideo-accounts', JSON.stringify(list));
-        // The channel starts with the name chosen here.
-        localStorage.setItem('yemvideo-' + account.id + '-name', JSON.stringify(name));
-      } catch (err) { fail('This browser could not save the account.'); return; }
-      signIn(account.id);
+      deviceSignUp(email, password, name, false);
     });
 
     // "Log in with BloxdSpace". When YemVideo uses BloxdSpace's own Supabase project this is the
@@ -8579,7 +8603,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-13 d');
+      line(true, 'App version 2026-12-14 a');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email

@@ -3044,8 +3044,8 @@
   }
   
   .profile-guest-icon {
-    width: 130px;
-    height: 130px;
+    width: 170px;
+    height: 170px;
     margin-bottom: 22px;
   }
 
@@ -3053,6 +3053,95 @@
     min-width: 200px;
     flex: none;
     padding: 12px 22px;
+  }
+
+  /* ---------- "Cut" menu at the top of the cuts player (shown while paused) ---------- */
+  .cut-menu {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .cut-player.show-menu .cut-menu {
+    display: flex;
+  }
+
+  .cut-menu-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: none;
+    padding: 4px 10px;
+    color: white;
+    font-family: inherit;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+  }
+
+  .cut-menu-btn svg {
+    width: 20px;
+    height: 20px;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+    transition: transform 0.2s ease;
+  }
+
+  .cut-menu.open .cut-menu-btn svg {
+    transform: rotate(180deg);
+  }
+
+  .cut-menu-list {
+    display: none;
+    flex-direction: column;
+    min-width: 190px;
+    margin-top: 6px;
+    padding: 6px 0;
+    border-radius: 12px;
+    background: #1f1f1f;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .cut-menu.open .cut-menu-list {
+    display: flex;
+  }
+
+  .cut-menu-list button {
+    border: none;
+    background: none;
+    padding: 12px 18px;
+    color: white;
+    font-family: inherit;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .cut-menu-list button.active {
+    font-weight: 700;
+    background: #303134;
+  }
+
+  .cut-empty {
+    position: absolute;
+    top: 45%;
+    left: 0;
+    width: 100%;
+    padding: 0 30px;
+    display: none;
+    color: #aaaaaa;
+    text-align: center;
+    z-index: 1;
+  }
+
+  .cut-empty.show {
+    display: block;
   }
 
   /* ---------- Social features ---------- */
@@ -4041,9 +4130,6 @@
       <div class="ad-visual" id="ad-visual">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
         <div class="ad-headline">Make your first Cut today</div>
-        <button class="ad-close" id="ad-close" type="button" aria-label="Close ad">
-          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg>
-        </button>
       </div>
       <div class="ad-details">
         <div class="channel-avatar-sm" style="background: red">Y</div>
@@ -4348,7 +4434,30 @@
       </div>
     </div>
     <div class="profile-guest" id="profile-guest">
-      <img class="profile-guest-icon" src="data:image/png;base64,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" alt="">
+      <svg class="profile-guest-icon" viewBox="0 0 240 240" aria-hidden="true">
+        <path fill="#bfe6e4" d="M52 150c-22-6-34-28-26-48 6-16 22-24 38-22 6-28 30-46 58-46 26 0 48 15 57 38 24-2 45 16 47 40 2 20-10 38-28 45 2 24-18 43-42 41-12 14-34 18-52 8-20 6-44-6-50-28-1-9-2-19-2-28z"></path>
+        <g stroke="#4a3b35" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="62" y="62" width="112" height="112" rx="10" fill="#ffffff"></rect>
+          <path d="M62 86V72a10 10 0 0 1 10-10h92a10 10 0 0 1 10 10v14z" fill="#f4ead8"></path>
+          <rect x="84" y="100" width="68" height="16" rx="3" fill="#ffffff"></rect>
+          <rect x="84" y="124" width="68" height="16" rx="3" fill="#ffffff"></rect>
+          <rect x="84" y="148" width="68" height="14" rx="4" fill="#7fb24a"></rect>
+          <path d="M40 176a13 13 0 0 1 4-25 17 17 0 0 1 32-4 14 14 0 0 1 22 11 10 10 0 0 1-2 20z" fill="#ffffff"></path>
+          <path d="M176 110a10 10 0 0 1 4-19 14 14 0 0 1 26 2 10 10 0 0 1 2 18z" fill="#ffffff"></path>
+          <path d="M160 152v-12a16 16 0 0 1 32 0v12" fill="none" stroke-width="7"></path>
+          <path d="M160 152v-12a16 16 0 0 1 32 0v12" fill="none" stroke="#e9c46a" stroke-width="3"></path>
+          <path d="M150 152h52v18a22 22 0 0 1-22 22h-8a22 22 0 0 1-22-22z" fill="#7fb24a"></path>
+          <path d="M150 160h52" stroke="#e9c46a" stroke-width="6"></path>
+          <path d="M150 156h52M150 164h52" stroke-width="2.5"></path>
+          <circle cx="176" cy="176" r="4" fill="#4a3b35"></circle>
+          <path d="M176 178v7"></path>
+        </g>
+        <circle cx="76" cy="74" r="4" fill="#e76f51"></circle>
+        <circle cx="90" cy="74" r="4" fill="#e9c46a"></circle>
+        <circle cx="104" cy="74" r="4" fill="#7fb24a"></circle>
+        <g fill="#4a3b35"><circle cx="96" cy="132" r="2.6"></circle><circle cx="106" cy="132" r="2.6"></circle><circle cx="116" cy="132" r="2.6"></circle><circle cx="126" cy="132" r="2.6"></circle></g>
+        <g stroke="#ffffff" stroke-width="3" stroke-linecap="round"><path d="M150 44h30M160 52h24M22 118h22"></path></g>
+      </svg>
       <button class="profile-action primary" id="guest-login" type="button">Log in or sign up</button>
     </div>
     <div class="profile-head">
@@ -4592,7 +4701,19 @@
     <button class="cut-back" id="cut-search" type="button" aria-label="Search">
       <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
     </button>
+    <div class="cut-menu" id="cut-menu">
+      <button class="cut-menu-btn" id="cut-menu-btn" type="button" aria-haspopup="true" aria-expanded="false">
+        <span id="cut-menu-label">Cut</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+      <div class="cut-menu-list" id="cut-menu-list">
+        <button type="button" data-feed="subscription">Subscription</button>
+        <button type="button" data-feed="live">Live</button>
+        <button type="button" data-feed="collaboration">Collaboration</button>
+      </div>
+    </div>
     <div class="cut-feed" id="cut-feed"></div>
+    <div class="cut-empty" id="cut-empty"></div>
     <div class="cut-toast" id="cut-toast"></div>
     <div class="comment-sheet" id="comment-sheet">
       <div class="comment-head">
@@ -5582,10 +5703,6 @@
       document.getElementById('home-top').style.display = searching || filtered ? 'none' : '';
     }
     window.updateHomeTop = updateHomeTop;
-    document.getElementById('ad-close').addEventListener('click', function (e) {
-      e.stopPropagation();
-      document.getElementById('home-ad').style.display = 'none';
-    });
     document.getElementById('ad-visual').addEventListener('click', function () { openCamera(); });
     document.getElementById('ad-button').addEventListener('click', function () { openCamera(); });
     renderCuts();
@@ -5644,6 +5761,7 @@
         var nowPaused = !slide.classList.contains('paused');
         slide.classList.toggle('paused', nowPaused);
         slide.classList.toggle('playing', !nowPaused);
+        showCutMenu(nowPaused);
         if (media.tagName === 'VIDEO') { if (nowPaused) media.pause(); else playVideo(media); }
       }
       media.addEventListener('click', function (e) {
@@ -5794,6 +5912,7 @@
       if (index === currentIndex) return;
       currentIndex = index;
       closeComments();
+      showCutMenu(false);
       if (feed.children[index]) markWatched(feed.children[index].dataset.id);
       if (feed.children[index]) { lastCut = feed.children[index].dataset.id; save('last-cut', lastCut); }
       Array.prototype.forEach.call(feed.children, function (slide, i) {
@@ -5818,9 +5937,55 @@
       setCurrent(index);
     }
 
+    // ----- The "Cut" menu: which cuts the player shows -----
+    var cutFeed = '';                 // '', 'subscription', 'live' or 'collaboration'
+    var cutMenu = document.getElementById('cut-menu');
+    var FEED_NAMES = { subscription: 'Subscription', live: 'Live', collaboration: 'Collaboration' };
+    var FEED_EMPTY = {
+      subscription: 'No cuts from channels you subscribe to yet.',
+      live: 'Nobody is live right now.',
+      collaboration: 'No collaborations yet. Remix a cut to make one.'
+    };
+    function feedCuts() {
+      return allCuts().filter(function (cut) {
+        if (cutFeed === 'subscription') return !cut.own && subscriptions.indexOf(cut.channel) !== -1;
+        if (cutFeed === 'live') return !!cut.live;
+        // A collaboration is a cut somebody made with another creator's sound (a remix).
+        if (cutFeed === 'collaboration') return (cut.own || cut.owner) && cut.sound && cut.sound !== 'orig';
+        return true;
+      });
+    }
+    // The menu shows while the cut is paused, and stays when a list has nothing to pause.
+    function showCutMenu(show) {
+      var empty = !feed.children.length;
+      player.classList.toggle('show-menu', !!show || empty);
+      if (!show && !empty) setCutMenuOpen(false);
+    }
+    function setCutMenuOpen(open) {
+      cutMenu.classList.toggle('open', open);
+      document.getElementById('cut-menu-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    document.getElementById('cut-menu-btn').addEventListener('click', function () {
+      setCutMenuOpen(!cutMenu.classList.contains('open'));
+    });
+    document.getElementById('cut-menu-list').addEventListener('click', function (e) {
+      var choice = e.target.dataset ? e.target.dataset.feed : '';
+      if (!choice) return;
+      cutFeed = cutFeed === choice ? '' : choice;      // tapping the chosen one again shows every cut
+      setCutMenuOpen(false);
+      openPlayer(null);
+      if (feed.children.length) showToast(cutFeed ? 'Showing: ' + FEED_NAMES[cutFeed] : 'Showing all cuts');
+    });
+
     function openPlayer(id) {
       feed.textContent = '';
-      allCuts().forEach(function (cut) { feed.appendChild(buildSlide(cut)); });
+      feedCuts().forEach(function (cut) { feed.appendChild(buildSlide(cut)); });
+      document.getElementById('cut-menu-label').textContent = cutFeed ? FEED_NAMES[cutFeed] : 'Cut';
+      cutMenu.querySelectorAll('[data-feed]').forEach(function (item) { item.classList.toggle('active', item.dataset.feed === cutFeed); });
+      var empty = document.getElementById('cut-empty');
+      empty.textContent = feed.children.length ? '' : FEED_EMPTY[cutFeed] || 'No cuts yet.';
+      empty.classList.toggle('show', !feed.children.length);
+      showCutMenu(false);
       if (social().load) social().load(allCuts().map(cutKey)).then(refreshSlides, function () {});
       player.classList.add('open');
       document.body.classList.add('locked');
@@ -5835,7 +6000,9 @@
     function closePlayer() {
       closeSound();
       closeComments();
-      player.classList.remove('open');
+      cutFeed = '';
+      setCutMenuOpen(false);
+      player.classList.remove('open', 'show-menu');
       document.body.classList.remove('locked');
       feed.textContent = '';
       currentIndex = -1;
@@ -8884,7 +9051,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 c');
+      line(true, 'App version 2026-12-14 d');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email
@@ -8915,6 +9082,9 @@
             .then(function () { line(true, 'Friends and notifications are set up.'); },
                   function (error) { line(false, 'Friends and notifications (run the newest setup script): ' + why(error)); });
         }, function () {});
+      })
+      .then(function () {
+        if (account && account.cloud) line(true, window.yemSocial.live ? 'Instant notifications are connected.' : 'Instant notifications are not connected; the app checks every 5 seconds instead.');
       })
       .then(function () {
         if (!(account && account.cloud)) return;
@@ -9271,11 +9441,61 @@
       }).catch(function (error) { if (error.status !== 401 && error.status !== 400) social.toast(social.explain(error)); });
       social.loadFriends().then(function () { tellApp('friends'); }).catch(function () {});
 
-      // New notifications are fetched every 20 seconds while the page is being looked at.
+      // New notifications arrive the moment they are made, over a live connection to the database
+      // (Supabase Realtime). A plain check also runs: every 5 seconds while the live connection is
+      // not up, once a minute while it is.
       function check() { if (!document.hidden) social.loadNotifications().catch(function () {}); }
       check();
-      setInterval(check, 20000);
+      var sinceCheck = 0;
+      setInterval(function () {
+        sinceCheck += 5;
+        if (sinceCheck >= (social.live ? 60 : 5)) { sinceCheck = 0; check(); }
+      }, 5000);
       document.addEventListener('visibilitychange', check);
+
+      (function listen() {
+        if (!window.WebSocket) return;
+        var topic = 'realtime:yv-notifications-' + account.uid;
+        var wait = 2000, ref = 0;
+        function connect() {
+          cloudToken(account.id).then(function (token) {
+            var socket = new WebSocket(YEM_SUPABASE.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' +
+                                       encodeURIComponent(YEM_SUPABASE.key) + '&vsn=1.0.0');
+            var beat = null, beats = 0;
+            function send(to, event, payload) {
+              if (socket.readyState === 1) socket.send(JSON.stringify({ topic: to, event: event, payload: payload, ref: String(++ref) }));
+            }
+            socket.onopen = function () {
+              send(topic, 'phx_join', {
+                config: { broadcast: { ack: false, self: false }, presence: { key: '' },
+                          postgres_changes: [{ event: '*', schema: 'public', table: 'yv_notifications', filter: 'recipient=eq.' + account.uid }] },
+                access_token: token
+              });
+              beat = setInterval(function () {
+                send('phoenix', 'heartbeat', {});
+                // The login token is renewed for the live connection too.
+                if (++beats % 20 === 0) cloudToken(account.id).then(function (fresh) { send(topic, 'access_token', { access_token: fresh }); }, function () {});
+              }, 25000);
+            };
+            socket.onmessage = function (message) {
+              var data = null;
+              try { data = JSON.parse(message.data); } catch (err) { return; }
+              if (!data || data.topic !== topic) return;
+              if (data.event === 'phx_reply' && data.payload && data.payload.status === 'ok') { social.live = true; wait = 2000; }
+              if (data.event === 'phx_reply' && data.payload && data.payload.status === 'error') social.live = false;
+              if (data.event === 'postgres_changes') check();
+              if (data.event === 'phx_error' || data.event === 'phx_close') socket.close();
+            };
+            socket.onclose = function () {
+              clearInterval(beat);
+              social.live = false;
+              setTimeout(connect, wait);
+              wait = Math.min(wait * 2, 60000);
+            };
+          }, function () { setTimeout(connect, 30000); });
+        }
+        connect();
+      })();
 
       // What the person tried to do before logging in happens now.
       var pending = null;

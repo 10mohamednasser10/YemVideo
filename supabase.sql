@@ -385,5 +385,18 @@ drop trigger if exists yv_on_friend_request on public.yv_friend_requests;
 create trigger yv_on_friend_request after insert or update of status on public.yv_friend_requests
   for each row execute function public.yv_on_friend_request();
 
+-- ---------- Instant notifications ----------
+-- Lets the app hear about a new notification the moment it is made (Supabase Realtime).
+-- Each person still only receives their own: the rule above decides what they may read.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'yv_notifications') then
+    alter publication supabase_realtime add table public.yv_notifications;
+  end if;
+end;
+$$;
+
 -- Tell the API about the new tables straight away.
 notify pgrst, 'reload schema';

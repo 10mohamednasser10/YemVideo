@@ -2874,9 +2874,65 @@
   }
   
   /* ---------- Settings page ---------- */
-  .settings-screen .profile-panel {
+  .settings-list {
+    padding: 4px 0 30px;
+  }
+  
+  .settings-screen .sound-bar {
+    background: #0f0f0f;
+    font-size: 1.3rem;
+  }
+  
+  .set-heading {
+    padding: 22px 18px 8px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: white;
+  }
+  
+  .settings-list .account-line,
+  .settings-list .view-note,
+  .settings-list .cloud-report {
+    padding: 0 18px 6px;
+  }
+  
+  .settings-list .account-line {
+    color: #aaaaaa;
+  }
+  
+  .set-row {
+    align-items: center;
     display: flex;
-    margin-top: 6px;
+    gap: 22px;
+    padding: 14px 20px;
+    cursor: pointer;
+  }
+  
+  .set-row svg {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  
+  .set-text {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    color: #f1f1f1;
+    font-family: inherit;
+    font-size: 1.05rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  
+  .set-text:disabled {
+    color: #777777;
+  }
+  
+  body.signed-out .set-member {
+    display: none;
   }
   
   /* ---------- Online connection check ---------- */
@@ -4389,16 +4445,41 @@
       </button>
       <span class="notify-bar-title">Settings</span>
     </div>
-    <div class="add-form profile-panel" id="settings-panel">
-      <div class="form-label">Account</div>
+    <div class="settings-list" id="settings-panel">
+      <div class="set-heading">Account</div>
       <div class="account-line" id="account-line"></div>
-      <button class="form-button" id="account-button" type="button">Log out</button>
-      <button class="form-button" id="cloud-check" type="button">Check online connection</button>
-      <div class="cloud-report" id="cloud-report"></div>
-      <div class="form-label">Settings</div>
-      <button class="form-button" id="clear-history" type="button">Clear history</button>
-      <button class="form-button" id="reset-all" type="button">Reset everything</button>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="14" rx="2"></rect><path d="M3 7v12a2 2 0 0 0 2 2h12"></path><circle cx="14" cy="8.5" r="2"></circle><path d="M10.5 14a3.6 3.6 0 0 1 7 0"></path></svg>
+        <button class="set-text" id="set-accounts" type="button">Switch or manage account</button>
+      </label>
+      <label class="set-row set-member">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4L8 20l-5 1 1-5z"></path></svg>
+        <button class="set-text" id="set-channel" type="button">Edit channel</button>
+      </label>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+        <button class="set-text" id="set-notifications" type="button">Notifications</button>
+      </label>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+        <button class="set-text" id="account-button" type="button">Log out</button>
+      </label>
+      <div class="set-heading">History and data</div>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><polyline points="3 4 3 9 8 9"></polyline><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+        <button class="set-text" id="clear-history" type="button">Clear history</button>
+      </label>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><circle cx="12" cy="10" r="2.2"></circle><path d="M8.5 16a3.6 3.6 0 0 1 7 0"></path></svg>
+        <button class="set-text" id="reset-all" type="button">Reset everything</button>
+      </label>
       <div class="view-note" id="settings-note"></div>
+      <div class="set-heading">Connection</div>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 9a14 14 0 0 1 20 0"></path><circle cx="12" cy="19.5" r="0.6" fill="white"></circle></svg>
+        <button class="set-text" id="cloud-check" type="button">Check online connection</button>
+      </label>
+      <div class="cloud-report" id="cloud-report"></div>
     </div>
   </div>
 
@@ -7577,6 +7658,15 @@
       settingsScreen.classList.add('open');
     });
     document.getElementById('settings-back').addEventListener('click', function () { settingsScreen.classList.remove('open'); });
+    // Rows that lead to another screen close Settings first.
+    [['set-accounts', function () { document.getElementById('accounts-btn').click(); }],
+     ['set-channel', openEditor],
+     ['set-notifications', openNotifications]].forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('click', function () {
+        settingsScreen.classList.remove('open');
+        pair[1]();
+      });
+    });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') settingsScreen.classList.remove('open'); });
     document.getElementById('profile-search').addEventListener('click', function () {
       document.getElementById('search-open').dispatchEvent(new MouseEvent('click', { bubbles: true }));

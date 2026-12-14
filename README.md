@@ -23,3 +23,10 @@ Still kept only in the browser: dislikes, saved videos, watch history, subscript
 The script is safe to run again; run it again whenever it changes. Afterwards, **Settings → Check online connection** in the app lists which parts are working.
 
 The camera and microphone need the page to be served over `https`.
+
+## Built-in sample clips
+
+The files in `media/` are short excerpts used as placeholder footage for the built-in sample videos. Keep the `media` folder next to `index.html` when publishing.
+
+- `v1.mp4`–`v8.mp4`: from *Sintel*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — durian.blender.org
+- `v9.mp4`: from *Big Buck Bunny*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — peach.blender.org

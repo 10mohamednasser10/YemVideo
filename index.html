@@ -1742,6 +1742,15 @@
     line-height: 1.35;
   }
 
+  .detail-size {
+    padding: 10px 18px 0;
+    color: #ffb4a8;
+  }
+
+  .detail-size:empty {
+    display: none;
+  }
+
   .detail-rows {
     padding: 8px 0 30px;
   }
@@ -4169,11 +4178,11 @@
   </div>
   <div class="view-note" id="category-note"></div>
   <div class="video-grid" id="video-grid">
-    <div class="video-card" data-tags="Travel">
+    <div class="video-card" data-video="media/v1.mp4" data-tags="Travel">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/104/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">24:56</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4187,11 +4196,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Old videos">
+    <div class="video-card" data-video="media/v2.mp4" data-tags="Old videos">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/104/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">24:56</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4205,11 +4214,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Naruto">
+    <div class="video-card" data-video="media/v3.mp4" data-tags="Naruto">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/29/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">18:07</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4223,11 +4232,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Gaming">
+    <div class="video-card" data-video="media/v4.mp4" data-tags="Gaming">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/96/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">32:41</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4259,11 +4268,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Football">
+    <div class="video-card" data-video="media/v5.mp4" data-tags="Football">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/158/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">10:23</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4277,11 +4286,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Funny">
+    <div class="video-card" data-video="media/v6.mp4" data-tags="Funny">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/237/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">8:15</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4295,11 +4304,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Gaming">
+    <div class="video-card" data-video="media/v7.mp4" data-tags="Gaming">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/250/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">15:39</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4313,11 +4322,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Bloxd">
+    <div class="video-card" data-video="media/v8.mp4" data-tags="Bloxd">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/160/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">12:04</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4331,11 +4340,11 @@
         </div>
       </div>
     </div>
-    <div class="video-card" data-tags="Bloxd">
+    <div class="video-card" data-video="media/v9.mp4" data-tags="Bloxd">
       <div class="thumbnail-container">
         <div class="thumbnail">
           <img class="thumbnail" src="https://picsum.photos/id/180/1200/675" alt="Thumbnail" loading="lazy">
-          <div class="duration">8:47</div>
+          <div class="duration">0:12</div>
         </div>
       </div>
       <div class="video-details">
@@ -4794,6 +4803,7 @@
             <textarea id="camera-title" maxlength="100" rows="3" placeholder="Give your cut a title"></textarea>
           </label>
         </div>
+        <div class="view-note detail-size" id="detail-size"></div>
         <div class="detail-rows" id="detail-rows">
           <button class="detail-row" type="button" data-row="visibility">
             <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3c2.800 3 2.800 15 0 18M12 3c-2.800 3-2.800 15 0 18"></path></svg>
@@ -5405,7 +5415,7 @@
 
     function openNotifications() {
       renderNotifications();
-      if (social().loadNotifications) social().loadNotifications();
+      if (social().loadNotifications) social().loadNotifications().catch(function (error) { social().toast(social().explain(error)); });
       notifyScreen.scrollTop = 0;
       notifyScreen.classList.add('open');
     }
@@ -5681,9 +5691,13 @@
         });
       }).catch(function () {});
     }
+    var clipsReady = null;            // settles once the kept clips are back
     function restoreClips() {
+      clipsReady = new Promise(function (resolve) { restoreNow(resolve); });
+    }
+    function restoreNow(finished) {
       var items = ownVideos.concat(userCuts).filter(function (item) { return !sessionVideos[item.id]; });
-      if (!items.length) return;
+      if (!items.length) { finished(); return; }
       openClips().then(function (db) {
         var store = db.transaction('clips', 'readonly').objectStore('clips');
         var found = 0, left = items.length;
@@ -5694,11 +5708,11 @@
               sessionVideos[item.id] = URL.createObjectURL(request.result);
               found++;
             }
-            if (--left === 0 && found) clipsRestored();
+            if (--left === 0) { if (found) clipsRestored(); finished(); }
           };
-          request.onerror = function () { if (--left === 0 && found) clipsRestored(); };
+          request.onerror = function () { if (--left === 0) { if (found) clipsRestored(); finished(); } };
         });
-      }).catch(function () {});
+      }).catch(function () { finished(); });
     }
     // Anything already on screen without its clip is redrawn now that the clip is back.
     function clipsRestored() {
@@ -6561,6 +6575,9 @@
       camPending = item;
       setKind(camKind);
       resetDetails();
+      document.getElementById('detail-size').textContent = item.size > 50 * 1024 * 1024
+        ? 'This clip is ' + Math.round(item.size / 1048576) + ' MB. The online storage takes clips up to 50 MB, so other people will see its picture and title but will not be able to play it. A shorter or lower-quality clip will upload.'
+        : '';
       document.getElementById('detail-time').textContent = item.video ? formatDuration(item.duration || 0) : '';
       cam.classList.add('reviewing');
       camTitle.value = item.title || '';
@@ -6600,7 +6617,13 @@
         var tracks = camStream.getVideoTracks().concat(audio ? audio.getAudioTracks() : []);
         var chunks = [];
         var recorder;
-        try { recorder = new MediaRecorder(new MediaStream(tracks)); }
+        // Recordings are kept small enough to upload (about 20 MB a minute), as MP4 where the phone can.
+        var recordAs = { videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000 };
+        ['video/mp4;codecs=avc1.42E01E,mp4a.40.2'].some(function (type) {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) { recordAs.mimeType = type; return true; }
+          return false;
+        });
+        try { recorder = new MediaRecorder(new MediaStream(tracks), recordAs); }
         catch (err) { cameraToast('Recording could not start on this device'); return; }
         camRecorder = recorder;
         recorder.discard = false;
@@ -6727,7 +6750,7 @@
       camPermission.classList.remove('open');
       if (file.type.indexOf('video/') === 0) {
         var url = URL.createObjectURL(file);
-        readVideo(file, function (duration, picture) { review({ picture: picture, wide: picture, video: url, duration: duration }); });
+        readVideo(file, function (duration, picture) { review({ picture: picture, wide: picture, video: url, duration: duration, size: file.size }); });
       } else {
         var img = new Image();
         var imgUrl = URL.createObjectURL(file);
@@ -6961,6 +6984,15 @@
         }
       },
       openContent: function (key) { return openContent(key); },
+      // Your public posts that are not online yet, once their clips are ready.
+      waiting: function () {
+        return (clipsReady || Promise.resolve()).then(function () {
+          var list = [];
+          ownVideos.forEach(function (data) { if (!data.online && !data.private) list.push({ kind: 'video', data: data }); });
+          userCuts.forEach(function (cut) { if (!cut.online && !cut.private) list.push({ kind: 'cut', data: cut }); });
+          return list;
+        });
+      },
       contentKeys: function () {
         var keys = allCuts().map(cutKey);
         grid.querySelectorAll('.video-card').forEach(function (card) { keys.push(cardKey(card)); });
@@ -7242,7 +7274,7 @@
       if (watchControl) watchControl.destroy();
       watchPlayer.textContent = '';
       var picture = card.querySelector('.thumbnail-container img');
-      var source = sessionVideos[card.dataset.vid] || card.dataset.video;
+      var source = sessionVideos[card.dataset.vid] || (card.dataset.videoFailed ? '' : card.dataset.video);
       var effect = card.dataset.effect && EFFECTS[card.dataset.effect] ? EFFECTS[card.dataset.effect] : '';
       var lengthNode = card.querySelector('.duration');
       var lengthText = lengthNode ? lengthNode.textContent.trim() : '';
@@ -7253,6 +7285,21 @@
         media.playsInline = true;
         if (picture) media.poster = picture.src;
         media.style.objectFit = 'contain';
+        // A clip that cannot be loaded is said out loud, never left as a silent frozen picture.
+        media.addEventListener('error', function () {
+          if (watchCard !== card || media.parentNode !== watchPlayer) return;
+          if (!card.dataset.own && !card.dataset.remote) {
+            // A built-in video whose file is not next to the page (for example a saved copy of the page).
+            card.dataset.videoFailed = '1';
+            openWatch(card);
+            document.getElementById('watch-note').textContent = 'The clip for this video is not available here, so its picture is shown.';
+            return;
+          }
+          var code = media.error ? media.error.code : 0;
+          document.getElementById('watch-note').textContent = code === 4 || code === 3
+            ? 'This video is in a format this browser cannot play.'
+            : 'This video could not be loaded. Check your connection and open it again.';
+        });
       } else {
         media = el('img', 'cut-media');
         media.alt = '';
@@ -9077,11 +9124,11 @@
 
     if (cloud && account && account.cloud && account.uid) {
       // Called by the app each time you post a video or a cut.
-      window.yemCloudPublish = function (kind, data) {
+      window.yemCloudPublish = function (kind, data, again) {
         var app = window.yemApp;
         var folder = account.uid + '/' + data.id;
         var token, pictureUrl = '', videoUrl = '', skipped = '';
-        cloudToken(account.id).then(function (value) {
+        return cloudToken(account.id).then(function (value) {
           token = value;
           return pushChannel(account.id);   // the channel has to exist online before its posts
         }).then(function () {
@@ -9111,9 +9158,17 @@
             : /relation|schema cache|yv_posts/i.test(error.message) ? 'The online database is not set up yet (run the setup script again).'
             : /exceeded|too large|payload/i.test(error.message) ? 'The file is too large for the online storage.'
             : error.message;
-          app.tell('Not saved online', '"' + data.title + '" is on this device only. ' + why);
+          // A second try that fails again says nothing new: the first notification already explains it.
+          if (!again) app.tell('Not saved online', '"' + data.title + '" is on this device only for now. ' + why + ' It will be tried again the next time you open YemVideo.');
         });
       };
+      // Anything that did not make it online last time (no connection, the page was closed) goes up now.
+      window.yemApp.waiting().then(function (list) {
+        var next = Promise.resolve();
+        list.slice(0, 10).forEach(function (item) {
+          next = next.then(function () { return window.yemCloudPublish(item.kind, item.data, true); });
+        });
+      });
     }
 
     // Everyone (guests too) sees what has been posted online.
@@ -9155,7 +9210,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 d');
+      line(true, 'App version 2026-12-14 e');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email

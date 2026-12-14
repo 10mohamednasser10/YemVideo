@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
   <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
   <title> YemVideo || The next Generations of Social Media!</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1f1f1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="YemVideo">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script>
   // Which account is signed in on this device. Each account keeps its own saved data.
   var YEM_SESSION = null;
@@ -5170,6 +5178,12 @@
         <button class="set-text" id="reset-all" type="button">Reset everything</button>
       </label>
       <div class="view-note" id="settings-note"></div>
+      <div class="set-heading">App</div>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M5 21h14"></path></svg>
+        <button class="set-text" id="install-app" type="button">Install YemVideo as an app</button>
+      </label>
+      <div class="view-note" id="install-note"></div>
       <div class="set-heading">Connection</div>
       <label class="set-row">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 9a14 14 0 0 1 20 0"></path><circle cx="12" cy="19.5" r="0.6" fill="white"></circle></svg>
@@ -10078,7 +10092,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 m');
+      line(true, 'App version 2026-12-14 n');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -10578,6 +10592,37 @@
     accountButton.textContent = account ? 'Log out' : 'Log in or sign up';
     accountButton.style.display = storageWorks ? '' : 'none';
     accountButton.addEventListener('click', signOut);
+  })();
+  </script>
+  <script>
+  // ----- Installable app -----
+  (function () {
+    var button = document.getElementById('install-app');
+    var note = document.getElementById('install-note');
+    var offer = null;
+    var online = /^https?:$/.test(location.protocol);
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (online && 'serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; });
+    window.addEventListener('appinstalled', function () { offer = null; note.textContent = 'YemVideo is installed. Open it from your home screen or apps list.'; });
+    if (standalone) button.textContent = 'YemVideo is installed';
+    button.addEventListener('click', function () {
+      if (standalone) { note.textContent = 'You are using the installed app.'; return; }
+      if (offer) {
+        offer.prompt();
+        offer.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') note.textContent = 'Installing...';
+          offer = null;
+        });
+        return;
+      }
+      var apple = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      note.textContent = !online ? 'Open YemVideo from its website address first; a downloaded file cannot be installed.'
+        : apple ? 'In Safari, press the Share button, then "Add to Home Screen".'
+        : 'Open your browser menu and choose "Install app" or "Add to Home screen". If it is not there, YemVideo may already be installed.';
+    });
   })();
   </script>
 </body>

@@ -5682,14 +5682,34 @@
       });
       return clipDb;
     }
-    function keepClip(id) {
+    var sessionBlobs = {};            // the same clips as files, for keeping and uploading
+    var savedCopy = !/^https?:$/.test(location.protocol);   // the page was opened as a downloaded file
+    var toldNotKept = false;
+    function clipNotKept() {
+      if (toldNotKept) return;
+      toldNotKept = true;
+      notify('This clip is not kept on this device',
+        (savedCopy ? 'YemVideo is open as a downloaded file, and the browser does not let a file keep videos. '
+                   : 'This browser would not store the clip. ') +
+        'It plays until this page is closed. After that it plays only if it was saved online.');
+    }
+    function keepClip(id, file) {
       var url = sessionVideos[id];
       if (!url) return;
-      fetch(url).then(function (response) { return response.blob(); }).then(function (blob) {
+      var ready = file ? Promise.resolve(file) : fetch(url).then(function (response) { return response.blob(); });
+      ready.then(function (blob) {
+        sessionBlobs[id] = blob;
         return openClips().then(function (db) {
-          db.transaction('clips', 'readwrite').objectStore('clips').put(blob, storeKey('clip-' + id));
+          return new Promise(function (resolve, reject) {
+            var work = db.transaction('clips', 'readwrite');
+            work.objectStore('clips').put(blob, storeKey('clip-' + id));
+            work.oncomplete = resolve;
+            work.onerror = work.onabort = function () { reject(work.error); };
+          });
         });
-      }).catch(function () {});
+      }).then(function () {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      }).catch(clipNotKept);
     }
     var clipsReady = null;            // settles once the kept clips are back
     function restoreClips() {
@@ -5706,6 +5726,7 @@
           request.onsuccess = function () {
             if (request.result && !sessionVideos[item.id]) {
               sessionVideos[item.id] = URL.createObjectURL(request.result);
+              sessionBlobs[item.id] = request.result;
               found++;
             }
             if (--left === 0) { if (found) clipsRestored(); finished(); }
@@ -6266,7 +6287,7 @@
 
     function publishRemix(title, picture, file) {
       var cut = { id: 'u' + Date.now(), title: title, views: '0 views', likes: 0, sound: remixSound, picture: picture, own: true };
-      if (file) { sessionVideos[cut.id] = URL.createObjectURL(file); keepClip(cut.id); }
+      if (file) { cut.clip = true; sessionVideos[cut.id] = URL.createObjectURL(file); keepClip(cut.id, file); }
       userCuts.unshift(cut);
       notify('Your cut is live', cut.title, { type: 'cut', id: cut.id });
       save('cuts', userCuts);
@@ -6774,7 +6795,7 @@
         var data = { id: 'v' + Date.now(), title: camTitle.value.trim() || 'My video', category: 'Other',
                      duration: formatDuration(camPending.duration || 0), picture: camPending.wide || camPending.picture };
         if (camPending.effect) data.effect = camPending.effect;
-        if (camPending.video) { sessionVideos[data.id] = camPending.video; keepClip(data.id); }
+        if (camPending.video) { data.clip = true; sessionVideos[data.id] = camPending.video; keepClip(data.id); }
         if (detailPrivate) data.private = true;
         ownVideos.unshift(data);
         notify(detailPrivate ? 'Your private video is saved' : 'Your video is live', data.title, { type: 'video', key: data.id });
@@ -6793,7 +6814,7 @@
       var cut = { id: 'u' + Date.now(), title: camTitle.value.trim() || 'My cut', views: '0 views', likes: 0,
                   sound: camSound || 'orig', picture: camPending.picture, own: true };
       if (camPending.effect) cut.effect = camPending.effect;
-      if (camPending.video) { sessionVideos[cut.id] = camPending.video; keepClip(cut.id); }
+      if (camPending.video) { cut.clip = true; sessionVideos[cut.id] = camPending.video; keepClip(cut.id); }
       if (detailDescription.value.trim()) cut.description = detailDescription.value.trim();
       if (detailLocation.value.trim()) cut.location = detailLocation.value.trim();
       if (!detailComments.checked) cut.noComments = true;
@@ -6902,7 +6923,7 @@
     }
     window.yemApp = {
       // The clip chosen for a post, while this visit lasts.
-      clipOf: function (id) { return sessionVideos[id] || ''; },
+      clipOf: function (id) { return sessionBlobs[id] || sessionVideos[id] || ''; },
       tell: function (text, sub, target) { notify(text, sub, target); },
       // A post finished uploading: remember where its video lives.
       uploaded: function (kind, id, videoUrl) {
@@ -7028,7 +7049,7 @@
           return;
         }
         var data = { id: 'v' + Date.now(), title: title, category: addCategory.value, duration: formatDuration(duration), picture: picture };
-        if (file) { sessionVideos[data.id] = URL.createObjectURL(file); keepClip(data.id); }
+        if (file) { data.clip = true; sessionVideos[data.id] = URL.createObjectURL(file); keepClip(data.id, file); }
         ownVideos.unshift(data);
         notify('Your video is live', data.title, { type: 'video', key: data.id });
         var kept = save('videos', ownVideos);
@@ -7311,7 +7332,12 @@
 
       showView('watch');
       watchControl = createPlayerControls(media, lengthText);
-      watchControl.play();
+      // A video you posted whose clip is gone (not on this device, not online) is not played as a moving picture.
+      var mine = card.dataset.own ? findOwn('video', card.dataset.vid) : null;
+      if (!source && mine && (mine.clip || /\d/.test(mine.duration || ''))) {
+        document.getElementById('watch-note').textContent = 'The clip of this video is no longer on this device and it was not saved online, so only its picture is left. Post it again to make it play.' +
+          (savedCopy ? ' Open YemVideo from its website address, not as a downloaded file, so clips are kept.' : '');
+      } else watchControl.play();
       renderWatch();
     }
 
@@ -9115,6 +9141,7 @@
     }
     function blobFrom(url) {
       if (!url) return Promise.resolve(null);
+      if (typeof url !== 'string') return Promise.resolve(url);   // already a file
       return fetch(url).then(function (response) { return response.blob(); }).catch(function () { return null; });
     }
     function extensionOf(blob) {
@@ -9210,7 +9237,8 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 e');
+      line(true, 'App version 2026-12-14 f');
+      if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email

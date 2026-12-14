@@ -1,0 +1,433 @@
+-- YemVideo: START OVER.
+-- This erases everything YemVideo keeps in this Supabase project (every account, channel,
+-- video and cut record, like, comment, friend request and notification) and then sets
+-- the project up again from nothing. It cannot be undone.
+-- How to use: Supabase -> SQL Editor -> New query -> paste this whole file -> Run.
+-- It should end with "Success. No rows returned".
+
+-- ===== Part 1: erase =====
+drop trigger if exists yv_confirm_new_user on auth.users;
+drop table if exists public.yv_notifications cascade;
+drop table if exists public.yv_friend_requests cascade;
+drop table if exists public.yv_comments cascade;
+drop table if exists public.yv_likes cascade;
+drop table if exists public.yv_posts cascade;
+drop table if exists public.yv_channels cascade;
+drop function if exists public.yv_counts(text[]);
+drop function if exists public.yv_content_owner(text);
+drop function if exists public.yv_on_like();
+drop function if exists public.yv_on_comment();
+drop function if exists public.yv_on_friend_request();
+drop function if exists public.yv_confirm_new_user();
+drop policy if exists "yv_media_read" on storage.objects;
+drop policy if exists "yv_media_insert_own" on storage.objects;
+drop policy if exists "yv_media_update_own" on storage.objects;
+drop policy if exists "yv_media_delete_own" on storage.objects;
+
+-- Every account. Everyone has to sign up again afterwards.
+delete from auth.users;
+
+-- ===== Part 2: set up again (the same as supabase.sql) =====
+
+-- YemVideo: run this once in the Supabase SQL editor (Dashboard > SQL Editor > New query > Run).
+-- It is safe to run again. It adds YemVideo's tables and its file storage,
+-- and does not change anything that already exists.
+
+create table if not exists public.yv_channels (
+  id uuid primary key references auth.users (id) on delete cascade,
+  name text not null default 'My Channel',
+  handle text not null default 'channel',
+  description text not null default '',
+  look jsonb not null default '{}'::jsonb,
+  community_public boolean not null default false,
+  updated_at bigint not null default 0
+);
+
+alter table public.yv_channels enable row level security;
+
+-- Everyone can see channels; a person can only create or change their own.
+drop policy if exists "yv_channels_read" on public.yv_channels;
+create policy "yv_channels_read" on public.yv_channels
+  for select using (true);
+
+drop policy if exists "yv_channels_insert_own" on public.yv_channels;
+create policy "yv_channels_insert_own" on public.yv_channels
+  for insert to authenticated with check (auth.uid() = id);
+
+drop policy if exists "yv_channels_update_own" on public.yv_channels;
+create policy "yv_channels_update_own" on public.yv_channels
+  for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+
+grant select on public.yv_channels to anon, authenticated;
+grant insert, update on public.yv_channels to authenticated;
+
+
+-- ---------- Videos and cuts ----------
+create table if not exists public.yv_posts (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references public.yv_channels (id) on delete cascade,
+  kind text not null check (kind in ('video', 'cut')),
+  local_id text not null,
+  title text not null default '',
+  category text,
+  duration text,
+  effect text,
+  sound text,
+  picture_url text,
+  video_url text,
+  created_at timestamptz not null default now(),
+  unique (owner, local_id)
+);
+
+create index if not exists yv_posts_created_at on public.yv_posts (created_at desc);
+
+alter table public.yv_posts enable row level security;
+
+-- Everyone can see posts; a person can only add, change or delete their own.
+drop policy if exists "yv_posts_read" on public.yv_posts;
+create policy "yv_posts_read" on public.yv_posts
+  for select using (true);
+
+drop policy if exists "yv_posts_insert_own" on public.yv_posts;
+create policy "yv_posts_insert_own" on public.yv_posts
+  for insert to authenticated with check (auth.uid() = owner);
+
+drop policy if exists "yv_posts_update_own" on public.yv_posts;
+create policy "yv_posts_update_own" on public.yv_posts
+  for update to authenticated using (auth.uid() = owner) with check (auth.uid() = owner);
+
+drop policy if exists "yv_posts_delete_own" on public.yv_posts;
+create policy "yv_posts_delete_own" on public.yv_posts
+  for delete to authenticated using (auth.uid() = owner);
+
+grant select on public.yv_posts to anon, authenticated;
+grant insert, update, delete on public.yv_posts to authenticated;
+
+-- ---------- File storage for the video and picture files ----------
+-- A public bucket: anyone can watch, files are limited to 50 MB (the free plan's limit).
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('yv-media', 'yv-media', true, 52428800)
+on conflict (id) do nothing;
+
+-- A person can only put files in their own folder (the folder is named after their user id).
+drop policy if exists "yv_media_read" on storage.objects;
+create policy "yv_media_read" on storage.objects
+  for select using (bucket_id = 'yv-media');
+
+drop policy if exists "yv_media_insert_own" on storage.objects;
+create policy "yv_media_insert_own" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "yv_media_update_own" on storage.objects;
+create policy "yv_media_update_own" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "yv_media_delete_own" on storage.objects;
+create policy "yv_media_delete_own" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'yv-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ---------- No email verification ----------
+-- Every account counts as confirmed the moment it is created, so people can log in
+-- straight away without opening a link. This works whatever the "Confirm email" switch says.
+create or replace function public.yv_confirm_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.email_confirmed_at is null then
+    new.email_confirmed_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists yv_confirm_new_user on auth.users;
+create trigger yv_confirm_new_user
+  before insert on auth.users
+  for each row execute function public.yv_confirm_new_user();
+
+-- Accounts made before this was added.
+update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
+
+
+-- =====================================================================
+-- Social features: likes, comments, friend requests, notifications
+-- =====================================================================
+-- A piece of content is named by a short text key:
+--   video:<owner id>:<post id>   or   cut:<owner id>:<post id>      (posted by a person)
+--   video:sample:<title>         or   cut:sample:<id>               (built into the app)
+
+-- ---------- Likes ----------
+create table if not exists public.yv_likes (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  content text not null check (char_length(content) between 3 and 200),
+  created_at timestamptz not null default now(),
+  primary key (user_id, content)          -- one like per person per piece of content
+);
+
+create index if not exists yv_likes_content on public.yv_likes (content);
+
+alter table public.yv_likes enable row level security;
+
+-- A person sees, adds and removes only their own likes. Totals come from yv_counts() below.
+drop policy if exists "yv_likes_read_own" on public.yv_likes;
+create policy "yv_likes_read_own" on public.yv_likes
+  for select to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "yv_likes_insert_own" on public.yv_likes;
+create policy "yv_likes_insert_own" on public.yv_likes
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "yv_likes_delete_own" on public.yv_likes;
+create policy "yv_likes_delete_own" on public.yv_likes
+  for delete to authenticated using (auth.uid() = user_id);
+
+revoke all on public.yv_likes from anon, authenticated;
+grant select, insert, delete on public.yv_likes to authenticated;
+
+
+-- ---------- Comments ----------
+create table if not exists public.yv_comments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.yv_channels (id) on delete cascade,
+  content text not null check (char_length(content) between 3 and 200),
+  body text not null default '' check (char_length(body) <= 500),
+  gif text check (gif is null or char_length(gif) <= 400),
+  created_at timestamptz not null default now(),
+  check (char_length(btrim(body)) > 0 or gif is not null)     -- never empty
+);
+
+create index if not exists yv_comments_content on public.yv_comments (content, created_at desc);
+
+alter table public.yv_comments enable row level security;
+
+-- Everyone can read comments; a person can only write and delete their own.
+drop policy if exists "yv_comments_read" on public.yv_comments;
+create policy "yv_comments_read" on public.yv_comments
+  for select using (true);
+
+drop policy if exists "yv_comments_insert_own" on public.yv_comments;
+create policy "yv_comments_insert_own" on public.yv_comments
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "yv_comments_delete_own" on public.yv_comments;
+create policy "yv_comments_delete_own" on public.yv_comments
+  for delete to authenticated using (auth.uid() = user_id);
+
+revoke all on public.yv_comments from anon, authenticated;
+grant select on public.yv_comments to anon, authenticated;
+grant insert, delete on public.yv_comments to authenticated;
+
+
+-- Like and comment totals for a list of content keys (readable by everyone, names nobody).
+create or replace function public.yv_counts(keys text[])
+returns table (content text, likes integer, comments integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select k.content,
+         (select count(*)::integer from public.yv_likes l where l.content = k.content),
+         (select count(*)::integer from public.yv_comments c where c.content = k.content)
+  from unnest(keys[1:200]) as k (content);
+$$;
+
+revoke all on function public.yv_counts(text[]) from public;
+grant execute on function public.yv_counts(text[]) to anon, authenticated;
+
+
+-- ---------- Friend requests and friendships ----------
+-- One row per pair of people. "pending" is a request, "accepted" is a friendship.
+create table if not exists public.yv_friend_requests (
+  id uuid primary key default gen_random_uuid(),
+  sender uuid not null default auth.uid() references public.yv_channels (id) on delete cascade,
+  recipient uuid not null references public.yv_channels (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  created_at timestamptz not null default now(),
+  check (sender <> recipient)             -- nobody can add themselves
+);
+
+-- No duplicates, whichever of the two people asked first.
+create unique index if not exists yv_friend_requests_pair
+  on public.yv_friend_requests (least(sender, recipient), greatest(sender, recipient));
+
+alter table public.yv_friend_requests enable row level security;
+
+-- Only the two people involved can see a request.
+drop policy if exists "yv_friends_read_own" on public.yv_friend_requests;
+create policy "yv_friends_read_own" on public.yv_friend_requests
+  for select to authenticated using (auth.uid() = sender or auth.uid() = recipient);
+
+-- A request is always sent as yourself and always starts as pending.
+drop policy if exists "yv_friends_send" on public.yv_friend_requests;
+create policy "yv_friends_send" on public.yv_friend_requests
+  for insert to authenticated with check (auth.uid() = sender and status = 'pending');
+
+-- Only the person who received a pending request can accept or reject it.
+drop policy if exists "yv_friends_answer" on public.yv_friend_requests;
+create policy "yv_friends_answer" on public.yv_friend_requests
+  for update to authenticated
+  using (auth.uid() = recipient and status = 'pending')
+  with check (auth.uid() = recipient and status in ('accepted', 'rejected'));
+
+-- Either person can cancel the request or end the friendship.
+drop policy if exists "yv_friends_remove" on public.yv_friend_requests;
+create policy "yv_friends_remove" on public.yv_friend_requests
+  for delete to authenticated using (auth.uid() = sender or auth.uid() = recipient);
+
+revoke all on public.yv_friend_requests from anon, authenticated;
+grant select, delete on public.yv_friend_requests to authenticated;
+grant insert (sender, recipient) on public.yv_friend_requests to authenticated;
+grant update (status) on public.yv_friend_requests to authenticated;   -- nothing else can be changed
+
+
+-- ---------- Notifications ----------
+create table if not exists public.yv_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient uuid not null references auth.users (id) on delete cascade,
+  actor uuid not null references public.yv_channels (id) on delete cascade,
+  kind text not null check (kind in ('like', 'comment', 'friend_request', 'friend_accepted')),
+  content text,
+  detail text,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists yv_notifications_recipient on public.yv_notifications (recipient, created_at desc);
+
+alter table public.yv_notifications enable row level security;
+
+-- A person sees, marks as read and clears only their own notifications.
+-- Nobody can create one directly: the database writes them itself (triggers below).
+drop policy if exists "yv_notifications_read_own" on public.yv_notifications;
+create policy "yv_notifications_read_own" on public.yv_notifications
+  for select to authenticated using (auth.uid() = recipient);
+
+drop policy if exists "yv_notifications_mark_own" on public.yv_notifications;
+create policy "yv_notifications_mark_own" on public.yv_notifications
+  for update to authenticated using (auth.uid() = recipient) with check (auth.uid() = recipient);
+
+drop policy if exists "yv_notifications_clear_own" on public.yv_notifications;
+create policy "yv_notifications_clear_own" on public.yv_notifications
+  for delete to authenticated using (auth.uid() = recipient);
+
+revoke all on public.yv_notifications from anon, authenticated;
+grant select, delete on public.yv_notifications to authenticated;
+grant update (read) on public.yv_notifications to authenticated;
+
+
+-- Who owns a piece of content (nobody, for content built into the app).
+create or replace function public.yv_content_owner(key text)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  post_kind text := split_part(key, ':', 1);
+  who text := split_part(key, ':', 2);
+  found uuid;
+begin
+  if post_kind not in ('video', 'cut') or who !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+    return null;
+  end if;
+  select p.owner into found from public.yv_posts p
+    where p.owner = who::uuid and p.kind = post_kind and p.local_id = substr(key, char_length(post_kind) + 39)
+    limit 1;
+  return found;
+end;
+$$;
+
+create or replace function public.yv_on_like()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  post_owner uuid := public.yv_content_owner(new.content);
+begin
+  if post_owner is not null and post_owner <> new.user_id
+     and exists (select 1 from public.yv_channels c where c.id = new.user_id)
+     and not exists (select 1 from public.yv_notifications n
+                     where n.recipient = post_owner and n.actor = new.user_id and n.kind = 'like' and n.content = new.content) then
+    insert into public.yv_notifications (recipient, actor, kind, content) values (post_owner, new.user_id, 'like', new.content);
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.yv_on_comment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  post_owner uuid := public.yv_content_owner(new.content);
+begin
+  if post_owner is not null and post_owner <> new.user_id then
+    insert into public.yv_notifications (recipient, actor, kind, content, detail)
+      values (post_owner, new.user_id, 'comment', new.content, case when new.gif is not null then 'GIF' else left(new.body, 120) end);
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.yv_on_friend_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.yv_notifications (recipient, actor, kind) values (new.recipient, new.sender, 'friend_request');
+  elsif new.status = 'accepted' and old.status <> 'accepted' then
+    insert into public.yv_notifications (recipient, actor, kind) values (new.sender, new.recipient, 'friend_accepted');
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.yv_content_owner(text) from public, anon, authenticated;
+revoke all on function public.yv_on_like() from public, anon, authenticated;
+revoke all on function public.yv_on_comment() from public, anon, authenticated;
+revoke all on function public.yv_on_friend_request() from public, anon, authenticated;
+
+drop trigger if exists yv_on_like on public.yv_likes;
+create trigger yv_on_like after insert on public.yv_likes
+  for each row execute function public.yv_on_like();
+
+drop trigger if exists yv_on_comment on public.yv_comments;
+create trigger yv_on_comment after insert on public.yv_comments
+  for each row execute function public.yv_on_comment();
+
+drop trigger if exists yv_on_friend_request on public.yv_friend_requests;
+create trigger yv_on_friend_request after insert or update of status on public.yv_friend_requests
+  for each row execute function public.yv_on_friend_request();
+
+-- ---------- Instant notifications ----------
+-- Lets the app hear about a new notification the moment it is made (Supabase Realtime).
+-- Each person still only receives their own: the rule above decides what they may read.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'yv_notifications') then
+    alter publication supabase_realtime add table public.yv_notifications;
+  end if;
+end;
+$$;
+
+-- Tell the API about the new tables straight away.
+notify pgrst, 'reload schema';

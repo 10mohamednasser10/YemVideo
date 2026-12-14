@@ -9167,6 +9167,19 @@
     var account = current();
     if (account && signedIn().indexOf(account.id) === -1) keepSignedIn(signedIn().concat([account.id]));
 
+    // An older account that only lives on this device: ask once per visit for its password, which
+    // turns it into the online account (its channel and posts move with it).
+    if (cloud && account && !account.cloud) {
+      var askedUpgrade = false;
+      try { askedUpgrade = !!sessionStorage.getItem('yemvideo-upgrade-asked'); sessionStorage.setItem('yemvideo-upgrade-asked', '1'); } catch (err) {}
+      if (!askedUpgrade) {
+        openAuth('login', String(account.email || '').replace(/ \((BloxdSpace|device)\)$/, ''));
+        note.textContent = account.space
+          ? 'This account is only on this device so far. Type your BloxdSpace password and press "Log in with BloxdSpace" to put it online. You will not be asked again.'
+          : 'This account is only on this device so far. Type its password and press Log in to put it online. You will not be asked again.';
+      }
+    }
+
     // Signed in with an online account: keep the channel on this device and online the same.
     if (cloud && account && account.cloud && account.uid) {
       var pushTimer = null;
@@ -9307,12 +9320,12 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 h');
+      line(true, 'App version 2026-12-14 i');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
       line(!!(account && account.cloud), account && account.cloud ? 'Signed in online as ' + account.email
-        : account ? 'This account is saved on this device only, so its posts are not uploaded.'
+        : account ? 'This account is saved on this device only, so its posts are not uploaded. Close this tab and open YemVideo again: a login appears. Enter the password of this account there to put it online.'
         : 'You are a guest, so your posts are not uploaded. Sign up or log in first.');
       var button = this;
       button.disabled = true;

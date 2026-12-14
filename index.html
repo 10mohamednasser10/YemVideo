@@ -1647,16 +1647,208 @@
   }
   
   .camera.reviewing .camera-review {
-    position: absolute;
+    position: fixed;
+    top: 0;
     left: 0;
-    bottom: 0;
     width: 100%;
+    height: 100%;
+    display: block;
+    overflow-y: auto;
+    background: #0f0f0f;
+    z-index: 5;
+  }
+
+  .detail-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    background: #0f0f0f;
+  }
+
+  .detail-heading {
+    flex: 1;
+    color: white;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+
+  .detail-save {
+    border: none;
+    border-radius: 999px;
+    padding: 10px 20px;
+    background: white;
+    color: black;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .detail-top {
+    display: flex;
+    gap: 14px;
+    padding: 10px 14px 16px;
+    border-bottom: 1px solid #303134;
+  }
+
+  .detail-thumb {
+    position: relative;
+    width: 104px;
+    height: 158px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: black;
+  }
+
+  .detail-time {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-shadow: 0 0 3px black;
+  }
+
+  .detail-title {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 40px 16px 16px;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
-    z-index: 3;
+    gap: 4px;
+    padding-top: 10px;
+  }
+
+  .detail-title small, .detail-label small {
+    color: #aaaaaa;
+    font-size: 0.8rem;
+  }
+
+  .detail-title textarea {
+    width: 100%;
+    flex: 1;
+    resize: none;
+    border: none;
+    outline: none;
+    background: none;
+    color: white;
+    font-family: inherit;
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+
+  .detail-rows {
+    padding: 8px 0 30px;
+  }
+
+  .detail-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 18px;
+    border: none;
+    background: none;
+    color: white;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .detail-row > svg {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .detail-row > svg.detail-go {
+    width: 22px;
+    height: 22px;
+    transition: transform 0.2s ease;
+  }
+
+  .detail-row.open > svg.detail-go {
+    transform: rotate(90deg);
+  }
+
+  .detail-label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 1.08rem;
+    font-weight: 600;
+  }
+
+  .detail-label small {
+    font-weight: 400;
+  }
+
+  .detail-label small:empty {
+    display: none;
+  }
+
+  .detail-label > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .detail-panel {
+    display: none;
+    padding: 2px 18px 12px 62px;
+  }
+
+  .detail-panel.open {
+    display: block;
+  }
+
+  .detail-area {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    min-height: 90px;
+    resize: vertical;
+    font-family: inherit;
+  }
+
+  .detail-help {
+    margin-top: 8px;
+    color: #aaaaaa;
+    font-size: 0.82rem;
+  }
+
+  .detail-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    color: #f1f1f1;
+    font-size: 0.98rem;
+    cursor: pointer;
+  }
+
+  .detail-check input {
+    width: 20px;
+    height: 20px;
+    accent-color: white;
+  }
+
+  .camera-review.as-video .detail-cut,
+  .camera-review.as-video .detail-cut + .detail-panel {
+    display: none;
+  }
+
+  .cut-detail {
+    margin-top: 3px;
+    color: #dddddd;
+    font-size: 0.8rem;
+    line-height: 1.3;
   }
   
   .camera-review-buttons {
@@ -4354,8 +4546,6 @@
   <div class="camera" id="camera">
     <div class="camera-stage">
       <video class="cut-media" id="camera-video" autoplay playsinline muted></video>
-      <img class="cut-media camera-review-media" id="camera-review-img" alt="">
-      <video class="cut-media camera-review-media" id="camera-review-video" loop playsinline></video>
       <textarea class="camera-text" id="camera-text" maxlength="160" placeholder="Type your text"></textarea>
       <div class="camera-message" id="camera-message"></div>
       <div class="camera-count" id="camera-count"></div>
@@ -4399,14 +4589,73 @@
         <button class="camera-effect" type="button" data-effect="warm"><img alt=""><span>Warm</span></button>
       </div>
       <form class="camera-review" id="camera-review">
-        <input class="form-input" id="camera-title" type="text" maxlength="100" placeholder="Give your cut a title" autocomplete="off">
-        <div class="camera-kind" id="camera-kind">
-          <button class="library-chip" type="button" data-kind="cut">Post as Cut</button>
-          <button class="library-chip" type="button" data-kind="video">Post as Video</button>
+        <div class="detail-bar">
+          <button class="search-btn" id="camera-retake" type="button" aria-label="Back to the camera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+          </button>
+          <span class="detail-heading">Add details</span>
+          <button class="detail-save" id="camera-post" type="submit">Upload</button>
         </div>
-        <div class="camera-review-buttons">
-          <button class="form-button plain" id="camera-retake" type="button">Retake</button>
-          <button class="form-button" id="camera-post" type="submit">Post cut</button>
+        <div class="detail-top">
+          <div class="detail-thumb">
+            <img class="cut-media camera-review-media" id="camera-review-img" alt="">
+            <video class="cut-media camera-review-media" id="camera-review-video" loop playsinline></video>
+            <span class="detail-time" id="detail-time"></span>
+          </div>
+          <label class="detail-title">
+            <small>Title</small>
+            <textarea id="camera-title" maxlength="100" rows="3" placeholder="Give your cut a title"></textarea>
+          </label>
+        </div>
+        <div class="detail-rows" id="detail-rows">
+          <button class="detail-row" type="button" data-row="visibility">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3c2.800 3 2.800 15 0 18M12 3c-2.800 3-2.800 15 0 18"></path></svg>
+            <span class="detail-label"><small id="detail-visibility-small">Visibility</small><span id="detail-visibility-value">Public</span></span>
+            <svg class="detail-go" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"></polyline></svg>
+          </button>
+          <div class="detail-panel" data-panel="visibility">
+            <div class="camera-kind" id="detail-visibility">
+              <button class="library-chip active" type="button" data-visibility="public">Public</button>
+              <button class="library-chip" type="button" data-visibility="private">Private</button>
+            </div>
+            <div class="detail-help">Public is put online for everyone. Private stays on this device only.</div>
+          </div>
+          <button class="detail-row" type="button" data-row="kind">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><polygon points="10 9 15 12 10 15"></polygon></svg>
+            <span class="detail-label"><small id="detail-kind-small">Post as</small><span id="detail-kind-value">Cut</span></span>
+            <svg class="detail-go" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"></polyline></svg>
+          </button>
+          <div class="detail-panel" data-panel="kind">
+            <div class="camera-kind" id="camera-kind">
+              <button class="library-chip" type="button" data-kind="cut">Post as Cut</button>
+              <button class="library-chip" type="button" data-kind="video">Post as Video</button>
+            </div>
+          </div>
+          <button class="detail-row detail-cut" type="button" data-row="description">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="10" x2="20" y2="10"></line><line x1="4" y1="14" x2="20" y2="14"></line><line x1="4" y1="18" x2="13" y2="18"></line></svg>
+            <span class="detail-label"><small id="detail-description-small"></small><span id="detail-description-value">Add description</span></span>
+            <svg class="detail-go" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"></polyline></svg>
+          </button>
+          <div class="detail-panel" data-panel="description">
+            <textarea class="form-input detail-area" id="detail-description" maxlength="300" placeholder="Tell viewers about your cut"></textarea>
+          </div>
+          <button class="detail-row detail-cut" type="button" data-row="location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11z"></path><circle cx="12" cy="10" r="2.500"></circle></svg>
+            <span class="detail-label"><small id="detail-location-small"></small><span id="detail-location-value">Location</span></span>
+            <svg class="detail-go" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"></polyline></svg>
+          </button>
+          <div class="detail-panel" data-panel="location">
+            <input class="form-input" id="detail-location" type="text" maxlength="60" placeholder="Where was this?" autocomplete="off">
+          </div>
+          <button class="detail-row detail-cut" type="button" data-row="community">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"></path><line x1="8" y1="9.500" x2="16" y2="9.500"></line><line x1="8" y1="12.500" x2="13" y2="12.500"></line></svg>
+            <span class="detail-label"><small id="detail-community-small">Community</small><span id="detail-community-value">Comments, Remixing</span></span>
+            <svg class="detail-go" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"></polyline></svg>
+          </button>
+          <div class="detail-panel" data-panel="community">
+            <label class="detail-check"><input type="checkbox" id="detail-comments" checked> Allow comments</label>
+            <label class="detail-check"><input type="checkbox" id="detail-remix" checked> Allow remixing</label>
+          </div>
         </div>
       </form>
       <div class="camera-sounds" id="camera-sounds"></div>
@@ -5237,6 +5486,10 @@
       channelLine.appendChild(el('span', '', '@' + cutChannel(cut)));
       textBox.appendChild(channelLine);
       textBox.appendChild(el('div', 'cut-caption', cut.title));
+      if (cut.description) textBox.appendChild(el('div', 'cut-detail', cut.description));
+      if (cut.location || cut.private) {
+        textBox.appendChild(el('div', 'cut-detail', [cut.location, cut.private ? 'Private' : ''].filter(Boolean).join(' · ')));
+      }
       var soundLine = el('div', 'cut-sound-line', '♪ ' + sounds[cut.sound]);
       soundLine.addEventListener('click', function () { showSound(cut.sound); });
       textBox.appendChild(soundLine);
@@ -5265,7 +5518,7 @@
         saveBtn.classList.toggle('on', !!state.save);
         like.lastChild.textContent = compact((cut.likes || 0) + (state.like ? 1 : 0));
         saveBtn.lastChild.textContent = state.save ? 'Saved' : 'Save';
-        comment.lastChild.textContent = compact(commentsOf(cut).length);
+        comment.lastChild.textContent = cut.noComments ? 'Off' : compact(commentsOf(cut).length);
         var uses = allCuts().filter(function (other) { return other.sound === cut.sound; }).length;
         remix.lastChild.textContent = uses > 1 ? compact(uses) : 'Remix';
       }
@@ -5289,7 +5542,11 @@
         refresh();
         showToast(state.save ? 'Saved to your profile' : 'Removed from saved');
       });
-      comment.addEventListener('click', function () { showComments(cut); });
+      comment.addEventListener('click', function () {
+        if (cut.noComments) showToast('Comments are turned off');
+        else showComments(cut);
+      });
+      if (cut.noRemix) remix.style.display = 'none';
       share.addEventListener('click', function () { shareCut(cut); });
       remix.addEventListener('click', function () { startRemix(cut.sound, cut.title); });
       soundBox.addEventListener('click', function () { showSound(cut.sound); });
@@ -5814,16 +6071,68 @@
       document.querySelectorAll('#camera-kind .library-chip').forEach(function (chip) {
         chip.classList.toggle('active', chip.dataset.kind === kind);
       });
-      document.getElementById('camera-post').textContent = kind === 'cut' ? 'Post cut' : 'Post video';
+      document.getElementById('detail-kind-value').textContent = kind === 'cut' ? 'Cut' : 'Video';
+      document.getElementById('camera-review').classList.toggle('as-video', kind !== 'cut');
       camTitle.placeholder = kind === 'cut' ? 'Give your cut a title' : 'Give your video a title';
     }
     document.getElementById('camera-kind').addEventListener('click', function (e) {
       if (e.target.dataset && e.target.dataset.kind) setKind(e.target.dataset.kind);
     });
 
+    // ----- Details page shown before uploading -----
+    var detailRows = document.getElementById('detail-rows');
+    var detailDescription = document.getElementById('detail-description');
+    var detailLocation = document.getElementById('detail-location');
+    var detailComments = document.getElementById('detail-comments');
+    var detailRemix = document.getElementById('detail-remix');
+    var detailPrivate = false;
+    function refreshDetails() {
+      var about = detailDescription.value.trim();
+      var place = detailLocation.value.trim();
+      var allowed = [];
+      if (detailComments.checked) allowed.push('Comments');
+      if (detailRemix.checked) allowed.push('Remixing');
+      document.getElementById('detail-visibility-value').textContent = detailPrivate ? 'Private' : 'Public';
+      document.getElementById('detail-description-small').textContent = about ? 'Description' : '';
+      document.getElementById('detail-description-value').textContent = about || 'Add description';
+      document.getElementById('detail-location-small').textContent = place ? 'Location' : '';
+      document.getElementById('detail-location-value').textContent = place || 'Location';
+      document.getElementById('detail-community-value').textContent = allowed.length ? allowed.join(', ') : 'Comments and remixing off';
+      document.querySelectorAll('#detail-visibility .library-chip').forEach(function (chip) {
+        chip.classList.toggle('active', (chip.dataset.visibility === 'private') === detailPrivate);
+      });
+    }
+    function resetDetails() {
+      detailPrivate = false;
+      detailDescription.value = detailLocation.value = '';
+      detailComments.checked = detailRemix.checked = true;
+      detailRows.querySelectorAll('.open').forEach(function (node) { node.classList.remove('open'); });
+      refreshDetails();
+    }
+    detailRows.addEventListener('click', function (e) {
+      var row = e.target.closest ? e.target.closest('.detail-row') : null;
+      if (row) {
+        var opened = row.classList.toggle('open');
+        var panel = detailRows.querySelector('.detail-panel[data-panel="' + row.dataset.row + '"]');
+        panel.classList.toggle('open', opened);
+        var field = opened && panel.querySelector('textarea, input[type="text"]');
+        if (field) field.focus();
+        return;
+      }
+      if (e.target.dataset && e.target.dataset.visibility) {
+        detailPrivate = e.target.dataset.visibility === 'private';
+        refreshDetails();
+      }
+    });
+    detailRows.addEventListener('input', refreshDetails);
+    detailRows.addEventListener('change', refreshDetails);
+    camTitle.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+
     function review(item) {
       camPending = item;
       setKind(camKind);
+      resetDetails();
+      document.getElementById('detail-time').textContent = item.video ? formatDuration(item.duration || 0) : '';
       cam.classList.add('reviewing');
       camTitle.value = item.title || '';
       camReviewImg.style.filter = camReviewVideo.style.filter = item.effect ? EFFECTS[item.effect] : '';
@@ -6014,10 +6323,11 @@
                      duration: formatDuration(camPending.duration || 0), picture: camPending.wide || camPending.picture };
         if (camPending.effect) data.effect = camPending.effect;
         if (camPending.video) sessionVideos[data.id] = camPending.video;
+        if (detailPrivate) data.private = true;
         ownVideos.unshift(data);
-        notify('Your video is live', data.title, { type: 'video', key: data.id });
+        notify(detailPrivate ? 'Your private video is saved' : 'Your video is live', data.title, { type: 'video', key: data.id });
         var keptVideo = save('videos', ownVideos);
-        if (window.yemCloudPublish) window.yemCloudPublish('video', data);
+        if (!detailPrivate && window.yemCloudPublish) window.yemCloudPublish('video', data);
         if (window.clearVideoSearch) window.clearVideoSearch();
         var newCard = createCard(data);
         grid.insertBefore(newCard, grid.firstChild);
@@ -6032,10 +6342,15 @@
                   sound: camSound || 'orig', picture: camPending.picture, own: true };
       if (camPending.effect) cut.effect = camPending.effect;
       if (camPending.video) sessionVideos[cut.id] = camPending.video;
+      if (detailDescription.value.trim()) cut.description = detailDescription.value.trim();
+      if (detailLocation.value.trim()) cut.location = detailLocation.value.trim();
+      if (!detailComments.checked) cut.noComments = true;
+      if (!detailRemix.checked) cut.noRemix = true;
+      if (detailPrivate) cut.private = true;
       userCuts.unshift(cut);
-      notify('Your cut is live', cut.title, { type: 'cut', id: cut.id });
+      notify(detailPrivate ? 'Your private cut is saved' : 'Your cut is live', cut.title, { type: 'cut', id: cut.id });
       var kept = save('cuts', userCuts);
-      if (window.yemCloudPublish) window.yemCloudPublish('cut', cut);
+      if (!detailPrivate && window.yemCloudPublish) window.yemCloudPublish('cut', cut);
       camText.value = '';
       renderCuts();
       closeCamera();

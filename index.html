@@ -8864,11 +8864,45 @@
     }
 
     // After Supabase accepts the login: remember the account on this device and bring its channel here.
-    function cloudFinish(data, email, chosenName) {
+    // An account that only lived on this device becomes the online account: its channel, videos,
+    // cuts and settings move over, so nothing is lost and there is one account, not two.
+    function moveDeviceAccount(from, to) {
+      var old = 'yemvideo-' + from + '-', fresh = 'yemvideo-' + to + '-', keys = [];
+      try {
+        for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key.indexOf(old) === 0) keys.push(key); }
+        keys.forEach(function (key) {
+          var target = fresh + key.slice(old.length);
+          if (localStorage.getItem(target) === null) localStorage.setItem(target, localStorage.getItem(key));
+          localStorage.removeItem(key);
+        });
+      } catch (err) {}
+      keepSignedIn(signedIn().filter(function (id) { return id !== from; }));
+      // The clips kept in the browser move too.
+      return new Promise(function (resolve) {
+        try {
+          var request = indexedDB.open('yemvideo-clips', 1);
+          request.onupgradeneeded = function () { request.result.createObjectStore('clips'); };
+          request.onerror = resolve;
+          request.onsuccess = function () {
+            var work = request.result.transaction('clips', 'readwrite'), store = work.objectStore('clips');
+            work.oncomplete = work.onerror = work.onabort = resolve;
+            store.openCursor().onsuccess = function (e) {
+              var cursor = e.target.result;
+              if (!cursor) return;
+              if (String(cursor.key).indexOf(old) === 0) { store.put(cursor.value, fresh + String(cursor.key).slice(old.length)); cursor.delete(); }
+              cursor.continue();
+            };
+          };
+        } catch (err) { resolve(); }
+      });
+    }
+
+    function cloudFinish(data, email, chosenName, from) {
       var uid = String(data.user.id);
       var id = 'bs' + uid.replace(/[^a-zA-Z0-9]/g, '');
       var list = accounts();
       var entry = null;
+      if (from && from !== id) list = list.filter(function (item) { return item.id !== from; });
       list.forEach(function (item) {
         if (item.id === id) entry = item;
         else if (item.email === email) item.email = email + ' (device)';   // an older device-only account
@@ -8880,15 +8914,19 @@
       catch (err) { fail('This browser could not save the account.'); return Promise.resolve(); }
       keepSession(id, data);
       if (chosenName) localWrite(id, 'name', chosenName.slice(0, 30));
+      var moved = from && from !== id ? moveDeviceAccount(from, id) : Promise.resolve();
 
-      return fetchChannel(id, uid, data.access_token).catch(function () { return null; }).then(function (channel) {
+      return moved.then(function () { return fetchChannel(id, uid, data.access_token); }).catch(function () { return null; }).then(function (channel) {
+        if (from && from !== id && localRead(id, 'name')) return pushChannel(id).catch(function () {});   // the device channel goes online as it is
         if (channel) { storeChannel(id, channel); return; }
         if (localRead(id, 'name')) return pushChannel(id).catch(function () {});
         if (YEM_SUPABASE.url !== BLOXDSPACE.api) {
           localWrite(id, 'name', email.split('@')[0].slice(0, 30));
           return pushChannel(id).catch(function () {});
         }
-        // First time here: start the channel from the BloxdSpace profile, when there is one.
+        return firstFromSpace();
+      }).then(function () { signIn(id); });
+      function firstFromSpace() {
         return cloudCall('/rest/v1/profiles?select=username,display_name,bio,bloxd_username,is_bloxd_username_public,avatar_url&limit=1&id=eq.' +
           encodeURIComponent(uid), null, data.access_token).catch(function () { return []; }).then(function (rows) {
           var profile = (rows && rows[0]) || {};
@@ -8901,9 +8939,8 @@
             mode: '', about: String(profile.bio || '').slice(0, 80), picture: profile.avatar_url || '', space: profile.username });
           return pushChannel(id).catch(function () {});
         });
-      }).then(function () { signIn(id); });
+      }
     }
-
     function cloudSignUp(email, password, name, retry) {
       var username = name.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
       if (username.length < 3) username = 'user_' + username;
@@ -8941,6 +8978,34 @@
         var theirs = /invalid login|invalid.*credential|already (registered|been registered|exists)|invalid.*email|email.*invalid/i.test(error.message) ||
                      (/password/i.test(error.message) && /(least|weak|short|characters)/i.test(error.message));
         fail(cloudProblem(error) + (error.status && !theirs ? ' (' + error.status + ')' : ''));
+      });
+    }
+
+    // A device-only account logs in: it is turned into the online account with the same email and
+    // password (made now if it does not exist yet), so the one login covers the whole site.
+    function cloudUpgrade(email, password, from, name) {
+      var button = document.getElementById('auth-submit');
+      var spaceButton = document.getElementById('auth-space');
+      button.disabled = spaceButton.disabled = true;
+      note.textContent = 'Logging in...';
+      function logIn() {
+        return cloudCall('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: password } });
+      }
+      return logIn().catch(function (error) {
+        if (!error.status || !/invalid login|invalid.*credential/i.test(error.message)) throw error;
+        return cloudSignUp(email, password, name || email.split('@')[0]).then(function (data) {
+          return data && data.access_token && data.user ? data : logIn();
+        }, function (problem) {
+          if (/already (registered|been registered|exists)/i.test(problem.message))
+            throw { status: 400, message: 'This email already has an online YemVideo account with a different password. Log in with that password.', plain: true };
+          return logIn().catch(function () { throw problem; });
+        });
+      }).then(function (data) {
+        if (data && data.access_token && data.user) return cloudFinish(data, email, '', from);
+        throw new Error('The online service did not confirm the login.');
+      }).catch(function (error) {
+        button.disabled = spaceButton.disabled = false;
+        fail(error.plain ? error.message : cloudProblem(error));
       });
     }
 
@@ -9022,9 +9087,12 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('Enter a valid email address.', emailInput); return; }
 
       if (mode === 'login') {
-        if (cloud && !(existing && existing.hash)) {
+        if (cloud) {
           if (!password) { fail('Enter your password.', passwordInput); return; }
-          cloudSubmit(email, password, '');
+          // An older account that only lived on this device becomes the online one, with the same password.
+          if (existing && existing.hash && fingerprint(password, existing.salt) === existing.hash)
+            cloudUpgrade(email, password, existing.id, localRead(existing.id, 'name'));
+          else cloudSubmit(email, password, '');
           return;
         }
         if (!existing) { fail('No account with that email on this device. Sign up first.', emailInput); return; }
@@ -9082,6 +9150,8 @@
               name: profile.is_bloxd_username_public && profile.bloxd_username ? profile.bloxd_username : (profile.username || name),
               mode: '', about: String(profile.bio || '').slice(0, 80), picture: profile.avatar_url || '', space: profile.username || '' });
           }
+          // With online accounts available, the BloxdSpace login becomes a full YemVideo login too.
+          if (cloud) return cloudUpgrade(email, password, result.id, localRead(result.id, 'name'));
           signIn(result.id);
         })
         .catch(function (error) {
@@ -9237,7 +9307,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 g');
+      line(true, 'App version 2026-12-14 h');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -9450,7 +9520,7 @@
       if (!storageWorks) { social.toast('This browser cannot keep a login here.'); return false; }
       openAuth('login');
       note.textContent = !cloud ? 'Online accounts are not set up for this copy of YemVideo.'
-        : account ? 'This account only exists on this device. Log in with an online account to do this.'
+        : account ? 'This account is only on this device so far. Log in once more with its email and password to put it online. You will not be asked again.'
         : 'Log in or sign up to do this.';
       return false;
     };

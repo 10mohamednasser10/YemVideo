@@ -5021,9 +5021,10 @@
       active.onend = function () {
         mic.classList.remove('listening');
         if (recognition === active) recognition = null;
-        if (message.textContent === 'Listening…') showMessage('');
+        if (message.textContent === 'Listening…' || message.textContent === 'Starting the microphone…') showMessage('');
         if (heard.trim() && screen.classList.contains('open')) runSearch(heard);
       };
+      showMessage('Starting the microphone…');
       try {
         active.start();
       } catch (err) {

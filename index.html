@@ -4896,7 +4896,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"></path><path d="M4 7.500l8 4.500 8-4.500"></path><line x1="12" y1="12" x2="12" y2="21"></line></svg>
         <button class="set-text" id="set-bloxd" type="button">Add Bloxd.io profile</button>
       </label>
-      <label class="set-row">
+      <label class="set-row set-member">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
         <button class="set-text" id="set-notifications" type="button">Notifications</button>
       </label>
@@ -5249,7 +5249,7 @@
     }
 
     var profileName = load('name', 'My Channel');
-    var subscriptions = load('subscriptions', []);
+    var subscriptions = (!YEM_SESSION || YEM_SESSION === 'guest') ? [] : load('subscriptions', []);
     var ownVideos = load('videos', []);
 
     // ----- Your channel's look (photo, colour, banner, handle) -----
@@ -5317,7 +5317,7 @@
       var badge = el('span', 'bell-badge');
       wrap.appendChild(badge);
       bellBadges.push(badge);
-      wrap.addEventListener('click', openNotifications);
+      wrap.addEventListener('click', function () { if (member()) openNotifications(); });
     });
 
     var NOTIFY_ICONS = {
@@ -5364,6 +5364,7 @@
       });
     }
     function allNotifications() {
+      if (isGuest()) return [];
       return onlineNotifications().concat(notifications).sort(function (x, y) { return y.time - x.time; });
     }
 
@@ -5395,6 +5396,7 @@
     }
 
     function notify(text, sub, target) {
+      if (isGuest()) return;
       notifications.unshift({ id: 'n' + Date.now(), text: text, sub: sub || '', time: Date.now(), target: target || null });
       notifications = notifications.slice(0, 30);
       save('notifications', notifications);
@@ -5518,6 +5520,15 @@
         showView(item.dataset.view);
       });
     });
+
+    // Nobody is logged in. Guests can browse, but subscribing, liking, commenting, friends and
+    // notifications all need an account: the login screen opens instead.
+    function isGuest() { return !YEM_SESSION || YEM_SESSION === 'guest'; }
+    function member() {
+      if (!isGuest()) return true;
+      social().need(null);
+      return false;
+    }
 
     // ----- Social features live in the online database (see yemSocial further down) -----
     function social() {
@@ -5645,7 +5656,68 @@
     ];
     var userCuts = load('cuts', []);          // remixes you made
     var cutState = load('cut-state', {});     // { id: { like, dislike, save } }
-    var sessionVideos = {};                   // clips picked this visit, by cut id
+    var sessionVideos = {};                   // clips ready to play on this device, by video or cut id
+
+    // The clip of each video and cut you post is also kept in the browser's own storage, so it
+    // still plays after you leave and come back (without this only its picture would be left).
+    var clipDb = null;
+    function openClips() {
+      if (clipDb) return clipDb;
+      clipDb = new Promise(function (resolve, reject) {
+        if (!window.indexedDB) { reject(new Error('no storage')); return; }
+        var request = indexedDB.open('yemvideo-clips', 1);
+        request.onupgradeneeded = function () { request.result.createObjectStore('clips'); };
+        request.onsuccess = function () { resolve(request.result); };
+        request.onerror = function () { reject(request.error); };
+      });
+      return clipDb;
+    }
+    function keepClip(id) {
+      var url = sessionVideos[id];
+      if (!url) return;
+      fetch(url).then(function (response) { return response.blob(); }).then(function (blob) {
+        return openClips().then(function (db) {
+          db.transaction('clips', 'readwrite').objectStore('clips').put(blob, storeKey('clip-' + id));
+        });
+      }).catch(function () {});
+    }
+    function restoreClips() {
+      var items = ownVideos.concat(userCuts).filter(function (item) { return !sessionVideos[item.id]; });
+      if (!items.length) return;
+      openClips().then(function (db) {
+        var store = db.transaction('clips', 'readonly').objectStore('clips');
+        var found = 0, left = items.length;
+        items.forEach(function (item) {
+          var request = store.get(storeKey('clip-' + item.id));
+          request.onsuccess = function () {
+            if (request.result && !sessionVideos[item.id]) {
+              sessionVideos[item.id] = URL.createObjectURL(request.result);
+              found++;
+            }
+            if (--left === 0 && found) clipsRestored();
+          };
+          request.onerror = function () { if (--left === 0 && found) clipsRestored(); };
+        });
+      }).catch(function () {});
+    }
+    // Anything already on screen without its clip is redrawn now that the clip is back.
+    function clipsRestored() {
+      if (player.classList.contains('open')) openPlayer(lastCut);
+      if (watchCard && watchCard.dataset.own && document.getElementById('view-watch').classList.contains('active') &&
+          sessionVideos[watchCard.dataset.vid] && !watchPlayer.querySelector('video')) openWatch(watchCard);
+    }
+    function forgetClips() {
+      openClips().then(function (db) {
+        var store = db.transaction('clips', 'readwrite').objectStore('clips');
+        var prefix = storeKey('clip-');
+        store.openCursor().onsuccess = function (e) {
+          var cursor = e.target.result;
+          if (!cursor) return;
+          if (String(cursor.key).indexOf(prefix) === 0) cursor.delete();
+          cursor.continue();
+        };
+      }).catch(function () {});
+    }
     var remixSound = null;
     var startCut = null;                      // which cut the Cuts screen should open on
     var lastCut = load('last-cut', null);     // where you left off
@@ -5706,6 +5778,7 @@
     document.getElementById('ad-visual').addEventListener('click', function () { openCamera(); });
     document.getElementById('ad-button').addEventListener('click', function () { openCamera(); });
     renderCuts();
+    restoreClips();
 
     var ICONS = {
       like: '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>',
@@ -6178,7 +6251,7 @@
 
     function publishRemix(title, picture, file) {
       var cut = { id: 'u' + Date.now(), title: title, views: '0 views', likes: 0, sound: remixSound, picture: picture, own: true };
-      if (file) sessionVideos[cut.id] = URL.createObjectURL(file);
+      if (file) { sessionVideos[cut.id] = URL.createObjectURL(file); keepClip(cut.id); }
       userCuts.unshift(cut);
       notify('Your cut is live', cut.title, { type: 'cut', id: cut.id });
       save('cuts', userCuts);
@@ -6676,7 +6749,7 @@
         var data = { id: 'v' + Date.now(), title: camTitle.value.trim() || 'My video', category: 'Other',
                      duration: formatDuration(camPending.duration || 0), picture: camPending.wide || camPending.picture };
         if (camPending.effect) data.effect = camPending.effect;
-        if (camPending.video) sessionVideos[data.id] = camPending.video;
+        if (camPending.video) { sessionVideos[data.id] = camPending.video; keepClip(data.id); }
         if (detailPrivate) data.private = true;
         ownVideos.unshift(data);
         notify(detailPrivate ? 'Your private video is saved' : 'Your video is live', data.title, { type: 'video', key: data.id });
@@ -6695,7 +6768,7 @@
       var cut = { id: 'u' + Date.now(), title: camTitle.value.trim() || 'My cut', views: '0 views', likes: 0,
                   sound: camSound || 'orig', picture: camPending.picture, own: true };
       if (camPending.effect) cut.effect = camPending.effect;
-      if (camPending.video) sessionVideos[cut.id] = camPending.video;
+      if (camPending.video) { sessionVideos[cut.id] = camPending.video; keepClip(cut.id); }
       if (detailDescription.value.trim()) cut.description = detailDescription.value.trim();
       if (detailLocation.value.trim()) cut.location = detailLocation.value.trim();
       if (!detailComments.checked) cut.noComments = true;
@@ -6920,7 +6993,7 @@
           return;
         }
         var data = { id: 'v' + Date.now(), title: title, category: addCategory.value, duration: formatDuration(duration), picture: picture };
-        if (file) sessionVideos[data.id] = URL.createObjectURL(file);
+        if (file) { sessionVideos[data.id] = URL.createObjectURL(file); keepClip(data.id); }
         ownVideos.unshift(data);
         notify('Your video is live', data.title, { type: 'video', key: data.id });
         var kept = save('videos', ownVideos);
@@ -7195,6 +7268,30 @@
     // ----- Custom player controls -----
     var watchControl = null;
 
+    // Leaving the page (another tab or app) and coming back: what was playing carries on,
+    // instead of sitting on one frame.
+    var resumeWatch = false;
+    function comeBack() {
+      var video = watchPlayer.querySelector('video');
+      if (video && video.error) {                 // the browser dropped the clip while away: load it again
+        var at = video.currentTime;
+        video.load();
+        try { video.currentTime = at; } catch (err) {}
+      }
+      if (resumeWatch && watchControl && document.getElementById('view-watch').classList.contains('active')) watchControl.play();
+      resumeWatch = false;
+      var slide = player.classList.contains('open') ? feed.children[currentIndex] : null;
+      var clip = slide && !slide.classList.contains('paused') ? slide.querySelector('video') : null;
+      if (clip && clip.paused) playVideo(clip);
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        resumeWatch = !!watchControl && watchPlayer.classList.contains('playing') &&
+                      document.getElementById('view-watch').classList.contains('active');
+      } else comeBack();
+    });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) comeBack(); });
+
     function parseLength(text) {
       if (!/^\d+(:\d+)+$/.test(text)) return 0;
       return text.split(':').reduce(function (total, part) { return total * 60 + Number(part); }, 0);
@@ -7457,6 +7554,7 @@
     }
     document.getElementById('watch-subscribe').addEventListener('click', function (e) {
       e.stopPropagation();
+      if (!member()) return;
       var channel = document.getElementById('watch-channel-name').textContent;
       var at = subscriptions.indexOf(channel);
       if (at === -1) { subscriptions.push(channel); notifySubscribed(channel); }
@@ -7647,6 +7745,7 @@
         var button = el('button', 'subscribe-btn' + (on ? ' subscribed' : ''), on ? 'Subscribed' : 'Subscribe');
         button.type = 'button';
         button.addEventListener('click', function () {
+          if (!member()) return;
           var at = subscriptions.indexOf(channel.name);
           if (at === -1) { subscriptions.push(channel.name); notifySubscribed(channel.name); }
           else subscriptions.splice(at, 1);
@@ -7937,6 +8036,7 @@
         document.getElementById('channel-analytics').classList.toggle('open');
         return;
       }
+      if (!member()) return;
       var at = subscriptions.indexOf(channelShown);
       if (at === -1) { subscriptions.push(channelShown); notifySubscribed(channelShown); }
       else subscriptions.splice(at, 1);
@@ -8462,7 +8562,8 @@
       }
       ['name', 'description', 'look', 'friends', 'bloxd', 'community', 'community-public', 'notifications', 'posts', 'video-state', 'video-comments', 'subscriptions', 'videos', 'cuts', 'cut-state', 'cut-comments', 'last-cut', 'history', 'watched-cuts']
         .forEach(function (key) { try { localStorage.removeItem(storeKey(key)); } catch (err) {} });
-      location.reload();
+      forgetClips();
+      setTimeout(function () { location.reload(); }, 300);
     });
 
     document.getElementById('profile-form').addEventListener('submit', function (e) {

@@ -30,3 +30,7 @@ The files in `media/` are short excerpts used as placeholder footage for the bui
 
 - `v1.mp4`–`v8.mp4`: from *Sintel*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — durian.blender.org
 - `v9.mp4`: from *Big Buck Bunny*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — peach.blender.org
+
+## Live
+
+Going live sends the camera straight from the broadcaster's browser to each viewer (WebRTC, up to 8 viewers). Supabase only lists who is live and lets the two sides find each other. A project set up before Live was added needs `supabase-live.sql` run once in the SQL editor (`supabase.sql` and `supabase-reset.sql` already include it).

@@ -2027,6 +2027,72 @@
     border-color: white;
   }
   
+  .live-title {
+    position: absolute;
+    left: 15%;
+    bottom: 108px;
+    width: 70%;
+    height: 36px;
+    background: rgba(0, 0, 0, 0.55);
+    border: none;
+    border-radius: 18px;
+    outline: none;
+    padding: 0 14px;
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    text-align: center;
+    display: none;
+    z-index: 2;
+  }
+  
+  .live-title::placeholder {
+    color: #cccccc;
+  }
+  
+  .camera.live-mode .live-title {
+    display: block;
+  }
+  
+  .camera.live-on .live-title {
+    display: none;
+  }
+  
+  .live-badge {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    height: 32px;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 16px;
+    align-items: center;
+    display: none;
+    gap: 8px;
+    padding: 0 12px 0 6px;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    z-index: 2;
+  }
+  
+  .live-badge b {
+    background: red;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+  
+  .camera.live-on .live-badge {
+    display: flex;
+  }
+  
+  .camera.live-mode .camera-modes, .camera.live-mode .camera-effects, .camera.live-mode .camera-gallery,
+  .camera.live-mode .camera-sound, .camera.live-on .camera-tools {
+    visibility: hidden;
+  }
+  
   .camera.text-mode .camera-effects, .camera.recording .camera-effects, .camera.reviewing .camera-effects {
     visibility: hidden;
   }
@@ -4825,6 +4891,8 @@
         <button class="camera-mode" type="button" data-mode="photo">PHOTO</button>
         <button class="camera-mode" type="button" data-mode="text">TEXT</button>
       </div>
+      <input class="live-title" id="live-title" type="text" maxlength="100" placeholder="Title of your live" autocomplete="off">
+      <div class="live-badge" id="live-badge"><b>LIVE</b><span id="live-count">0 watching</span></div>
       <button class="camera-gallery" id="camera-gallery" type="button" aria-label="Pick a photo or video">
         <span class="camera-gallery-box">
           <img id="camera-gallery-img" alt="">
@@ -6525,7 +6593,61 @@
       requestCamera();
     }
 
+    // ----- Going live -----
+    var camLive = false;          // the Live tab is chosen
+    var liveSession = null, liveSound = null, liveStarting = false;
+    function markCameraTabs() {
+      document.querySelectorAll('.camera-tab').forEach(function (tab) {
+        tab.classList.toggle('active', camLive ? tab.id === 'camera-live' : tab.dataset.kind === camKind);
+      });
+      cam.classList.toggle('live-mode', camLive);
+    }
+    function endLive(quiet) {
+      if (liveSession) liveSession.stop();
+      if (liveSound) liveSound.getTracks().forEach(function (track) { track.stop(); });
+      var was = !!liveSession;
+      liveSession = liveSound = null;
+      cam.classList.remove('recording', 'live-on');
+      if (was && !quiet) cameraToast('Your live has ended');
+    }
+    function startLive() {
+      if (liveStarting) return;
+      if (!camStream) { cameraToast('Turn the camera on first'); return; }
+      if (!window.yemLive || !window.yemLive.canStart) { cameraToast('Going live needs an online account'); return; }
+      if (!window.RTCPeerConnection) { cameraToast('This browser cannot go live'); return; }
+      liveStarting = true;
+      cameraToast('Starting your live...');
+      var title = document.getElementById('live-title').value.trim() || profileName + ' is live';
+      var picture = captureFrame(camVideo, camFacing === 'user', true);
+      function begin(audio) {
+        if (!camStream || !cam.classList.contains('open') || !camLive) {
+          if (audio) audio.getTracks().forEach(function (t) { t.stop(); });
+          liveStarting = false;
+          return;
+        }
+        liveSound = audio;
+        var stream = new MediaStream(camStream.getVideoTracks().concat(audio ? audio.getAudioTracks() : []));
+        window.yemLive.start(stream, title, picture && picture.length < 190000 ? picture : null, function (count) {
+          document.getElementById('live-count').textContent = count + ' watching';
+        }).then(function (session) {
+          liveStarting = false;
+          if (!cam.classList.contains('open') || !camLive) { session.stop(); if (audio) audio.getTracks().forEach(function (t) { t.stop(); }); liveSound = null; return; }
+          liveSession = session;
+          document.getElementById('live-count').textContent = '0 watching';
+          cam.classList.add('recording', 'live-on');
+          cameraToast(audio ? 'You are live' : 'You are live (without sound: the microphone is not allowed)');
+        }, function (error) {
+          liveStarting = false;
+          if (audio) audio.getTracks().forEach(function (t) { t.stop(); });
+          liveSound = null;
+          cameraToast(social().explain ? social().explain(error) || 'The live could not start' : 'The live could not start');
+        });
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(begin, function () { begin(null); });
+    }
+
     function closeCamera() {
+      endLive(true);
       clearInterval(camCountdown);
       camCount.textContent = '';
       stopRecording(true);
@@ -6590,9 +6712,7 @@
         chip.classList.toggle('active', chip.dataset.kind === kind);
       });
       document.getElementById('detail-kind-value').textContent = kind === 'cut' ? 'Cut' : 'Video';
-      document.querySelectorAll('.camera-tab[data-kind]').forEach(function (tab) {
-        tab.classList.toggle('active', tab.dataset.kind === kind);
-      });
+      markCameraTabs();
       document.getElementById('camera-review').classList.toggle('as-video', kind !== 'cut');
       camTitle.placeholder = kind === 'cut' ? 'Give your cut a title' : 'Give your video a title';
     }
@@ -6780,7 +6900,7 @@
       camHeld = false;
       clearTimeout(camHold);
       clearInterval(camHoldWait);
-      if (camRecorder || camCount.textContent || camMode === 'text' || !camStream || !window.MediaRecorder) return;
+      if (camLive || camRecorder || camCount.textContent || camMode === 'text' || !camStream || !window.MediaRecorder) return;
       try { shutter.setPointerCapture(e.pointerId); } catch (err) {}
       camHold = setTimeout(function () {
         camHeld = true;
@@ -6804,6 +6924,7 @@
 
     shutter.addEventListener('click', function () {
       if (camHeld) { camHeld = false; return; }      // the end of a hold, not a tap
+      if (camLive) { if (liveSession) endLive(); else startLive(); return; }
       if (camRecorder) { stopRecording(false); return; }
       if (camCount.textContent) return;
       // Without a live preview the phone's camera app opens at once (it has its own timer).
@@ -6824,10 +6945,11 @@
     });
     document.getElementById('camera-close').addEventListener('click', closeCamera);
     document.querySelector('.camera-tabs').addEventListener('click', function (e) {
-      if (e.target.dataset && e.target.dataset.kind) setKind(e.target.dataset.kind);
+      if (e.target.dataset && e.target.dataset.kind) { camLive = false; setKind(e.target.dataset.kind); }
     });
     document.getElementById('camera-live').addEventListener('click', function () {
-      cameraToast('Going live is not available in YemVideo yet');
+      camLive = true;
+      markCameraTabs();
     });
     document.getElementById('camera-create').addEventListener('click', function () {
       closeCamera();
@@ -7107,6 +7229,40 @@
         if (!document.getElementById('search-status').classList.contains('show')) applyCategory();
       },
       refreshCuts: function () { renderCuts(); if (window.refreshSearchIndex) window.refreshSearchIndex(); },
+      // The channels that are live right now, as cards at the top of Home.
+      showLive: function (rows) {
+        var now = {};
+        rows.forEach(function (row) { now[row.owner] = row; });
+        var changed = false;
+        grid.querySelectorAll('.video-card[data-live-owner]').forEach(function (card) {
+          if (now[card.dataset.liveOwner]) {
+            card.querySelector('.video-title').textContent = now[card.dataset.liveOwner].title;
+            delete now[card.dataset.liveOwner];
+          } else if (card !== watchCard || !document.getElementById('view-watch').classList.contains('active')) { card.remove(); changed = true; }
+        });
+        rows.forEach(function (row) {
+          if (!now[row.owner]) return;
+          var card = createCard({ id: 'live' + row.owner, title: row.title, category: 'Live', duration: 'LIVE', picture: row.picture || '' });
+          delete card.dataset.own;
+          card.dataset.liveOwner = row.owner;
+          card.dataset.owner = row.owner;
+          card.dataset.local = 'live';
+          var avatar = card.querySelector('.own-avatar');
+          avatar.classList.remove('own-avatar');
+          paintAvatar(avatar, { avatar: row.avatar || '', accent: row.accent || ACCENTS[0] }, row.name);
+          var name = card.querySelector('.own-name');
+          name.classList.remove('own-name');
+          name.textContent = row.name;
+          card.querySelector('.video-meta').textContent = 'Live now';
+          var badge = card.querySelector('.duration');
+          badge.style.background = 'red';
+          grid.insertBefore(card, grid.firstChild);
+          changed = true;
+        });
+        if (!changed) return;
+        if (window.refreshSearchIndex) window.refreshSearchIndex();
+        if (!document.getElementById('search-status').classList.contains('show')) applyCategory();
+      },
       // The online database has news: redraw whatever shows it.
       social: function (what) {
         if (what === 'notifications') renderNotifications();
@@ -7326,8 +7482,14 @@
       return found;
     }
 
+    var watchLive = null;         // the connection to the live being watched
     function stopWatch() {
       if (!watchPlayer) return;
+      if (watchLive) {
+        watchLive.close();
+        watchLive = null;
+        document.getElementById('watch-note').textContent = 'You left this live. Open it again to keep watching.';
+      }
       if (watchControl) { watchControl.pause(); watchPlayer.classList.remove('show-controls'); }
       if (document.fullscreenElement === watchPlayer && document.exitFullscreen) document.exitFullscreen();
       watchPlayer.classList.remove('playing');
@@ -7405,16 +7567,18 @@
       // Either way it gets the same custom controls.
       var back = document.getElementById('watch-back');
       if (watchControl) watchControl.destroy();
+      if (watchLive) { watchLive.close(); watchLive = null; }
       watchPlayer.textContent = '';
       var picture = card.querySelector('.thumbnail-container img');
       var source = sessionVideos[card.dataset.vid] || (card.dataset.videoFailed ? '' : card.dataset.video);
       var effect = card.dataset.effect && EFFECTS[card.dataset.effect] ? EFFECTS[card.dataset.effect] : '';
       var lengthNode = card.querySelector('.duration');
       var lengthText = lengthNode ? lengthNode.textContent.trim() : '';
+      var liveOwner = card.dataset.liveOwner || '';
       var media;
-      if (source) {
+      if (source || liveOwner) {
         media = el('video', 'cut-media');
-        media.src = source;
+        if (source) media.src = source;
         media.playsInline = true;
         if (picture) media.poster = picture.src;
         media.style.objectFit = 'contain';
@@ -7450,6 +7614,21 @@
         document.getElementById('watch-note').textContent = 'The clip of this video is no longer on this device and it was not saved online, so only its picture is left. Post it again to make it play.' +
           (savedCopy ? ' Open YemVideo from its website address, not as a downloaded file, so clips are kept.' : '');
       } else watchControl.play();
+      if (liveOwner && window.yemLive) {
+        var liveNote = document.getElementById('watch-note');
+        liveNote.textContent = 'Connecting to the live...';
+        watchLive = window.yemLive.watch(liveOwner, media, function (state) {
+          if (watchCard !== card) return;
+          liveNote.textContent = {
+            playing: '',
+            ended: 'This live has ended.',
+            full: 'This live is full. Try again in a moment.',
+            none: 'The live did not answer. It may have just ended.',
+            failed: 'Could not connect to this live. Your network or theirs is blocking direct video.'
+          }[state] || '';
+          if (state === 'playing') watchControl.play();
+        });
+      }
       renderWatch();
     }
 
@@ -9393,6 +9572,186 @@
       });
     }
 
+    // ----- Live -----
+    // The picture and sound go straight from the broadcaster's browser to each viewer (WebRTC).
+    // Supabase only lists who is live and passes the short messages the two sides need to find
+    // each other. There is no relay server, so a few strict networks cannot connect.
+    (function () {
+      if (!cloud || !window.WebSocket) return;
+      var ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+      var MOST = 8;             // viewers one phone can send to at once
+      var mine = account && account.cloud && account.uid ? account.uid : '';
+
+      // A shared room on Supabase Realtime where both sides exchange messages.
+      function room(owner, token, onMessage, onReady) {
+        var topic = 'realtime:yv-live-' + owner;
+        var socket = null, beat = null, ref = 0, shut = false;
+        function raw(to, event, payload) {
+          if (socket && socket.readyState === 1) socket.send(JSON.stringify({ topic: to, event: event, payload: payload, ref: String(++ref) }));
+        }
+        function connect() {
+          socket = new WebSocket(YEM_SUPABASE.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' +
+                                 encodeURIComponent(YEM_SUPABASE.key) + '&vsn=1.0.0');
+          var joinRef = '';
+          socket.onopen = function () {
+            var join = { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [] } };
+            if (token) join.access_token = token;
+            raw(topic, 'phx_join', join);
+            joinRef = String(ref);
+            beat = setInterval(function () { raw('phoenix', 'heartbeat', {}); }, 25000);
+          };
+          socket.onmessage = function (message) {
+            var data = null;
+            try { data = JSON.parse(message.data); } catch (err) { return; }
+            if (!data || data.topic !== topic) return;
+            if (data.event === 'phx_reply' && data.ref === joinRef && data.payload && data.payload.status === 'ok') onReady();
+            if (data.event === 'broadcast' && data.payload) onMessage(data.payload.event, data.payload.payload || {});
+            if (data.event === 'phx_error' || data.event === 'phx_close') socket.close();
+          };
+          socket.onclose = function () {
+            clearInterval(beat);
+            if (!shut) setTimeout(connect, 2000);
+          };
+        }
+        connect();
+        return {
+          send: function (event, payload) { raw(topic, 'broadcast', { type: 'broadcast', event: event, payload: payload }); },
+          close: function () { shut = true; clearInterval(beat); if (socket) socket.close(); }
+        };
+      }
+
+      function beatCall(title, picture) {
+        return cloudToken(account.id).then(function (token) {
+          return cloudCall('/rest/v1/rpc/yv_live_beat', { method: 'POST', body: { live_title: title, live_picture: picture || null } }, token)
+            .then(function () { return token; });
+        });
+      }
+
+      window.yemLive = {
+        canStart: !!mine,
+        list: function () { return cloudCall('/rest/v1/rpc/yv_live_now', { method: 'POST', body: {} }).then(function (rows) { return rows || []; }); },
+
+        // Go live with this camera stream. Resolves once the channel is listed as live.
+        start: function (stream, title, picture, onViewers) {
+          var peers = {}, link = null, timer = null, stopped = false;
+          function count() {
+            var total = 0;
+            Object.keys(peers).forEach(function (id) { if (peers[id].connectionState === 'connected') total++; });
+            onViewers(total);
+          }
+          function drop(id) {
+            if (!peers[id]) return;
+            try { peers[id].close(); } catch (err) {}
+            delete peers[id];
+            count();
+          }
+          function invite(id) {
+            drop(id);
+            if (Object.keys(peers).length >= MOST) { link.send('full', { to: id }); return; }
+            var peer = peers[id] = new RTCPeerConnection(ICE);
+            stream.getTracks().forEach(function (track) { peer.addTrack(track, stream); });
+            peer.onicecandidate = function (e) { if (e.candidate) link.send('ice', { to: id, candidate: e.candidate }); };
+            peer.onconnectionstatechange = function () {
+              if (peers[id] !== peer) return;
+              if (peer.connectionState === 'failed' || peer.connectionState === 'closed') drop(id);
+              else count();
+            };
+            peer.createOffer().then(function (offer) { return peer.setLocalDescription(offer); }).then(function () {
+              link.send('offer', { to: id, sdp: peer.localDescription });
+            }).catch(function () { drop(id); });
+          }
+          return beatCall(title, picture).then(function (token) {
+            link = room(mine, token, function (event, data) {
+              if (stopped) return;
+              if (event === 'join' && data.from) invite(String(data.from));
+              if (event === 'leave' && data.from) drop(String(data.from));
+              var peer = data.from && data.to === 'host' ? peers[data.from] : null;
+              if (event === 'answer' && peer && data.sdp) peer.setRemoteDescription(data.sdp).catch(function () {});
+              if (event === 'ice' && peer && data.candidate) peer.addIceCandidate(data.candidate).catch(function () {});
+            }, function () {});
+            timer = setInterval(function () { beatCall(title, null).catch(function () {}); }, 15000);
+            return {
+              stop: function () {
+                if (stopped) return;
+                stopped = true;
+                clearInterval(timer);
+                link.send('end', {});
+                Object.keys(peers).forEach(drop);
+                setTimeout(function () { link.close(); }, 500);
+                cloudToken(account.id).then(function (fresh) {
+                  return cloudCall('/rest/v1/yv_live?owner=eq.' + mine, { method: 'DELETE' }, fresh);
+                }).catch(function () {});
+              }
+            };
+          });
+        },
+
+        // Watch a channel's live in this <video>. onState gets: playing, ended, full, none, failed.
+        watch: function (owner, video, onState) {
+          var id = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          var peer = null, asking = null, tries = 0, closed = false, retried = false;
+          function ask() {
+            clearInterval(asking);
+            tries = 0;
+            link.send('join', { from: id });
+            asking = setInterval(function () {
+              if (++tries > 6) { clearInterval(asking); if (!closed) onState('none'); return; }
+              link.send('join', { from: id });
+            }, 4000);
+          }
+          var link = room(owner, null, function (event, data) {
+            if (closed) return;
+            if (event === 'end') { finish(); onState('ended'); return; }
+            if (data.to !== id) return;
+            if (event === 'full') { clearInterval(asking); onState('full'); return; }
+            if (event === 'ice' && peer && data.candidate) peer.addIceCandidate(data.candidate).catch(function () {});
+            if (event !== 'offer' || !data.sdp) return;
+            clearInterval(asking);
+            if (peer) { try { peer.close(); } catch (err) {} }
+            var now = peer = new RTCPeerConnection(ICE);
+            now.ontrack = function (e) {
+              if (video.srcObject !== e.streams[0]) video.srcObject = e.streams[0];
+              var attempt = video.play();
+              if (attempt && attempt.catch) attempt.catch(function () { video.muted = true; video.play().catch(function () {}); });
+            };
+            now.onicecandidate = function (e) { if (e.candidate) link.send('ice', { from: id, to: 'host', candidate: e.candidate }); };
+            now.onconnectionstatechange = function () {
+              if (peer !== now || closed) return;
+              if (now.connectionState === 'connected') onState('playing');
+              if (now.connectionState === 'failed') {
+                if (!retried) { retried = true; ask(); }     // one more try before giving up
+                else onState('failed');
+              }
+            };
+            now.setRemoteDescription(data.sdp).then(function () { return now.createAnswer(); })
+              .then(function (answer) { return now.setLocalDescription(answer); })
+              .then(function () { link.send('answer', { from: id, to: 'host', sdp: now.localDescription }); })
+              .catch(function () { onState('failed'); });
+          }, ask);
+          function finish() {
+            closed = true;
+            clearInterval(asking);
+            if (peer) { try { peer.close(); } catch (err) {} }
+            peer = null;
+            try { video.srcObject = null; } catch (err) {}
+            setTimeout(function () { link.close(); }, 300);
+          }
+          return { close: function () { if (closed) return; link.send('leave', { from: id }); finish(); } };
+        }
+      };
+
+      // Home shows who is live, checked every 20 seconds while the page is in front.
+      function loadLive() {
+        if (document.hidden || !window.yemApp || !window.yemApp.showLive) return;
+        window.yemLive.list().then(function (rows) {
+          window.yemApp.showLive(rows.filter(function (row) { return row.owner !== mine; }));
+        }, function () {});
+      }
+      loadLive();
+      setInterval(loadLive, 20000);
+      document.addEventListener('visibilitychange', loadLive);
+    })();
+
     // Everyone (guests too) sees what has been posted online.
     function loadOnlinePosts() {
       var app = window.yemApp;
@@ -9432,7 +9791,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 j');
+      line(true, 'App version 2026-12-14 k');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -9456,6 +9815,9 @@
       .then(function () { return cloudCall('/rest/v1/rpc/yv_counts', { method: 'POST', body: { keys: ['video:sample:check'] } }); })
       .then(function () { line(true, 'Likes and comments are set up.'); },
             function (error) { line(false, 'Likes and comments (run the newest setup script): ' + why(error)); })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_live_now', { method: 'POST', body: {} }); })
+      .then(function () { line(true, 'Live is set up.'); },
+            function (error) { line(false, 'Live (run supabase-live.sql in Supabase): ' + why(error)); })
       .then(function () {
         if (!(account && account.cloud)) return;
         return cloudToken(account.id).then(function (token) {

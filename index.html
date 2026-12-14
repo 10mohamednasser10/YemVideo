@@ -5184,6 +5184,11 @@
         <button class="set-text" id="install-app" type="button">Install YemVideo as an app</button>
       </label>
       <div class="view-note" id="install-note"></div>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path><path d="M2 8c0-2.200.700-4.300 2-6"></path><path d="M22 8a10 10 0 0 0-2-6"></path></svg>
+        <button class="set-text" id="system-notify" type="button">Phone notifications: Off</button>
+      </label>
+      <div class="view-note" id="system-notify-note"></div>
       <div class="set-heading">Connection</div>
       <label class="set-row">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 9a14 14 0 0 1 20 0"></path><circle cx="12" cy="19.5" r="0.6" fill="white"></circle></svg>
@@ -5633,6 +5638,44 @@
                  target: n.content ? { type: 'content', key: n.content } : { type: 'friends' } };
       });
     }
+    // ----- Real notifications on the phone or computer -----
+    // New likes, comments and friend requests also appear in the device's own notification area
+    // when this is switched on in Settings and YemVideo is not the thing on screen.
+    function systemNotifyOn() {
+      var on = false;
+      try { on = localStorage.getItem('yemvideo-system-notify') === '1'; } catch (err) {}
+      return on && 'Notification' in window && Notification.permission === 'granted';
+    }
+    function showSystemNotification(title, body, tag) {
+      var options = { body: body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: tag };
+      var viaPage = function () { try { new Notification(title, options); } catch (err) {} };
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.ready.then(function (registration) { return registration.showNotification(title, options); }).catch(viaPage);
+      } else viaPage();
+    }
+    window.yemShowSystemNotification = showSystemNotification;
+    function systemNotify() {
+      if (isGuest()) return;
+      var since = load('notified-at', 0);
+      var list = onlineNotifications();
+      var newest = since;
+      list.forEach(function (n) { if (n.time > newest) newest = n.time; });
+      if (!since) { save('notified-at', newest || 1); return; }     // the first look only sets the starting point
+      if (newest === since) return;
+      save('notified-at', newest);
+      if (!systemNotifyOn()) return;
+      if (!document.hidden && document.hasFocus()) return;      // on screen already: the bell shows it
+      list.filter(function (n) { return !n.read && n.time > since; }).slice(0, 3).forEach(function (n) {
+        showSystemNotification(n.text, n.sub, 'yv-' + n.id);
+      });
+    }
+    // Tapping one of them opens the notifications list.
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'yv-open-notifications') return;
+      var bell = document.querySelector('.bell-wrap');
+      if (bell) bell.click();
+    });
+
     function allNotifications() {
       if (isGuest()) return [];
       return onlineNotifications().concat(notifications).sort(function (x, y) { return y.time - x.time; });
@@ -7545,7 +7588,7 @@
       },
       // The online database has news: redraw whatever shows it.
       social: function (what) {
-        if (what === 'notifications') renderNotifications();
+        if (what === 'notifications') { renderNotifications(); systemNotify(); }
         else if (what === 'friends') { if (subsMode === 'friends') renderFriends(); }
         else {
           paintViews();
@@ -10092,7 +10135,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 n');
+      line(true, 'App version 2026-12-14 o');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -10517,7 +10560,9 @@
       // New notifications arrive the moment they are made, over a live connection to the database
       // (Supabase Realtime). A plain check also runs: every 5 seconds while the live connection is
       // not up, once a minute while it is.
-      function check() { if (!document.hidden) social.loadNotifications().catch(function () {}); }
+      // In the background it keeps checking only when phone notifications are switched on.
+      function background() { try { return localStorage.getItem('yemvideo-system-notify') === '1'; } catch (err) { return false; } }
+      function check() { if (!document.hidden || background()) social.loadNotifications().catch(function () {}); }
       check();
       var sinceCheck = 0;
       setInterval(function () {
@@ -10605,6 +10650,48 @@
     if (online && 'serviceWorker' in navigator) {
       window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     }
+    // Phone notifications switch.
+    var bellRow = document.getElementById('system-notify');
+    var bellNote = document.getElementById('system-notify-note');
+    function wanted() { try { return localStorage.getItem('yemvideo-system-notify') === '1'; } catch (err) { return false; } }
+    function paintBell() {
+      var on = wanted() && 'Notification' in window && Notification.permission === 'granted';
+      bellRow.textContent = 'Phone notifications: ' + (on ? 'On' : 'Off');
+    }
+    paintBell();
+    bellRow.addEventListener('click', function () {
+      bellNote.textContent = '';
+      if (!('Notification' in window)) {
+        bellNote.textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+          ? 'On iPhone and iPad, first add YemVideo to the Home Screen (Share, then "Add to Home Screen") and open it from there.'
+          : 'This browser cannot show notifications.';
+        return;
+      }
+      if (!YEM_SESSION || YEM_SESSION === 'guest') { bellNote.textContent = 'Log in first: notifications belong to an account.'; return; }
+      if (wanted() && Notification.permission === 'granted') {
+        try { localStorage.removeItem('yemvideo-system-notify'); } catch (err) {}
+        paintBell();
+        bellNote.textContent = 'Turned off. Notifications stay inside the bell.';
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        bellNote.textContent = 'Notifications are blocked for YemVideo in this browser. Allow them in the site settings (the icon beside the address), then press this again.';
+        return;
+      }
+      var asked = Notification.requestPermission(function (answer) { done(answer); });
+      if (asked && asked.then) asked.then(done);
+      var finished = false;
+      function done(answer) {
+        if (finished) return;
+        finished = true;
+        if (answer !== 'granted') { bellNote.textContent = 'Not turned on: the permission was not given.'; paintBell(); return; }
+        try { localStorage.setItem('yemvideo-system-notify', '1'); } catch (err) {}
+        paintBell();
+        bellNote.textContent = 'Turned on. New likes, comments and friend requests will show here while YemVideo is open or in the background.';
+        if (window.yemShowSystemNotification) window.yemShowSystemNotification('YemVideo notifications are on', 'This is what they will look like.', 'yv-test');
+      }
+    });
+
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; });
     window.addEventListener('appinstalled', function () { offer = null; note.textContent = 'YemVideo is installed. Open it from your home screen or apps list.'; });
     if (standalone) button.textContent = 'YemVideo is installed';

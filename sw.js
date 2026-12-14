@@ -27,3 +27,13 @@ self.addEventListener('fetch', function (event) {
   }
   event.respondWith(caches.match(request).then(function (hit) { return hit || fetch(request); }));
 });
+
+// Tapping a notification brings YemVideo to the front and opens its notifications list.
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    var page = list.length ? list[0] : null;
+    if (page) return page.focus().then(function (shown) { (shown || page).postMessage({ type: 'yv-open-notifications' }); });
+    return self.clients.openWindow('./');
+  }));
+});

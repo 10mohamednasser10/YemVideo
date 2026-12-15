@@ -52,3 +52,7 @@ Subscriptions are saved online so a channel is told about a new subscriber and s
 ## Reports
 
 "Report" in a video's long-press menu saves a row in `yv_reports`. Setup: run `supabase-reports.sql`. Read reports in Supabase > Table Editor > `yv_reports`.
+
+## Link previews
+
+A shared video link (`…/YemVideo/v/<name>`) shows the video's picture and title in chat apps. Each video needs a small page in `v/`, made by `tools/build-previews.mjs`. The page sends visitors to the video in the app; `404.html` does the same for a video that has no page yet.

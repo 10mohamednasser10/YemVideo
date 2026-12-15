@@ -4,6 +4,12 @@
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
   <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
+  <meta property="og:site_name" content="YemVideo">
+  <meta property="og:title" content="YemVideo">
+  <meta property="og:description" content="Watch and share videos and cuts.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://10mohamednasser10.github.io/YemVideo/">
+  <meta property="og:image" content="https://10mohamednasser10.github.io/YemVideo/icons/icon-512.png">
   <title> YemVideo || The next Generations of Social Media!</title>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1f1f1f">
@@ -7734,7 +7740,7 @@
         }
       },
       syncSubscriptions: function () { syncSubscriptions(); },
-      repaintHidden: function () { paintNotForMe(); },
+      repaintHidden: function () { paintNotForMe(); openLinkedVideo(); },
       openContent: function (key) { return openContent(key); },
       // Your public posts that are not online yet, once their clips are ready.
       waiting: function () {
@@ -8344,6 +8350,35 @@
       };
     }
 
+    // ----- Links to a video -----
+    // Each online video has its own small page (v/<name>) that chat apps read to show the
+    // picture and title; that page sends people here with #v=<name>, and the video opens.
+    function videoSlug(card) {
+      if (card.dataset.liveOwner) return '';
+      var parts = cardKey(card).split(':'), slug = '';
+      if (parts[1] === 'sample') {
+        var sample = /media\/v(\d+)\.mp4/.exec(card.dataset.video || '');
+        slug = sample ? 's' + sample[1] : '';
+      } else if (parts[1] && parts[1] !== 'local') slug = parts[1] + '_' + parts.slice(2).join(':');
+      return /^[A-Za-z0-9_-]+$/.test(slug) ? slug : '';
+    }
+    function videoLink(card) {
+      var home = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
+      var slug = videoSlug(card);
+      return slug ? home + 'v/' + slug : home;
+    }
+    var linkedVideo = (/^#v=([A-Za-z0-9_-]+)$/.exec(location.hash) || [])[1] || '';
+    function openLinkedVideo() {
+      if (!linkedVideo) return;
+      var found = null;
+      grid.querySelectorAll('.video-card').forEach(function (card) { if (!found && videoSlug(card) === linkedVideo) found = card; });
+      if (!found) return;
+      linkedVideo = '';
+      try { window.history.replaceState(null, '', location.href.split('#')[0]); } catch (err) {}
+      openWatch(found);
+    }
+    setTimeout(openLinkedVideo, 300);
+
     // ----- Queue: videos chosen to play after the current one -----
     var playQueue = load('queue', []);
     function queueVideo(key, first) {
@@ -8455,7 +8490,7 @@
           }, function () { say('The video could not be downloaded.'); });
         });
         add(MENU_ICONS.share, 'Share', function () {
-          var link = location.href.split('#')[0] + '#video-' + encodeURIComponent(key);
+          var link = videoLink(card);
           if (navigator.share) navigator.share({ title: title, url: link }).catch(function () {});
           else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(
             function () { say('Link copied.'); }, function () { say('Could not copy the link here.'); });
@@ -8553,7 +8588,7 @@
       var state = videoState[key] || (videoState[key] = {});
       var action = button.dataset.action;
       if (action === 'share') {
-        var link = location.href.split('#')[0] + '#video-' + encodeURIComponent(key);
+        var link = videoLink(watchCard);
         var title = document.getElementById('watch-title').textContent;
         var note = document.getElementById('watch-note');
         if (navigator.share) {
@@ -10495,7 +10530,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 e');
+      line(true, 'App version 2026-12-15 f');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

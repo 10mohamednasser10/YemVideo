@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YemVideo</title>
+<script>
+  // A link to a video whose own page has not been made yet still opens the video.
+  var video = /^\/[^\/]+\/v\/([A-Za-z0-9_-]+?)(?:\.html)?\/?$/.exec(location.pathname);
+  var home = '/' + location.pathname.split('/')[1] + '/';
+  location.replace(home + (video ? '#v=' + video[1] : ''));
+</script>
+</head>
+<body style="background:#0f0f0f;color:#fff;font-family:sans-serif">
+<p><a style="color:#fff" href="/YemVideo/">Open YemVideo</a></p>
+</body>
+</html>

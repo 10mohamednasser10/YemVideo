@@ -153,6 +153,8 @@ function wording(row, actorName, title) {
   if (row.kind === "like") return { title: name + " liked your " + what, body: title || "" };
   if (row.kind === "comment") return { title: name + " commented on your " + what, body: row.detail || "" };
   if (row.kind === "friend_request") return { title: name + " sent you a friend request", body: "" };
+  if (row.kind === "subscribe") return { title: name + " subscribed to your channel", body: "" };
+  if (row.kind === "new_post") return { title: name + " posted a new " + what, body: title || "" };
   return { title: name + " accepted your friend request", body: "" };
 }
 

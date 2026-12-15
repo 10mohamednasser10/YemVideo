@@ -44,3 +44,7 @@ Likes, comments and friend requests can reach a phone even when YemVideo is clos
 3. In the app: Settings > Phone notifications > On, on each device that should receive them.
 
 No keys go in the app or this repository: the function makes its own signing keys and keeps them in a table only the server can read. On iPhone, push only works after YemVideo is added to the Home Screen.
+
+## Subscriber and new-video notifications
+
+Subscriptions are saved online so a channel is told about a new subscriber and subscribers are told about its new videos and cuts. Setup: redeploy the `yv-push` function with the current `supabase/functions/yv-push/index.ts`, then run `supabase-subscribers.sql` in the SQL Editor.

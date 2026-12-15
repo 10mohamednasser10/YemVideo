@@ -5609,7 +5609,8 @@
     function notifyKind(n) {
       if (n.kind === 'like') return 'like';
       if (n.kind === 'comment') return 'comment';
-      if (n.kind === 'friend_request' || n.kind === 'friend_accepted') return 'subscribe';
+      if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'subscribe') return 'subscribe';
+      if (n.kind === 'new_post') return n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
       if (/^You subscribed/.test(n.text)) return 'subscribe';
       if (/^Your (video|cut) is live/.test(n.text)) return 'live';
       if (n.target && n.target.type === 'cut') return 'cut';
@@ -5632,6 +5633,8 @@
         var text = n.kind === 'like' ? n.name + ' liked your ' + what
           : n.kind === 'comment' ? n.name + ' commented on your ' + what
           : n.kind === 'friend_request' ? n.name + ' sent you a friend request'
+          : n.kind === 'subscribe' ? n.name + ' subscribed to your channel'
+          : n.kind === 'new_post' ? n.name + ' posted a new ' + what
           : n.name + ' accepted your friend request';
         var sub = n.kind === 'comment' ? (n.detail || '') : n.content ? contentTitle(n.content) : '';
         return { id: n.id, online: true, kind: n.kind, text: text, sub: sub, time: new Date(n.created_at).getTime(), read: n.read,
@@ -5762,6 +5765,28 @@
       }
     }
 
+    // Subscriptions are also saved online, so a channel hears about a new subscriber and
+    // subscribers hear about its new videos. Names left during this visit are not brought back.
+    var leftChannels = [];
+    function syncSubscriptions() {
+      if (isGuest() || !social().syncSubscriptions) return;
+      social().syncSubscriptions(subscriptions.slice(), leftChannels.slice()).then(function (names) {
+        var added = false;
+        (names || []).forEach(function (name) {
+          if (subscriptions.indexOf(name) === -1 && leftChannels.indexOf(name) === -1) { subscriptions.push(name); added = true; }
+        });
+        if (!added) return;
+        save('subscriptions', subscriptions);
+        if (document.getElementById('view-subscriptions').classList.contains('active')) renderSubscriptions();
+        if (watchCard && document.getElementById('view-watch').classList.contains('active')) renderWatch();
+      }, function () {});
+    }
+    function subscriptionChanged(name, joined) {
+      var at = leftChannels.indexOf(name);
+      if (joined && at !== -1) leftChannels.splice(at, 1);
+      if (!joined && at === -1) leftChannels.push(name);
+      syncSubscriptions();
+    }
     function notifySubscribed(name) {
       var latest = null;
       grid.querySelectorAll('.video-card:not([data-own])').forEach(function (card) {
@@ -7599,6 +7624,7 @@
           if (watchCard && document.getElementById('view-watch').classList.contains('active')) renderWatch();
         }
       },
+      syncSubscriptions: function () { syncSubscriptions(); },
       openContent: function (key) { return openContent(key); },
       // Your public posts that are not online yet, once their clips are ready.
       waiting: function () {
@@ -8268,6 +8294,7 @@
       if (at === -1) { subscriptions.push(channel); notifySubscribed(channel); }
       else subscriptions.splice(at, 1);
       save('subscriptions', subscriptions);
+      subscriptionChanged(channel, at === -1);
       renderWatch();
     });
     document.getElementById('watch-channel').addEventListener('click', function () {
@@ -8461,6 +8488,7 @@
           if (at === -1) { subscriptions.push(channel.name); notifySubscribed(channel.name); }
           else subscriptions.splice(at, 1);
           save('subscriptions', subscriptions);
+          subscriptionChanged(channel.name, at === -1);
           renderSubscriptions();
         });
         row.appendChild(button);
@@ -8752,6 +8780,7 @@
       if (at === -1) { subscriptions.push(channelShown); notifySubscribed(channelShown); }
       else subscriptions.splice(at, 1);
       save('subscriptions', subscriptions);
+      subscriptionChanged(channelShown, at === -1);
       renderChannel();
     });
     document.getElementById('channel-second').addEventListener('click', function () {
@@ -10147,7 +10176,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-14 p');
+      line(true, 'App version 2026-12-15 a');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -10174,6 +10203,12 @@
       .then(function () { return cloudCall('/rest/v1/rpc/yv_view', { method: 'POST', body: { key: 'check', device: 'check' } }); })
       .then(function () { line(true, 'Views are set up.'); },
             function (error) { line(false, 'Views (run supabase-views.sql in Supabase): ' + why(error)); })
+      .then(function () {
+        if (!online) return;
+        return asMe('/rest/v1/yv_subscriptions?select=channel&limit=1').then(function () {
+          line(true, 'Subscriber and new-video notifications are set up.');
+        }, function (error) { line(false, 'Subscriber and new-video notifications (run supabase-subscribers.sql in Supabase): ' + why(error)); });
+      })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_push_key', { method: 'POST', body: {} }); })
       .then(function (key) { line(!!key, key ? 'Push notifications are set up.' : 'Push: the database is ready, but the yv-push function has not run yet. Deploy it in Supabase, then switch phone notifications on.'); },
             function (error) { line(false, 'Push (run supabase-push.sql in Supabase): ' + why(error)); })
@@ -10577,6 +10612,47 @@
       return asMe('/rest/v1/yv_friend_requests?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
     };
 
+    // ----- Subscriptions -----
+    // names: the channels this device shows as subscribed. left: names unsubscribed during this visit.
+    // Saves the difference online and resolves with the names subscribed online (from any device).
+    var subsQueue = Promise.resolve();
+    social.syncSubscriptions = function (names, left) {
+      if (!online) return Promise.resolve([]);
+      var run = function () {
+        var mine, byName = {};
+        return asMe('/rest/v1/yv_subscriptions?select=channel&subscriber=eq.' + account.uid).then(function (rows) {
+          mine = (rows || []).map(function (row) { return row.channel; });
+          return loadPeople(mine);
+        }).then(function () {
+          var wanted = names.concat(left).filter(function (name, at, all) { return name && all.indexOf(name) === at; }).slice(0, 100);
+          if (!wanted.length) return [];
+          var quoted = wanted.map(function (name) { return '"' + name.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; });
+          return cloudCall('/rest/v1/yv_channels?select=id,name&name=in.(' + encodeURIComponent(quoted.join(',')) + ')');
+        }).then(function (rows) {
+          (rows || []).forEach(function (row) { if (row.id !== account.uid) (byName[row.name] = byName[row.name] || []).push(row.id); });
+          var add = [], remove = [];
+          names.forEach(function (name) {
+            (byName[name] || []).forEach(function (id) { if (mine.indexOf(id) === -1 && add.indexOf(id) === -1) add.push(id); });
+          });
+          left.forEach(function (name) {
+            if (names.indexOf(name) !== -1) return;
+            (byName[name] || []).forEach(function (id) { if (mine.indexOf(id) !== -1) remove.push(id); });
+          });
+          var work = [];
+          if (add.length) work.push(asMe('/rest/v1/yv_subscriptions', { method: 'POST', prefer: 'return=minimal',
+            body: add.map(function (id) { return { subscriber: account.uid, channel: id }; }) }));
+          if (remove.length) work.push(asMe('/rest/v1/yv_subscriptions?subscriber=eq.' + account.uid + '&channel=in.(' + remove.join(',') + ')', { method: 'DELETE' }));
+          return Promise.all(work).then(function () {
+            return mine.filter(function (id) { return remove.indexOf(id) === -1 && people[id]; }).map(function (id) { return person(id).name; });
+          });
+        });
+      };
+      var result = subsQueue.then(run, run);
+      subsQueue = result.catch(function () {});
+      return result;
+    };
+    if (online) setTimeout(function () { if (window.yemApp && window.yemApp.syncSubscriptions) window.yemApp.syncSubscriptions(); }, 1500);
+
     // ----- Notifications -----
     var lastNewest = null;
     social.loadNotifications = function () {
@@ -10733,7 +10809,7 @@
     }
     paintBell();
     var PUSH_SAYS = {
-      on: 'Turned on. New likes, comments and friend requests arrive even when YemVideo is closed.',
+      on: 'Turned on. Likes, comments, friend requests, new subscribers and new videos from channels you subscribe to arrive even when YemVideo is closed.',
       unsupported: 'Turned on. They show while YemVideo is open or in the background; this browser cannot receive them when it is closed.',
       login: 'Turned on, but log in with an online account to receive them.',
       offline: 'Turned on. Delivery for a closed app could not be set up without a connection; it will be tried again next time.',

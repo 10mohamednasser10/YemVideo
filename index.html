@@ -5650,7 +5650,7 @@
       return on && 'Notification' in window && Notification.permission === 'granted';
     }
     function showSystemNotification(title, body, tag) {
-      var options = { body: body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: tag };
+      var options = { body: body || '', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: tag };
       var viaPage = function () { try { new Notification(title, options); } catch (err) {} };
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
         navigator.serviceWorker.ready.then(function (registration) { return registration.showNotification(title, options); }).catch(viaPage);
@@ -10176,7 +10176,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 a');
+      line(true, 'App version 2026-12-15 b');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

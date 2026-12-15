@@ -33,7 +33,7 @@ self.addEventListener('push', function (event) {
   var data = {};
   try { data = event.data ? event.data.json() : {}; } catch (err) {}
   var title = data.title || 'YemVideo';
-  var options = { body: data.body || 'You have a new notification.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: data.tag || 'yv-push' };
+  var options = { body: data.body || 'You have a new notification.', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: data.tag || 'yv-push' };
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     var onScreen = list.some(function (page) { return page.visibilityState === 'visible' && page.focused; });
     if (onScreen) return;

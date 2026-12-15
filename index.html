@@ -4151,7 +4151,114 @@
   .desk-only, .desk-search, .side-extra { display: none; }
   .watch-main, .watch-side { display: contents; }
 
+  /* Menu that opens when a video on Home is pressed and held */
+  #video-grid .video-card {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .card-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(0, 0, 0, 0.55);
+    align-items: flex-end;
+    justify-content: center;
+    display: none;
+  }
+
+  .card-menu.open {
+    display: flex;
+  }
+
+  .card-menu-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: #1f1f1f;
+    border-radius: 14px 14px 0 0;
+    padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+    animation: card-menu-up 0.2s ease;
+  }
+
+  @keyframes card-menu-up {
+    from { transform: translateY(40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .card-menu-grip {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: #555;
+    margin: 4px auto 10px;
+  }
+
+  .card-menu-title {
+    padding: 0 20px 10px;
+    font-size: 14px;
+    color: #aaa;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-bottom: 1px solid #303134;
+  }
+
+  .card-menu-item {
+    width: 100%;
+    background: none;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    padding: 14px 20px;
+    align-items: center;
+    gap: 18px;
+    display: flex;
+    cursor: pointer;
+  }
+
+  .card-menu-item:hover,
+  .card-menu-item:active {
+    background: #303134;
+  }
+
+  .card-menu-item svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  .card-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 90px;
+    transform: translateX(-50%);
+    background: #303134;
+    color: #fff;
+    font-size: 14px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    z-index: 1250;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .card-toast.show {
+    opacity: 1;
+  }
+
   @media (min-width: 1000px) {
+    .card-menu { align-items: center; }
+    .card-menu-sheet { border-radius: 14px; max-width: 360px; }
+    .card-menu-grip { display: none; }
     body { padding: 112px 0 0 240px; }
     body.no-categories, body.profile-open { padding-top: 56px; }
     body.profile-open header { display: flex; }
@@ -8230,6 +8337,112 @@
       };
     }
 
+    // ----- Press and hold a video on Home: a menu for that video -----
+    (function () {
+      var menu = el('div', 'card-menu'), sheet = el('div', 'card-menu-sheet');
+      var heading = el('div', 'card-menu-title'), list = el('div', '');
+      sheet.appendChild(el('div', 'card-menu-grip'));
+      sheet.appendChild(heading);
+      sheet.appendChild(list);
+      menu.appendChild(sheet);
+      document.body.appendChild(menu);
+      var note = el('div', 'card-toast');
+      document.body.appendChild(note);
+      var noteTimer;
+      function say(text) {
+        note.textContent = text;
+        note.classList.add('show');
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(function () { note.classList.remove('show'); }, 2200);
+      }
+      var CHANNEL_ICON = '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>';
+      var SUBSCRIBE_ICON = '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>';
+      function close() { menu.classList.remove('open'); }
+      function add(icon, label, run) {
+        var button = el('button', 'card-menu-item');
+        button.type = 'button';
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+        button.appendChild(el('span', '', label));
+        button.addEventListener('click', function () { close(); run(); });
+        list.appendChild(button);
+      }
+      function open(card) {
+        var key = videoKey(card), own = !!card.dataset.own;
+        var titleNode = card.querySelector('.video-title'), channelNode = card.querySelector('.channel-name');
+        var title = titleNode ? titleNode.textContent.trim() : '', channel = channelNode ? channelNode.textContent.trim() : '';
+        var state = videoState[key] || {};
+        heading.textContent = title;
+        list.textContent = '';
+        add(ICONS.save, state.save ? 'Remove from saved videos' : 'Save video', function () {
+          var now = videoState[key] || (videoState[key] = {});
+          now.save = !now.save;
+          save('video-state', videoState);
+          say(now.save ? 'Saved to your profile' : 'Removed from saved');
+        });
+        add(ICONS.share, 'Share', function () {
+          var link = location.href.split('#')[0] + '#video-' + encodeURIComponent(key);
+          if (navigator.share) navigator.share({ title: title, url: link }).catch(function () {});
+          else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(
+            function () { say('Link copied.'); }, function () { say('Could not copy the link here.'); });
+          else say('Sharing is not available in this browser.');
+        });
+        add(CHANNEL_ICON, own ? 'Go to your channel' : 'Go to channel', function () { showChannel(own ? null : channel); });
+        if (!own && channel) {
+          var on = subscriptions.indexOf(channel) !== -1;
+          add(SUBSCRIBE_ICON, on ? 'Unsubscribe from ' + channel : 'Subscribe to ' + channel, function () {
+            if (!member()) return;
+            var at = subscriptions.indexOf(channel);
+            if (at === -1) { subscriptions.push(channel); notifySubscribed(channel); }
+            else subscriptions.splice(at, 1);
+            save('subscriptions', subscriptions);
+            subscriptionChanged(channel, at === -1);
+            say(at === -1 ? 'Subscribed to ' + channel : 'Unsubscribed from ' + channel);
+          });
+        }
+        menu.classList.add('open');
+      }
+      menu.addEventListener('click', function (e) { if (e.target === menu) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+      // Held for half a second without moving = open the menu, and do not also open the video.
+      var timer = null, startX = 0, startY = 0, held = false;
+      function homeCard(target) {
+        var card = target.closest ? target.closest('#video-grid .video-card') : null;
+        return card && !card.dataset.liveOwner ? card : null;
+      }
+      function cancel() { clearTimeout(timer); timer = null; }
+      document.addEventListener('pointerdown', function () { held = false; }, true);
+      grid.addEventListener('pointerdown', function (e) {
+        cancel();
+        var card = homeCard(e.target);
+        if (!card || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        startX = e.clientX; startY = e.clientY;
+        timer = setTimeout(function () {
+          timer = null;
+          held = true;
+          if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+          open(card);
+        }, 500);
+      });
+      grid.addEventListener('pointermove', function (e) {
+        if (timer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) cancel();
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) { grid.addEventListener(name, cancel); });
+      window.addEventListener('scroll', cancel, true);
+      // The phone's own long-press menu (and a right-click on a computer) opens ours instead.
+      grid.addEventListener('contextmenu', function (e) {
+        var card = homeCard(e.target);
+        if (!card) return;
+        e.preventDefault();
+        cancel();
+        if (!menu.classList.contains('open')) { held = e.button !== 2; open(card); }
+      });
+      // The tap that ends a long press must not count as a tap on the video or on the menu.
+      document.addEventListener('click', function (e) {
+        if (held) { held = false; e.stopPropagation(); e.preventDefault(); }
+      }, true);
+    })();
+
     // Any video card, on any screen, opens the watch page.
     document.addEventListener('click', function (e) {
       var card = e.target.closest ? e.target.closest('.video-card') : null;
@@ -10176,7 +10389,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 c');
+      line(true, 'App version 2026-12-15 d');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

@@ -164,10 +164,19 @@
     left: 0;
     align-items: center;
     display: flex;
-    overflow: scroll;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     z-index: 100;
     padding: 0 10px;
     gap: 10px;
+  }
+
+  .categories-container::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   .categories {
@@ -548,6 +557,11 @@
     font-weight: 600;
     font-size: 0.9rem;
     line-height: 1.3;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
   
   .cut-views {
@@ -1960,7 +1974,7 @@
   
   .camera-gallery-box {
     width: 48px;
-    height: 48px;
+    height: 64px;
     background: #303134;
     border: 2px solid white;
     border-radius: 10px;
@@ -4229,7 +4243,8 @@
   .video-visibility { font-size: 12px; color: #aaa; }
 
   /* Menu that opens when a video on Home is pressed and held */
-  #video-grid .video-card {
+  #video-grid .video-card,
+  .cut-slide {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
@@ -5241,7 +5256,7 @@
       </div>
       <input class="live-title" id="live-title" type="text" maxlength="100" placeholder="Title of your live" autocomplete="off">
       <div class="live-badge" id="live-badge"><b>LIVE</b><span id="live-count">0 watching</span></div>
-      <button class="camera-gallery" id="camera-gallery" type="button" aria-label="Pick a photo or video">
+      <button class="camera-gallery" id="camera-gallery" type="button" aria-label="Pick a video">
         <span class="camera-gallery-box">
           <img id="camera-gallery-img" alt="">
           <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
@@ -5328,7 +5343,7 @@
       <div class="cut-toast" id="camera-toast"></div>
     </div>
     <div class="camera-bottom">
-      <input id="camera-file" type="file" accept="image/*,video/*" hidden>
+      <input id="camera-file" type="file" accept="video/*" hidden>
       <input id="camera-native-photo" type="file" accept="image/*" capture="environment" hidden>
       <input id="camera-native-video" type="file" accept="video/*" capture="environment" hidden>
       <div class="camera-tabs">
@@ -6474,7 +6489,7 @@
     function renderCuts() {
       if (cutsGrid) renderCutGrid(cutsGrid, allCuts());
       // Home shows four cuts, two on top and two below.
-      renderCutGrid(document.getElementById('home-cuts-grid'), allCuts().slice(0, 4));
+      renderCutGrid(document.getElementById('home-cuts-grid'), allCuts().filter(function (cut) { return !cutHidden(cut); }).slice(0, 4));
     }
 
     // The ad and the cuts sit above the videos, but only on the full Home feed.
@@ -6734,8 +6749,14 @@
       live: 'Nobody is live right now.',
       collaboration: 'No collaborations yet. Remix a cut to make one.'
     };
+    // Cuts and channels you asked not to see (the long-press menu).
+    function cutHidden(cut) {
+      if (typeof notForMe === 'undefined' || !notForMe || cut.own) return false;
+      return (notForMe.cuts || []).indexOf(cutKey(cut)) !== -1 || (cut.channel && notForMe.channels.indexOf(cut.channel) !== -1);
+    }
     function feedCuts() {
       return allCuts().filter(function (cut) {
+        if (cutHidden(cut)) return false;
         if (cutFeed === 'subscription') return !cut.own && subscriptions.indexOf(cut.channel) !== -1;
         if (cutFeed === 'live') return !!cut.live;
         // A collaboration is a cut somebody made with another creator's sound (a remix).
@@ -7287,7 +7308,10 @@
       camTitle.placeholder = kind === 'cut' ? 'Give your cut a title' : 'Give your video a title';
     }
     document.getElementById('camera-kind').addEventListener('click', function (e) {
-      if (e.target.dataset && e.target.dataset.kind) setKind(e.target.dataset.kind);
+      if (e.target.dataset && e.target.dataset.kind) {
+        setKind(e.target.dataset.kind);
+        if (e.target.dataset.kind === 'video' && camPending) detailsFromCamera(camPending);
+      }
     });
 
     // ----- Details page shown before uploading -----
@@ -7356,7 +7380,19 @@
       document.getElementById('camera-gallery').classList.remove('has-picture');
     });
 
+    // A long video goes to the "Add details" page for its settings; cuts are reviewed here.
+    function detailsFromCamera(item) {
+      pendingClip = { url: item.video || '', picture: item.wide || item.picture || '', duration: item.duration || 0, effect: item.effect || '' };
+      autoThumb = pendingClip.picture;
+      customThumb = '';
+      addFile.value = '';
+      if (item.picture) { camLastPicture = item.picture; showAddPicture(); }
+      closeCamera();
+      showView('add');
+      paintDetails();
+    }
     function review(item) {
+      if (camKind === 'video') { detailsFromCamera(item); return; }
       camPending = item;
       if (item.picture) { camLastPicture = item.picture; showAddPicture(); }
       setKind(camKind);
@@ -7521,9 +7557,13 @@
       camLive = true;
       markCameraTabs();
     });
+    // Post: a written post for your channel's Community page.
     document.getElementById('camera-create').addEventListener('click', function () {
       closeCamera();
-      showView('add');
+      showChannel(null);
+      document.getElementById('community-tab').click();
+      var box = document.getElementById('community-input');
+      if (box && box.offsetParent) box.focus();
     });
     document.getElementById('camera-flip').addEventListener('click', function () {
       camFacing = camFacing === 'user' ? 'environment' : 'user';
@@ -7899,6 +7939,7 @@
                paid: !!post.paid, comments: !post.comments_off, ai: !!post.ai_content, tags: post.tags || '' };
     }
     var details = freshDetails(), autoThumb = '', customThumb = '';
+    var pendingClip = null;   // a clip handed over by the camera instead of a chosen file
     var detailsRows = document.getElementById('details-rows'), detailsPanel = document.getElementById('details-panel');
     var detailsBody = document.getElementById('details-panel-body'), detailsClose = null;
     var DETAIL_ICONS = {
@@ -8032,9 +8073,9 @@
       });
       var picture = customThumb || autoThumb, thumb = document.getElementById('details-thumb');
       thumb.classList.toggle('has-picture', !!picture);
-      thumb.classList.toggle('has-file', !!(addFile.files && addFile.files[0]));
+      thumb.classList.toggle('has-file', !!(addFile.files && addFile.files[0]) || !!pendingClip);
       if (picture) document.getElementById('details-picture').src = picture;
-      document.getElementById('details-pick').textContent = addFile.files && addFile.files[0] ? 'Change video' : 'Choose a video';
+      document.getElementById('details-pick').textContent = (addFile.files && addFile.files[0]) || pendingClip ? 'Change video' : 'Choose a video';
       paintOwnAvatar(document.getElementById('details-avatar'));
       document.getElementById('details-name').textContent = profileName;
       document.getElementById('details-handle').textContent = ownHandle();
@@ -8046,7 +8087,8 @@
     document.getElementById('details-pick').addEventListener('click', function () { addFile.click(); });
     addFile.addEventListener('change', function () {
       var file = addFile.files && addFile.files[0];
-      autoThumb = '';
+      if (file) pendingClip = null;
+      if (!pendingClip) autoThumb = '';
       paintDetails();
       if (file) readVideo(file, function (duration, picture) {
         if (addFile.files && addFile.files[0] === file) { autoThumb = picture; paintDetails(); }
@@ -8107,6 +8149,8 @@
         data.details = { visibility: details.visibility, kids: !!details.kids, description: details.description, location: details.location,
                          paid: details.paid, comments: details.comments, ai: details.ai, tags: details.tags };
         if (file) { data.clip = true; sessionVideos[data.id] = URL.createObjectURL(file); keepClip(data.id, file); }
+        else if (handed && handed.url) { data.clip = true; sessionVideos[data.id] = handed.url; keepClip(data.id); }
+        if (!file && handed && handed.effect) data.effect = handed.effect;
         ownVideos.unshift(data);
         notify(data.details.visibility === 'public' ? 'Your video is live' : 'Your video is added (' + VISIBLE[data.details.visibility].toLowerCase() + ')', data.title, { type: 'video', key: data.id });
         var kept = save('videos', ownVideos);
@@ -8115,14 +8159,16 @@
         grid.insertBefore(createCard(data), grid.firstChild);
         if (window.refreshSearchIndex) window.refreshSearchIndex();
         addForm.reset();
-        details = freshDetails(); autoThumb = ''; customThumb = '';
+        details = freshDetails(); autoThumb = ''; customThumb = ''; pendingClip = null;
         paintDetails();
         addSubmit.disabled = false;
         addNote.textContent = kept ? '' : 'Added, but this browser could not save it for next time.';
         showView('home');
       }
 
+      var handed = !file && !remixSound ? pendingClip : null;
       if (file) readVideo(file, publish);
+      else if (handed) publish(handed.duration, handed.picture);
       else publish(0, '');
     });
 
@@ -8786,6 +8832,7 @@
                    (node && notForMe.channels.indexOf(node.textContent.trim()) !== -1));
         card.classList.toggle('not-for-me', !!hide);
       });
+      renderCuts();
     }
     paintNotForMe();
 
@@ -8909,6 +8956,115 @@
         }
         menu.classList.add('open');
       }
+      // The same menu for the cut on screen.
+      function openForCut(cut) {
+        var key = cutKey(cut), state = stateOf(cut), channel = cut.own ? '' : cut.channel || '';
+        function reopen() {
+          if (!player.classList.contains('open')) return;
+          var slides = Array.prototype.slice.call(feed.children), at = -1;
+          slides.forEach(function (slide, i) { if (slide.dataset.id === cut.id) at = i; });
+          var next = slides[at + 1] || slides[at - 1];
+          openPlayer(cutHidden(cut) ? (next ? next.dataset.id : null) : cut.id);
+        }
+        list.textContent = '';
+        add(ICONS.save, state.save ? 'Remove from saved cuts' : 'Save cut', function () {
+          state.save = !state.save;
+          save('cut-state', cutState);
+          refreshSlides();
+          say(state.save ? 'Saved to your profile' : 'Removed from saved');
+        });
+        add(MENU_ICONS.download, 'Download', function () {
+          var kept = sessionBlobs[cut.id], source = sessionVideos[cut.id] || cut.video;
+          if (!kept && !source) { say('This cut has no file to download.'); return; }
+          say('Downloading...');
+          (kept ? Promise.resolve(kept) : fetch(source).then(function (response) {
+            if (!response.ok) throw new Error('missing');
+            return response.blob();
+          })).then(function (blob) {
+            var link = document.createElement('a'), address = URL.createObjectURL(blob);
+            link.href = address;
+            link.download = (String(cut.title || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().replace(/\.+$/, '') || 'cut') + (/webm/.test(blob.type) ? '.webm' : '.mp4');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(function () { URL.revokeObjectURL(address); }, 60000);
+            say('Download started');
+          }, function () { say('The cut could not be downloaded.'); });
+        });
+        add(MENU_ICONS.share, 'Share', function () { shareCut(cut); });
+        if (!cut.own) {
+          add(MENU_ICONS.no, 'Not interested', function () {
+            if (!notForMe.cuts) notForMe.cuts = [];
+            if (notForMe.cuts.indexOf(key) === -1) notForMe.cuts.push(key);
+            save('not-for-me', notForMe);
+            reopen();
+            renderCuts();
+            say('You will not see this cut again', function () {
+              notForMe.cuts = notForMe.cuts.filter(function (other) { return other !== key; });
+              save('not-for-me', notForMe);
+              renderCuts();
+              if (player.classList.contains('open')) openPlayer(cut.id);
+            });
+          });
+          if (channel) add(MENU_ICONS.nochannel, "Don't recommend channel", function () {
+            if (notForMe.channels.indexOf(channel) === -1) notForMe.channels.push(channel);
+            save('not-for-me', notForMe);
+            reopen();
+            paintNotForMe();
+            say('No more from ' + channel, function () {
+              notForMe.channels = notForMe.channels.filter(function (other) { return other !== channel; });
+              save('not-for-me', notForMe);
+              paintNotForMe();
+              if (player.classList.contains('open')) openPlayer(cut.id);
+            });
+          });
+          add(MENU_ICONS.report, 'Report', function () {
+            if (!member()) { close(); return; }
+            list.textContent = '';
+            ['Spam or misleading', 'Violent or dangerous', 'Hateful or abusive', 'Sexual content', 'Something else'].forEach(function (reason) {
+              add('', reason, function () {
+                social().report(key, reason).then(function () { say('Thanks. Your report was sent.'); },
+                  function (error) { say(social().explain(error) || 'The report could not be sent.'); });
+              });
+            });
+          }, true);
+        }
+        menu.classList.add('open');
+      }
+      // Hold a finger on the cut itself (not on its buttons) for half a second.
+      var cutTimer = null, cutX = 0, cutY = 0;
+      function cutCancel() { clearTimeout(cutTimer); cutTimer = null; }
+      function cutUnder(target) {
+        if (!target.closest || target.closest('button, a, input, .cut-actions, .cut-text, .comment-sheet')) return null;
+        var slide = target.closest('.cut-slide'), found = null;
+        if (slide) allCuts().forEach(function (cut) { if (!found && cut.id === slide.dataset.id) found = cut; });
+        return found;
+      }
+      feed.addEventListener('pointerdown', function (e) {
+        cutCancel();
+        var cut = cutUnder(e.target);
+        if (!cut || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        cutX = e.clientX; cutY = e.clientY;
+        cutTimer = setTimeout(function () {
+          cutTimer = null;
+          held = true;
+          if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+          openForCut(cut);
+        }, 500);
+      });
+      feed.addEventListener('pointermove', function (e) {
+        if (cutTimer && (Math.abs(e.clientX - cutX) > 10 || Math.abs(e.clientY - cutY) > 10)) cutCancel();
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) { feed.addEventListener(name, cutCancel); });
+      feed.addEventListener('scroll', cutCancel);
+      feed.addEventListener('contextmenu', function (e) {
+        var cut = cutUnder(e.target);
+        if (!cut) return;
+        e.preventDefault();
+        cutCancel();
+        if (!menu.classList.contains('open')) { held = e.button !== 2; openForCut(cut); }
+      });
+
       menu.addEventListener('click', function (e) { if (e.target === menu) close(); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 
@@ -10937,7 +11093,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 h');
+      line(true, 'App version 2026-12-15 i');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

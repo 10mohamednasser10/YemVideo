@@ -48,3 +48,7 @@ No keys go in the app or this repository: the function makes its own signing key
 ## Subscriber and new-video notifications
 
 Subscriptions are saved online so a channel is told about a new subscriber and subscribers are told about its new videos and cuts. Setup: redeploy the `yv-push` function with the current `supabase/functions/yv-push/index.ts`, then run `supabase-subscribers.sql` in the SQL Editor.
+
+## Reports
+
+"Report" in a video's long-press menu saves a row in `yv_reports`. Setup: run `supabase-reports.sql`. Read reports in Supabase > Table Editor > `yv_reports`.

@@ -40,7 +40,7 @@ Going live sends the camera straight from the broadcaster's browser to each view
 Likes, comments and friend requests can reach a phone even when YemVideo is closed. One-time setup in Supabase:
 
 1. SQL Editor: run `supabase-push.sql`.
-2. Edge Functions: create a function named exactly `yv-push`, paste `supabase/functions/yv-push/index.ts`, deploy, and turn **Verify JWT** off for it (it checks its own secret instead).
+2. Edge Functions: use the function named `swift-endpoint` (the address the app and database call), paste `supabase/functions/yv-push/index.ts`, deploy, and turn **Verify JWT** off for it (it checks its own secret instead).
 3. In the app: Settings > Phone notifications > On, on each device that should receive them.
 
 No keys go in the app or this repository: the function makes its own signing keys and keeps them in a table only the server can read. On iPhone, push only works after YemVideo is added to the Home Screen.

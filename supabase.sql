@@ -545,7 +545,7 @@ revoke all on public.yv_push_private from anon, authenticated;
 
 insert into public.yv_push_private (id, push_url, contact, hook_secret)
 values (1,
-        'https://uhmxbvfxowwxpycctpcn.supabase.co/functions/v1/yv-push',
+        'https://uhmxbvfxowwxpycctpcn.supabase.co/functions/v1/swift-endpoint',
         'https://10mohamednasser10.github.io/YemVideo/',
         replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
 on conflict (id) do nothing;

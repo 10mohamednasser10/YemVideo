@@ -10176,7 +10176,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 b');
+      line(true, 'App version 2026-12-15 c');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -10477,7 +10477,7 @@
         return cloudCall('/rest/v1/rpc/yv_push_key', { method: 'POST', body: {} }).then(function (key) {
           if (key) return key;
           // The sender makes its key the first time anybody asks.
-          return fetch(YEM_SUPABASE.url + '/functions/v1/yv-push', {
+          return fetch(YEM_SUPABASE.url + '/functions/v1/swift-endpoint', {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': YEM_SUPABASE.key }, body: JSON.stringify({ action: 'key' })
           }).then(function (response) {
             if (!response.ok) throw { stage: 'no-function' };
@@ -10814,7 +10814,7 @@
       login: 'Turned on, but log in with an online account to receive them.',
       offline: 'Turned on. Delivery for a closed app could not be set up without a connection; it will be tried again next time.',
       'no-sql': 'Turned on for while YemVideo is open. Delivery when closed is not set up yet: run supabase-push.sql in Supabase.',
-      'no-function': 'Turned on for while YemVideo is open. Delivery when closed is not set up yet: deploy the yv-push function in Supabase.'
+      'no-function': 'Turned on for while YemVideo is open. Delivery when closed is not set up yet: the swift-endpoint function in Supabase did not answer.'
     };
     function registerPush(tell) {
       if (!window.yemPush) { if (tell) bellNote.textContent = PUSH_SAYS.login; return; }

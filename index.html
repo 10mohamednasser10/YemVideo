@@ -787,6 +787,24 @@
     cursor: pointer;
   }
   
+  .cut-leave {
+    position: absolute;
+    top: 6px;
+    left: 10px;
+    width: 30px;
+    height: 30px;
+    padding: 3px;
+    background: none;
+    border: none;
+    z-index: 5;
+    cursor: pointer;
+    display: none;
+  }
+
+  .cut-player.came-from .cut-leave {
+    display: block;
+  }
+
   .cut-text {
     position: absolute;
     left: 12px;
@@ -2727,6 +2745,10 @@
     touch-action: manipulation;
   }
   
+  .wp-btn.wp-cast.on svg {
+    stroke: #3ea6ff;
+  }
+
   .watch-player:fullscreen {
     max-width: none;
     width: 100%;
@@ -5142,6 +5164,9 @@
   </footer>
 
   <div class="cut-player" id="cut-player">
+    <button class="cut-leave" id="cut-leave" type="button" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+    </button>
     <button class="cut-back" id="cut-search" type="button" aria-label="Search">
       <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
     </button>
@@ -6008,7 +6033,14 @@
     renderNotifications();
 
     // ----- Switching screens -----
+    var cutsCameFrom = '';   // the page a cut was opened from; empty when Cuts was opened by its own tab
     function showView(name) {
+      if (name === 'cuts') {
+        var before = document.querySelector('.view.active');
+        var from = before ? before.id.replace('view-', '') : '';
+        if (from !== 'cuts') cutsCameFrom = startCut && from ? from : '';
+      } else cutsCameFrom = '';
+      document.getElementById('cut-player').classList.toggle('came-from', !!cutsCameFrom);
       if (name === 'home' && homeStale && !document.getElementById('view-home').classList.contains('active')) rankHome();
       document.querySelectorAll('.view').forEach(function (view) {
         var show = view.id === 'view-' + name;
@@ -6750,6 +6782,11 @@
       currentIndex = -1;
       goToCut(id);
     }
+
+    document.getElementById('cut-leave').addEventListener('click', function (e) {
+      e.stopPropagation();
+      showView(cutsCameFrom || 'home');
+    });
 
     function refreshSlides() {
       Array.prototype.forEach.call(feed.children, function (slide) { if (slide.updateCounts) slide.updateCounts(); });
@@ -8464,6 +8501,7 @@
     }
 
     var WP_ICONS = {
+      cast: '<svg viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"></path><path d="M3 12a8 8 0 0 1 8 8"></path><path d="M3 16a4 4 0 0 1 4 4"></path><line x1="3" y1="20" x2="3.010" y2="20"></line></svg>',
       play: '<svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>',
       pause: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>',
       back: '<svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg><span>10</span>',
@@ -8501,7 +8539,9 @@
       var speedBtn = button('wp-speed', '1x', 'Playback speed');
       var muteBtn = button('', WP_ICONS.sound, 'Mute');
       var fullBtn = button('', WP_ICONS.full, 'Full screen');
-      [timeLabel, speedBtn, muteBtn, fullBtn].forEach(function (node) { row.appendChild(node); });
+      var castBtn = button('wp-cast', WP_ICONS.cast, 'Play on a TV');
+      [timeLabel, speedBtn, muteBtn, castBtn, fullBtn].forEach(function (node) { row.appendChild(node); });
+      if (live) castBtn.style.display = 'none';
       var bar = el('div', 'wp-bar');
       var fill = el('div', 'wp-fill');
       var knob = el('div', 'wp-knob');
@@ -8598,6 +8638,33 @@
         var muted = real ? (media.muted = !media.muted) : (fake.muted = !fake.muted);
         muteBtn.innerHTML = muted ? WP_ICONS.muted : WP_ICONS.sound;
         show();
+      });
+      // Send this video to a TV (Chromecast from Chrome on Android, AirPlay from Safari).
+      // The TV fetches the file itself, so the video needs a real web address.
+      function castSay(text) { document.getElementById('watch-note').textContent = text; }
+      if (real && media.remote) {
+        media.remote.onconnecting = function () { castSay('Connecting to the TV...'); };
+        media.remote.onconnect = function () { castBtn.classList.add('on'); castSay('Playing on the TV.'); };
+        media.remote.ondisconnect = function () { castBtn.classList.remove('on'); castSay('Stopped playing on the TV.'); };
+      }
+      castBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        show();
+        if (!real) { castSay('This video has no file to send to a TV.'); return; }
+        if (!/^https?:/.test(media.currentSrc || media.src || '')) { castSay('This video is still on this device only. Once it is saved online it can be sent to a TV.'); return; }
+        if (media.remote && media.remote.prompt) {
+          media.remote.prompt().catch(function (error) {
+            var name = error && error.name;
+            if (name === 'NotAllowedError' || name === 'AbortError') return;   // the person closed the list
+            castSay(name === 'NotFoundError' ? 'No TV was found. The TV and this device must be on the same Wi-Fi.'
+              : name === 'NotSupportedError' ? 'This browser cannot send video to a TV. In Chrome on a phone it can; on a computer use the browser menu, then Cast.'
+              : 'The TV could not be reached.');
+          });
+        } else if (media.webkitShowPlaybackTargetPicker) {
+          media.webkitShowPlaybackTargetPicker();
+        } else {
+          castSay('This browser cannot send video to a TV. In Chrome on a phone it can; on a computer use the browser menu, then Cast.');
+        }
       });
       fullBtn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -10870,7 +10937,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 g');
+      line(true, 'App version 2026-12-15 h');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

@@ -62,7 +62,8 @@ as $$
 begin
   insert into public.yv_notifications (recipient, actor, kind, content)
     select s.subscriber, new.owner, 'new_post', new.kind || ':' || new.owner::text || ':' || new.local_id
-    from public.yv_subscriptions s where s.channel = new.owner;
+    from public.yv_subscriptions s where s.channel = new.owner
+      and coalesce(to_jsonb(new) ->> 'visibility', 'public') = 'public';   -- only public posts are announced
   return new;
 end;
 $$;

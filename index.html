@@ -4157,6 +4157,55 @@
   .desk-only, .desk-search, .side-extra { display: none; }
   .watch-main, .watch-side { display: contents; }
 
+  /* "Add details": the page for a video's settings before it is uploaded */
+  .details-form { padding: 0; gap: 0; }
+  .details-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .details-thumb img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .details-thumb.has-picture img { display: block; }
+  .details-pick { position: absolute; inset: 0; margin: auto; width: 170px; height: 44px; background: #303134; border: 0; border-radius: 22px; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .details-thumb.has-file .details-pick { inset: auto 10px 10px auto; margin: 0; width: auto; height: 32px; padding: 0 14px; font-size: 13px; background: rgba(0, 0, 0, 0.6); }
+  .details-pencil { position: absolute; left: 12px; top: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: #fff; align-items: center; justify-content: center; display: flex; cursor: pointer; }
+  .details-pencil svg, .details-back svg, .details-row svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .details-channel { align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #303134; display: flex; }
+  .details-name { font-size: 15px; }
+  .details-handle { font-size: 14px; color: #aaa; }
+  .details-title { width: 100%; background: none; border: 0; border-bottom: 1px solid #303134; outline: none; color: #fff; font: inherit; font-size: 17px; padding: 22px 16px 28px; }
+  .details-title::placeholder { color: #aaa; }
+  .details-row { width: 100%; background: none; border: 0; color: #fff; font: inherit; text-align: left; padding: 13px 16px; align-items: center; gap: 16px; display: flex; cursor: pointer; }
+  .details-row:active { background: #1f1f1f; }
+  .details-row-text { flex: 1; min-width: 0; }
+  .details-row-small { font-size: 12px; color: #aaa; }
+  .details-row-big { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .details-rows.less .details-row.extra { display: none; }
+  .details-more { margin: 6px 12px 0; height: 44px; background: #272727; border: 0; border-radius: 22px; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .details-legal { padding: 14px 16px 4px; font-size: 12.500px; color: #aaa; line-height: 1.4; }
+  .details-form .details-upload { margin: 14px 12px 0; height: 46px; border-radius: 23px; font-size: 15px; }
+  .details-form .view-note { padding: 8px 16px 0; }
+  .details-form.remix .details-rows, .details-form.remix .details-more, .details-form.remix .details-legal { display: none; }
+  .details-panel { position: fixed; inset: 0; z-index: 1100; background: #0f0f0f; flex-direction: column; display: none; }
+  .details-panel.open { display: flex; }
+  .details-panel-head { height: 56px; background: #1f1f1f; align-items: center; gap: 14px; padding: 0 12px; display: flex; flex-shrink: 0; }
+  .details-back { width: 40px; height: 40px; background: none; border: 0; color: #fff; align-items: center; justify-content: center; display: flex; cursor: pointer; }
+  .details-panel-title { flex: 1; font-size: 19px; font-weight: 600; }
+  .details-done { height: 36px; padding: 0 16px; background: #fff; border: 0; border-radius: 18px; color: #000; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .details-panel-body { flex: 1; overflow-y: auto; padding: 8px 0 24px; }
+  .details-choice { width: 100%; background: none; border: 0; color: #fff; font: inherit; text-align: left; padding: 14px 18px; align-items: center; gap: 16px; display: flex; cursor: pointer; }
+  .details-choice-mark { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #aaa; flex-shrink: 0; }
+  .details-choice.on .details-choice-mark { border: 6px solid #fff; }
+  .details-choice.square .details-choice-mark { border-radius: 4px; }
+  .details-choice.square.on .details-choice-mark { background: #fff; border: 2px solid #fff; box-shadow: inset 0 0 0 3px #0f0f0f; }
+  .details-choice-big { font-size: 16px; }
+  .details-choice-small { font-size: 13px; color: #aaa; margin-top: 2px; }
+  .details-text { width: calc(100% - 32px); margin: 10px 16px 0; background: #1f1f1f; border: 0; border-radius: 8px; outline: none; color: #fff; font: inherit; font-size: 16px; padding: 12px; resize: none; }
+  textarea.details-text { height: 220px; }
+  .details-hint { padding: 8px 18px 0; font-size: 13px; color: #aaa; line-height: 1.4; }
+  .details-thumb-big { width: calc(100% - 32px); margin: 60px 16px; aspect-ratio: 16 / 9; background: #000; object-fit: cover; display: block; }
+  .details-thumb-change { margin: 0 16px; width: 170px; height: 96px; background: #000; border: 0; border-radius: 10px; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .watch-details { padding: 0 16px 10px; font-size: 14px; color: #ddd; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .watch-details:empty { display: none; }
+  .watch-details .flags { color: #aaa; font-size: 13px; }
+  .video-visibility { font-size: 12px; color: #aaa; }
+
   /* Menu that opens when a video on Home is pressed and held */
   #video-grid .video-card {
     -webkit-touch-callout: none;
@@ -4711,12 +4760,27 @@
   </div>
 
   <div class="view" id="view-add">
-    <div class="view-title" id="add-heading">Add a video</div>
-    <form class="add-form" id="add-form">
-      <label class="form-label" for="add-title">Title</label>
-      <input class="form-input" id="add-title" type="text" maxlength="100" placeholder="Give your video a title" autocomplete="off" required>
-      <label class="form-label" for="add-category">Category</label>
-      <select class="form-input" id="add-category">
+    <div class="view-title" id="add-heading">Add details</div>
+    <form class="add-form details-form" id="add-form">
+      <div class="details-thumb" id="details-thumb">
+        <img id="details-picture" alt="">
+        <button class="details-pick" id="details-pick" type="button">Choose a video</button>
+        <button class="details-pencil" id="details-pencil" type="button" aria-label="Edit thumbnail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
+        </button>
+      </div>
+      <div class="details-channel">
+        <div class="channel-avatar-sm" id="details-avatar"></div>
+        <div>
+          <div class="details-name" id="details-name"></div>
+          <div class="details-handle" id="details-handle"></div>
+        </div>
+      </div>
+      <input class="details-title" id="add-title" type="text" maxlength="100" placeholder="Create a title" autocomplete="off" required>
+      <div class="details-rows" id="details-rows"></div>
+      <button class="details-more" id="details-more" type="button">Show less</button>
+      <div class="details-legal" id="details-legal">Tell viewers who your video is for under "Select audience". Videos made for kids have comments turned off.</div>
+      <select id="add-category" hidden>
         <option>Naruto</option>
         <option>Gaming</option>
         <option>Live</option>
@@ -4724,11 +4788,21 @@
         <option>Funny</option>
         <option>Other</option>
       </select>
-      <label class="form-label" for="add-file">Video file (optional)</label>
-      <input class="form-input form-file" id="add-file" type="file" accept="video/*">
-      <button class="form-button" id="add-submit" type="submit">Add video</button>
+      <input id="add-file" type="file" accept="video/*" hidden>
+      <input id="details-thumb-file" type="file" accept="image/*" hidden>
+      <button class="form-button details-upload" id="add-submit" type="submit">Upload</button>
       <div class="view-note" id="add-note"></div>
     </form>
+    <div class="details-panel" id="details-panel">
+      <div class="details-panel-head">
+        <button class="details-back" id="details-back" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+        </button>
+        <div class="details-panel-title" id="details-panel-title"></div>
+        <button class="details-done" id="details-done" type="button">Done</button>
+      </div>
+      <div class="details-panel-body" id="details-panel-body"></div>
+    </div>
   </div>
 
   <div class="view" id="view-subscriptions">
@@ -6846,6 +6920,7 @@
       closePlayer();
       showView('add');
       document.getElementById('add-heading').textContent = 'Remix a cut';
+      document.getElementById('add-form').classList.add('remix');
       document.getElementById('add-title').value = title ? 'Remix: ' + title : '';
       document.getElementById('add-category').disabled = true;
       document.getElementById('add-note').textContent = 'This will be added to Cuts with the sound "' + sounds[soundId] + '".';
@@ -6855,11 +6930,12 @@
     function cancelRemix() {
       if (!remixSound) return;
       remixSound = null;
-      document.getElementById('add-heading').textContent = 'Add a video';
+      document.getElementById('add-heading').textContent = 'Add details';
+      document.getElementById('add-form').classList.remove('remix');
       document.getElementById('add-title').value = '';
       document.getElementById('add-category').disabled = false;
       document.getElementById('add-note').textContent = '';
-      document.getElementById('add-submit').textContent = 'Add video';
+      document.getElementById('add-submit').textContent = 'Upload';
     }
 
     function publishRemix(title, picture, file) {
@@ -7579,6 +7655,7 @@
       if (madeAt > 1e12) card.dataset.created = madeAt;
       if (data.video) card.dataset.video = data.video;
       if (data.effect) card.dataset.effect = data.effect;
+      if (data.details) card.dataset.details = JSON.stringify(data.details);
       var box = el('div', 'thumbnail-container');
       var wrap = el('div', 'thumbnail');
       var img = el('img', 'thumbnail');
@@ -7596,6 +7673,9 @@
       info.appendChild(el('div', 'video-title', data.title));
       info.appendChild(el('div', 'channel-name own-name', profileName));
       info.appendChild(el('div', 'video-meta', '0 views • Just added'));
+      if (data.details && data.details.visibility && data.details.visibility !== 'public') {
+        info.appendChild(el('div', 'video-visibility', data.details.visibility === 'private' ? 'Private' : 'Unlisted'));
+      }
       details.appendChild(info);
       card.appendChild(box);
       card.appendChild(details);
@@ -7638,6 +7718,7 @@
           if (post.kind === 'video') {
             var data = { id: post.local_id, title: post.title, category: post.category || 'Other', duration: post.duration || '0:00',
                          picture: post.picture_url || '', video: post.video_url || '', online: true };
+            if (detailsOf(post)) data.details = detailsOf(post);
             if (post.effect) data.effect = post.effect;
             ownVideos.unshift(data);
             grid.insertBefore(createCard(data), grid.firstChild);
@@ -7671,7 +7752,7 @@
           }
           var card = createCard({ id: 'r' + post.id, title: post.title, category: post.category || 'Other', duration: post.duration || '0:00',
                                   picture: post.picture_url || '', video: post.video_url || '', effect: post.effect,
-                                  created: Date.parse(post.created_at) || 0 });
+                                  created: Date.parse(post.created_at) || 0, details: detailsOf(post) });
           delete card.dataset.own;
           card.dataset.remote = '1';
           card.dataset.owner = post.owner;
@@ -7741,6 +7822,7 @@
       },
       syncSubscriptions: function () { syncSubscriptions(); },
       repaintHidden: function () { paintNotForMe(); openLinkedVideo(); },
+      linkedSlug: function () { return linkedVideo; },
       openContent: function (key) { return openContent(key); },
       // Your public posts that are not online yet, once their clips are ready.
       waiting: function () {
@@ -7771,6 +7853,203 @@
     var addSubmit = document.getElementById('add-submit');
     var addNote = document.getElementById('add-note');
 
+    // ----- "Add details": the settings of a video before it is uploaded -----
+    function freshDetails() { return { visibility: 'public', kids: null, description: '', location: '', paid: false, comments: true, ai: false, tags: '' }; }
+    // The same settings as they come from the online database.
+    function detailsOf(post) {
+      if (!post || post.visibility === undefined) return null;
+      return { visibility: post.visibility || 'public', kids: !!post.for_kids, description: post.description || '', location: post.location || '',
+               paid: !!post.paid, comments: !post.comments_off, ai: !!post.ai_content, tags: post.tags || '' };
+    }
+    var details = freshDetails(), autoThumb = '', customThumb = '';
+    var detailsRows = document.getElementById('details-rows'), detailsPanel = document.getElementById('details-panel');
+    var detailsBody = document.getElementById('details-panel-body'), detailsClose = null;
+    var DETAIL_ICONS = {
+      visibility: '<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>',
+      audience: '<circle cx="9" cy="8" r="3.500"></circle><path d="M2.500 20a6.500 6.500 0 0 1 13 0"></path><path d="M16 4.500a3.500 3.500 0 0 1 0 7"></path><path d="M18.500 14.500A6 6 0 0 1 21.500 20"></path>',
+      description: '<line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line>',
+      location: '<path d="M12 22s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"></path><circle cx="12" cy="10" r="2.500"></circle>',
+      category: '<rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>',
+      paid: '<circle cx="12" cy="9" r="6"></circle><path d="M12 6v6"></path><path d="M10 7.500h3a1.250 1.250 0 0 1 0 2.500h-2a1.250 1.250 0 0 0 0 2.500h3"></path><path d="M3 20c3-2 6-2 9 0s6 2 9 0"></path>',
+      community: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="12.500" x2="13" y2="12.500"></line>',
+      attributes: '<path d="M6 3h9l4 4v14H6z"></path><line x1="9" y1="9" x2="14" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><polyline points="9 17.500 11 19 14.500 15.500"></polyline>',
+      chevron: '<polyline points="9 6 15 12 9 18"></polyline>'
+    };
+    function openDetailsPanel(title, build, done) {
+      document.getElementById('details-panel-title').textContent = title;
+      detailsBody.textContent = '';
+      detailsClose = done || null;
+      build(detailsBody);
+      detailsPanel.classList.add('open');
+    }
+    function closeDetailsPanel() {
+      if (!detailsPanel.classList.contains('open')) return;
+      if (detailsClose) detailsClose();
+      detailsClose = null;
+      detailsPanel.classList.remove('open');
+      paintDetails();
+    }
+    document.getElementById('details-back').addEventListener('click', closeDetailsPanel);
+    document.getElementById('details-done').addEventListener('click', closeDetailsPanel);
+    function choice(box, big, small, on, square, pick) {
+      var button = el('button', 'details-choice' + (on ? ' on' : '') + (square ? ' square' : ''));
+      button.type = 'button';
+      button.appendChild(el('span', 'details-choice-mark'));
+      var text = el('span', '');
+      text.appendChild(el('div', 'details-choice-big', big));
+      if (small) text.appendChild(el('div', 'details-choice-small', small));
+      button.appendChild(text);
+      button.addEventListener('click', function () { pick(button); });
+      box.appendChild(button);
+      return button;
+    }
+    // One of several: choosing closes the page.
+    function chooseOne(title, options, now, set) {
+      openDetailsPanel(title, function (box) {
+        options.forEach(function (option) {
+          choice(box, option[1], option[2], option[0] === now, false, function () { set(option[0]); closeDetailsPanel(); });
+        });
+      });
+    }
+    function switchRow(box, big, small, key) {
+      choice(box, big, small, !!details[key], true, function (button) { details[key] = !details[key]; button.classList.toggle('on', !!details[key]); });
+    }
+    var VISIBLE = { 'public': 'Public', unlisted: 'Unlisted', 'private': 'Private' };
+    var DETAIL_ROWS = [
+      { icon: 'visibility', small: function () { return 'Visibility'; }, big: function () { return VISIBLE[details.visibility]; }, open: function () {
+        chooseOne('Visibility', [['public', 'Public', 'Everyone can watch your video'], ['unlisted', 'Unlisted', 'Anyone with the video link can watch'],
+                                 ['private', 'Private', 'Only you can watch']], details.visibility, function (value) { details.visibility = value; });
+      } },
+      { icon: 'audience', small: function () { return details.kids === null ? '' : 'Audience'; },
+        big: function () { return details.kids === null ? 'Select audience' : details.kids ? 'Made for kids' : 'Not made for kids'; }, open: function () {
+        chooseOne('Select audience', [['yes', "Yes, it's made for kids", 'Comments are turned off on videos made for kids'], ['no', "No, it's not made for kids", '']],
+                  details.kids === null ? '' : details.kids ? 'yes' : 'no', function (value) { details.kids = value === 'yes'; });
+      } },
+      { icon: 'description', small: function () { return details.description ? 'Description' : ''; }, big: function () { return details.description || 'Add description'; }, open: function () {
+        var area;
+        openDetailsPanel('Add description', function (box) {
+          area = el('textarea', 'details-text');
+          area.maxLength = 2000;
+          area.placeholder = 'Tell viewers about your video';
+          area.value = details.description;
+          box.appendChild(area);
+          setTimeout(function () { area.focus(); }, 50);
+        }, function () { details.description = area.value.trim(); });
+      } },
+      { icon: 'location', extra: true, small: function () { return details.location ? 'Location' : ''; }, big: function () { return details.location || 'Location'; }, open: function () {
+        var input;
+        openDetailsPanel('Location', function (box) {
+          input = el('input', 'details-text');
+          input.type = 'text';
+          input.maxLength = 80;
+          input.placeholder = 'Where was this filmed?';
+          input.value = details.location;
+          box.appendChild(input);
+          box.appendChild(el('div', 'details-hint', 'Shown under your video. Type it yourself; YemVideo does not read where you are.'));
+          setTimeout(function () { input.focus(); }, 50);
+        }, function () { details.location = input.value.trim(); });
+      } },
+      { icon: 'category', extra: true, small: function () { return 'Category'; }, big: function () { return addCategory.value; }, open: function () {
+        var options = Array.prototype.map.call(addCategory.options, function (option) { return [option.value, option.value, '']; });
+        chooseOne('Category', options, addCategory.value, function (value) { addCategory.value = value; });
+      } },
+      { icon: 'paid', extra: true, small: function () { return details.paid ? 'Includes paid promotion' : ''; }, big: function () { return 'Paid promotion & brands'; }, open: function () {
+        openDetailsPanel('Paid promotion & brands', function (box) {
+          switchRow(box, 'My video contains paid promotion', 'Viewers see "Includes paid promotion" under the video', 'paid');
+        });
+      } },
+      { icon: 'community', extra: true, small: function () { return 'Community'; }, big: function () { return details.comments ? 'Comments on' : 'Comments off'; }, open: function () {
+        openDetailsPanel('Community', function (box) {
+          switchRow(box, 'Allow comments', 'Turn off to stop people commenting on this video', 'comments');
+        });
+      } },
+      { icon: 'attributes', extra: true, small: function () { return 'Attributes'; },
+        big: function () { return (details.ai ? 'AI use: yes' : 'AI use') + ', ' + (details.tags ? 'Tags: ' + details.tags : 'Tags'); }, open: function () {
+        var input;
+        openDetailsPanel('Attributes', function (box) {
+          switchRow(box, 'Altered or synthetic content', 'Made or changed with AI in a way that looks real. Viewers see a label under the video', 'ai');
+          input = el('input', 'details-text');
+          input.type = 'text';
+          input.maxLength = 200;
+          input.placeholder = 'Tags, separated by commas';
+          input.value = details.tags;
+          box.appendChild(input);
+        }, function () { details.tags = input.value.split(',').map(function (tag) { return tag.trim().replace(/^#/, ''); }).filter(Boolean).join(', ').slice(0, 200); });
+      } }
+    ];
+    function paintDetails() {
+      detailsRows.textContent = '';
+      DETAIL_ROWS.forEach(function (row) {
+        var button = el('button', 'details-row' + (row.extra ? ' extra' : ''));
+        button.type = 'button';
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + DETAIL_ICONS[row.icon] + '</svg>';
+        var text = el('span', 'details-row-text');
+        if (row.small()) text.appendChild(el('div', 'details-row-small', row.small()));
+        text.appendChild(el('div', 'details-row-big', row.big()));
+        button.appendChild(text);
+        var arrow = document.createElement('span');
+        arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + DETAIL_ICONS.chevron + '</svg>';
+        button.appendChild(arrow);
+        button.addEventListener('click', row.open);
+        detailsRows.appendChild(button);
+      });
+      var picture = customThumb || autoThumb, thumb = document.getElementById('details-thumb');
+      thumb.classList.toggle('has-picture', !!picture);
+      thumb.classList.toggle('has-file', !!(addFile.files && addFile.files[0]));
+      if (picture) document.getElementById('details-picture').src = picture;
+      document.getElementById('details-pick').textContent = addFile.files && addFile.files[0] ? 'Change video' : 'Choose a video';
+      paintOwnAvatar(document.getElementById('details-avatar'));
+      document.getElementById('details-name').textContent = profileName;
+      document.getElementById('details-handle').textContent = ownHandle();
+    }
+    document.getElementById('details-more').addEventListener('click', function () {
+      var less = detailsRows.classList.toggle('less');
+      this.textContent = less ? 'Show more' : 'Show less';
+    });
+    document.getElementById('details-pick').addEventListener('click', function () { addFile.click(); });
+    addFile.addEventListener('change', function () {
+      var file = addFile.files && addFile.files[0];
+      autoThumb = '';
+      paintDetails();
+      if (file) readVideo(file, function (duration, picture) {
+        if (addFile.files && addFile.files[0] === file) { autoThumb = picture; paintDetails(); }
+      });
+    });
+    // Edit thumbnail: the picture taken from the video, or one chosen from the gallery.
+    var thumbFile = document.getElementById('details-thumb-file');
+    function openThumbEditor() {
+      openDetailsPanel('Edit thumbnail', function (box) {
+        var big = el('img', 'details-thumb-big');
+        big.alt = '';
+        if (customThumb || autoThumb) big.src = customThumb || autoThumb;
+        box.appendChild(big);
+        var change = el('button', 'details-thumb-change', 'Change');
+        change.type = 'button';
+        change.addEventListener('click', function () { thumbFile.click(); });
+        box.appendChild(change);
+        if (customThumb) {
+          var back = el('button', 'details-thumb-change', 'Use the video frame');
+          back.type = 'button';
+          back.style.marginLeft = '0';
+          back.addEventListener('click', function () { customThumb = ''; closeDetailsPanel(); openThumbEditor(); });
+          box.appendChild(back);
+        }
+      });
+    }
+    document.getElementById('details-pencil').addEventListener('click', openThumbEditor);
+    thumbFile.addEventListener('change', function () {
+      var file = thumbFile.files && thumbFile.files[0];
+      thumbFile.value = '';
+      if (!file) return;
+      shrinkPicture(file, 640, 360, function (data) {
+        customThumb = data;
+        if (detailsPanel.classList.contains('open')) { detailsClose = null; detailsPanel.classList.remove('open'); openThumbEditor(); }
+        paintDetails();
+      });
+    });
+    paintDetails();
+    window.addEventListener('yv-profile-changed', paintDetails);
+
     addForm.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!member()) return;
@@ -7787,16 +8066,20 @@
           publishRemix(title, picture, file);
           return;
         }
-        var data = { id: 'v' + Date.now(), title: title, category: addCategory.value, duration: formatDuration(duration), picture: picture };
+        var data = { id: 'v' + Date.now(), title: title, category: addCategory.value, duration: formatDuration(duration), picture: customThumb || picture };
+        data.details = { visibility: details.visibility, kids: !!details.kids, description: details.description, location: details.location,
+                         paid: details.paid, comments: details.comments, ai: details.ai, tags: details.tags };
         if (file) { data.clip = true; sessionVideos[data.id] = URL.createObjectURL(file); keepClip(data.id, file); }
         ownVideos.unshift(data);
-        notify('Your video is live', data.title, { type: 'video', key: data.id });
+        notify(data.details.visibility === 'public' ? 'Your video is live' : 'Your video is added (' + VISIBLE[data.details.visibility].toLowerCase() + ')', data.title, { type: 'video', key: data.id });
         var kept = save('videos', ownVideos);
         if (window.yemCloudPublish) window.yemCloudPublish('video', data);
         if (window.clearVideoSearch) window.clearVideoSearch();
         grid.insertBefore(createCard(data), grid.firstChild);
         if (window.refreshSearchIndex) window.refreshSearchIndex();
         addForm.reset();
+        details = freshDetails(); autoThumb = ''; customThumb = '';
+        paintDetails();
         addSubmit.disabled = false;
         addNote.textContent = kept ? '' : 'Added, but this browser could not save it for next time.';
         showView('home');
@@ -8020,7 +8303,36 @@
       });
 
       // Comments are loaded from the online database when the video changes.
-      if (document.getElementById('watch-comments').dataset.key !== contentKey) loadWatchComments();
+      var info = null;
+      try { info = card.dataset.details ? JSON.parse(card.dataset.details) : null; } catch (err) {}
+      var about = document.getElementById('watch-details');
+      if (!about) {
+        about = el('div', 'watch-details');
+        about.id = 'watch-details';
+        var metaLine = document.getElementById('watch-meta');
+        metaLine.parentNode.insertBefore(about, metaLine.nextSibling);
+      }
+      about.textContent = '';
+      if (info) {
+        var flags = [];
+        if (info.visibility === 'private') flags.push('Private');
+        if (info.visibility === 'unlisted') flags.push('Unlisted');
+        if (info.kids) flags.push('Made for kids');
+        if (info.paid) flags.push('Includes paid promotion');
+        if (info.ai) flags.push('Altered or synthetic content');
+        if (info.location) flags.push(info.location);
+        if (flags.length) about.appendChild(el('div', 'flags', flags.join(' • ')));
+        if (info.description) about.appendChild(el('div', '', info.description));
+        if (info.tags) about.appendChild(el('div', 'flags', info.tags.split(',').map(function (tag) { return '#' + tag.trim().replace(/\s+/g, ''); }).join(' ')));
+      }
+      var commentsOff = !!(info && (info.comments === false || info.kids));
+      document.getElementById('watch-comment-form').style.display = commentsOff ? 'none' : '';
+      var commentBox = document.getElementById('watch-comments');
+      if (commentsOff) {
+        commentBox.textContent = '';
+        commentBox.dataset.key = contentKey;
+        document.getElementById('watch-comments-title').textContent = 'Comments are turned off';
+      } else if (commentBox.dataset.key !== contentKey || document.getElementById('watch-comments-title').textContent === 'Comments are turned off') loadWatchComments();
 
       // Up next: every other video
       // Up next: the same ranking as Home, leaning towards this video's category and channel.
@@ -10283,17 +10595,36 @@
           return uploadFile(folder + '.' + extensionOf(clip), clip, token);
         }).then(function (url) {
           videoUrl = url;
-          return cloudCall('/rest/v1/yv_posts?on_conflict=owner,local_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-            body: { owner: account.uid, kind: kind, local_id: data.id, title: data.title, category: data.category || null,
-                    duration: data.duration || null, effect: data.effect || null, sound: data.sound || null,
-                    picture_url: pictureUrl || null, video_url: videoUrl || null } }, token);
+          var row = { owner: account.uid, kind: kind, local_id: data.id, title: data.title, category: data.category || null,
+                      duration: data.duration || null, effect: data.effect || null, sound: data.sound || null,
+                      picture_url: pictureUrl || null, video_url: videoUrl || null };
+          var send = function (body) {
+            return cloudCall('/rest/v1/yv_posts?on_conflict=owner,local_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: body }, token);
+          };
+          var extra = data.details;
+          if (!extra) return send(row);
+          var full = {};
+          Object.keys(row).forEach(function (key) { full[key] = row[key]; });
+          full.visibility = extra.visibility || 'public';
+          full.for_kids = !!extra.kids; full.paid = !!extra.paid; full.comments_off = extra.comments === false; full.ai_content = !!extra.ai;
+          full.description = extra.description || null; full.location = extra.location || null; full.tags = extra.tags || null;
+          return send(full).catch(function (error) {
+            // The database has not been given the new columns yet (supabase-details.sql).
+            if (!/column|PGRST204/i.test((error.code || '') + ' ' + (error.message || ''))) throw error;
+            if (full.visibility !== 'public') throw { status: 400, message: 'Private and unlisted videos need supabase-details.sql to be run in Supabase first.' };
+            skipped = 'It is online, but its description and other settings were not saved: run supabase-details.sql in Supabase.';
+            return send(row);
+          });
         }).then(function () {
           app.uploaded(kind, data.id, videoUrl);
-          app.tell('Saved online', skipped || '"' + data.title + '" can now be seen by everyone.',
+          var seenBy = !data.details || data.details.visibility === 'public' || !data.details.visibility ? 'can now be seen by everyone.'
+            : data.details.visibility === 'unlisted' ? 'can be watched by anyone who has its link.' : 'is saved online and only you can watch it.';
+          app.tell('Saved online', skipped || '"' + data.title + '" ' + seenBy,
                    kind === 'video' ? { type: 'video', key: data.id } : { type: 'cut', id: data.id });
         }).catch(function (error) {
           var why = !error.status ? 'No connection to the online service.'
             : /bucket|not found/i.test(error.message) && error.status !== 401 ? 'The online storage is not set up yet (run the setup script again).'
+            : /supabase-details/.test(error.message) ? error.message
             : /relation|schema cache|yv_posts/i.test(error.message) ? 'The online database is not set up yet (run the setup script again).'
             : /exceeded|too large|payload/i.test(error.message) ? 'The file is too large for the online storage.'
             : error.message;
@@ -10494,12 +10825,21 @@
     function loadOnlinePosts() {
       var app = window.yemApp;
       if (!cloud || !app) return;
-      cloudCall('/rest/v1/yv_posts?select=id,owner,kind,local_id,title,category,duration,effect,sound,picture_url,video_url,created_at&order=created_at.desc&limit=60')
+      var COLUMNS = 'id,owner,kind,local_id,title,category,duration,effect,sound,picture_url,video_url,created_at';
+      var EXTRA = ',visibility,description,location,for_kids,paid,comments_off,ai_content,tags';
+      // Logged in, the list is asked for in the person's name, so their own private videos come too.
+      (account && account.cloud ? cloudToken(account.id).catch(function () { return ''; }) : Promise.resolve('')).then(function (token) {
+        return cloudCall('/rest/v1/yv_posts?select=' + COLUMNS + EXTRA + '&order=created_at.desc&limit=60', null, token || undefined);
+      }).catch(function () { return cloudCall('/rest/v1/yv_posts?select=' + COLUMNS + '&order=created_at.desc&limit=60'); })
         .then(function (posts) {
           posts = posts || [];
           var myUid = account && account.cloud ? account.uid : '';
           var mine = posts.filter(function (post) { return post.owner === myUid; });
-          var others = posts.filter(function (post) { return post.owner !== myUid; });
+          // An unlisted video is not shown on Home; it appears only for someone who opened its link.
+          var linked = app.linkedSlug ? app.linkedSlug() : '';
+          var others = posts.filter(function (post) {
+            return post.owner !== myUid && (post.visibility !== 'unlisted' || (linked && linked === post.owner + '_' + post.local_id));
+          });
           var changed = mine.length ? app.adopt(mine) : false;
           var owners = [];
           others.forEach(function (post) { if (owners.indexOf(post.owner) === -1) owners.push(post.owner); });
@@ -10530,7 +10870,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 f');
+      line(true, 'App version 2026-12-15 g');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -10563,6 +10903,9 @@
           line(true, 'Subscriber and new-video notifications are set up.');
         }, function (error) { line(false, 'Subscriber and new-video notifications (run supabase-subscribers.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/yv_posts?select=visibility&limit=1'); })
+      .then(function () { line(true, 'Video details (visibility, description, comments on or off) are set up.'); },
+            function (error) { line(false, 'Video details (run supabase-details.sql in Supabase): ' + why(error)); })
       .then(function () {
         if (!online) return;
         // Reports can be sent but never read back, so the check sends nothing: it asks what the table accepts.
@@ -10745,6 +11088,7 @@
       if (!status) return text && !/fetch|network|load failed/i.test(text) ? text : 'No connection to the online service. Nothing was saved.';
       if (status === 401 || /jwt/i.test(text)) return 'Your login has ended. Log in again.';
       if (/yv_friend_requests_pair/.test(text)) return 'There is already a request between you two.';
+      if (/yv_comments_off/.test(text)) return 'Comments are turned off for this video.';
       if (/yv_reports_reporter_content_key/.test(text)) return 'You already reported this video.';
       if (/yv_likes_pkey/.test(text)) return 'You already liked this.';
       if (/yv_friend_requests_check/.test(text)) return 'You cannot add yourself.';

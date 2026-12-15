@@ -56,3 +56,7 @@ Subscriptions are saved online so a channel is told about a new subscriber and s
 ## Link previews
 
 A shared video link (`…/YemVideo/v/<name>`) shows the video's picture and title in chat apps. Each video needs a small page in `v/`, made by `tools/build-previews.mjs`. The page sends visitors to the video in the app; `404.html` does the same for a video that has no page yet.
+
+## Video details
+
+The "Add details" page (visibility, audience, description, location, paid promotion, comments, AI use, tags) needs `supabase-details.sql` to be run once. Private videos are hidden by the database itself; comments-off and made-for-kids are enforced there too.

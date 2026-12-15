@@ -70,7 +70,9 @@ if (!samplesOnly) {
     if (!answer.ok) throw new Error(path.split('?')[0] + ' answered ' + answer.status);
     return answer.json();
   };
-  const posts = await get('/rest/v1/yv_posts?select=owner,local_id,title,picture_url,video_url&kind=eq.video&order=created_at.desc&limit=1000');
+  // Only public videos get a page (unlisted ones must not be listed anywhere).
+  const list = '/rest/v1/yv_posts?select=owner,local_id,title,picture_url,video_url&kind=eq.video&order=created_at.desc&limit=1000';
+  const posts = await get(list + '&visibility=eq.public').catch(() => get(list));
   const owners = [...new Set(posts.map(post => post.owner))];
   const names = {};
   for (let at = 0; at < owners.length; at += 50) {

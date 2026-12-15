@@ -4351,6 +4351,83 @@
     padding: 0;
   }
 
+  /* ----- YemStudio: the creator dashboard ----- */
+  #view-studio { padding-bottom: 24px; }
+  .studio-wrap { max-width: 900px; margin: 0 auto; }
+  .studio-top { display: flex; align-items: center; gap: 6px; padding: 10px 8px 6px; }
+  .studio-top .search-btn { flex-shrink: 0; }
+  .studio-name { flex: 1; color: white; font-size: 1.25rem; font-weight: 700; }
+  .studio-name span { color: red; }
+  .studio-refresh { height: 34px; background: #303134; border: 0; border-radius: 17px; color: white; font: inherit; font-size: 13px; font-weight: 600; padding: 0 14px; margin-right: 8px; cursor: pointer; }
+  .studio-refresh:disabled { color: #aaaaaa; }
+  .studio-note { margin: 4px 16px 10px; padding: 12px 14px; background: #1f1f1f; border-radius: 10px; color: #dddddd; font-size: 13.5px; line-height: 1.45; }
+  .studio-note:empty { display: none; }
+  .studio-note.bad { border-left: 3px solid #eb6263; }
+  .studio-note button { display: block; margin-top: 10px; height: 34px; background: white; color: black; border: 0; border-radius: 17px; font: inherit; font-size: 13px; font-weight: 600; padding: 0 16px; cursor: pointer; }
+  .studio-heading { color: white; font-size: 1rem; font-weight: 600; padding: 14px 16px 8px; }
+  .studio-sub { color: #aaaaaa; font-size: 12.5px; padding: 0 16px 8px; margin-top: -4px; }
+  .studio-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 16px 4px; }
+  .studio-tile { background: #1f1f1f; border-radius: 10px; padding: 12px; min-height: 66px; }
+  .studio-tile-value { color: white; font-size: 1.35rem; font-weight: 600; }
+  .studio-tile-label { color: #aaaaaa; font-size: 12.5px; margin-top: 2px; }
+  .studio-skeleton { position: relative; overflow: hidden; background: #1f1f1f; border-radius: 10px; }
+  .studio-skeleton::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent); animation: studio-shine 1.2s infinite; }
+  @keyframes studio-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .studio-skeleton::after { animation: none; } }
+
+  .studio-chart { background: #1f1f1f; border-radius: 10px; margin: 0 16px 10px; padding: 12px 12px 10px; }
+  .studio-chart-title { color: white; font-size: 14px; font-weight: 600; }
+  .studio-chart-total { color: #aaaaaa; font-size: 12.5px; margin: 2px 0 12px; }
+  .studio-plot { position: relative; height: 120px; margin-left: 34px; }
+  .studio-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #303030; }
+  .studio-line span { position: absolute; right: 100%; top: -8px; width: 30px; margin-right: 4px; text-align: right; color: #9c9c9c; font-size: 11px; }
+  .studio-bars { position: absolute; inset: 0; display: flex; align-items: stretch; }
+  .studio-col { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; background: none; border: 0; padding: 0 1px; cursor: pointer; }
+  .studio-col:hover, .studio-col:focus-visible, .studio-col.on { background: rgba(255, 255, 255, 0.07); outline: none; }
+  .studio-bar { display: block; width: 100%; max-width: 24px; background: #338ced; border-radius: 4px 4px 0 0; }
+  .studio-tip { position: absolute; bottom: 100%; margin-bottom: 4px; transform: translateX(-50%); background: #0f0f0f; border: 1px solid #3a3a3a; border-radius: 8px; padding: 5px 9px; color: #efefef; font-size: 12px; white-space: nowrap; pointer-events: none; display: none; z-index: 2; }
+  .studio-tip b { display: block; font-size: 13px; }
+  .studio-axis { display: flex; justify-content: space-between; margin: 5px 0 0 34px; color: #9c9c9c; font-size: 11px; }
+  .studio-chart-empty { color: #aaaaaa; font-size: 13px; padding: 6px 0 4px; }
+  .studio-numbers-btn { background: none; border: 0; color: #9c9c9c; font: inherit; font-size: 12px; padding: 8px 0 0; cursor: pointer; text-decoration: underline; }
+  .studio-numbers { display: none; margin-top: 6px; max-height: 180px; overflow-y: auto; color: #dddddd; font-size: 12.5px; }
+  .studio-numbers.open { display: block; }
+  .studio-numbers div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #2a2a2a; }
+
+  .studio-row { display: flex; gap: 10px; padding: 8px 16px; align-items: flex-start; }
+  .studio-thumb { width: 96px; aspect-ratio: 16 / 9; background: #1f1f1f; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .studio-rank { width: 16px; color: #aaaaaa; font-size: 13px; padding-top: 2px; flex-shrink: 0; text-align: center; }
+  .studio-info { flex: 1; min-width: 0; }
+  .studio-title { color: white; font-size: 14px; font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .studio-meta { color: #aaaaaa; font-size: 12px; margin-top: 2px; }
+  .studio-flag { color: #f2a600; }
+  .studio-row-buttons { display: flex; gap: 6px; margin-top: 7px; }
+  .studio-small { height: 30px; background: #303134; border: 0; border-radius: 15px; color: white; font: inherit; font-size: 12.5px; font-weight: 600; padding: 0 14px; cursor: pointer; }
+  .studio-small.danger { color: #ff8a8a; }
+  .studio-empty { color: #aaaaaa; font-size: 13.5px; padding: 6px 16px 10px; }
+  .studio-more { display: block; margin: 8px auto 0; }
+
+  .studio-sheet { position: fixed; inset: 0; z-index: 1300; background: rgba(0, 0, 0, 0.6); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .studio-sheet.open { display: flex; }
+  .studio-card { width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; background: #282828; border-radius: 16px; padding: 16px; }
+  .studio-card h3 { color: white; font-size: 1.05rem; margin: 0 0 10px; }
+  .studio-card p { color: #dddddd; font-size: 13.5px; line-height: 1.45; margin: 0 0 12px; overflow-wrap: anywhere; }
+  .studio-card label { display: block; color: #aaaaaa; font-size: 12.5px; margin: 10px 0 4px; }
+  .studio-card input[type=text], .studio-card textarea, .studio-card select { width: 100%; box-sizing: border-box; background: #121212; border: 1px solid #3a3a3a; border-radius: 8px; color: white; font: inherit; font-size: 14px; padding: 9px 10px; }
+  .studio-card textarea { min-height: 84px; resize: vertical; }
+  .studio-card-buttons { display: flex; gap: 8px; margin-top: 16px; }
+  .studio-card-buttons button { flex: 1; height: 40px; border: 0; border-radius: 20px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: #303134; color: white; }
+  .studio-card-buttons button.go { background: white; color: black; }
+  .studio-card-buttons button.del { background: #cc0000; color: white; }
+  .studio-card-buttons button:disabled { opacity: 0.6; }
+  .studio-card-note { color: #ff8a8a; font-size: 13px; margin-top: 10px; }
+  .studio-card-note:empty { display: none; }
+  .stat-grid .studio-open { grid-column: 1 / -1; height: 40px; background: white; color: black; border: 0; border-radius: 20px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  @media (min-width: 700px) {
+    .studio-tiles { grid-template-columns: repeat(3, 1fr); }
+    .studio-plot { height: 150px; }
+  }
+
   @media (min-width: 1000px) {
     body { padding: 112px 0 0 240px; }
     body.no-categories, body.profile-open { padding-top: 56px; }
@@ -4937,6 +5014,7 @@
     <div class="profile-buttons">
       <button class="profile-action primary" id="open-channel" type="button">View channel</button>
       <button class="profile-action" id="edit-channel" type="button">Edit channel</button>
+      <button class="profile-action" id="open-studio" type="button">YemStudio</button>
     </div>
     <div class="game-card open bloxd-profile" id="bloxd-profile">
       <div class="bloxd-top">
@@ -5053,6 +5131,21 @@
     <div class="video-grid" id="watch-next"></div>
     </div>
   </div>
+
+  <div class="view" id="view-studio">
+    <div class="studio-wrap">
+      <div class="studio-top">
+        <button class="search-btn" id="studio-back" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+        </button>
+        <div class="studio-name">Yem<span>Studio</span></div>
+        <button class="studio-refresh" id="studio-refresh" type="button">Refresh</button>
+      </div>
+      <div class="studio-note" id="studio-note" role="status"></div>
+      <div id="studio-body"></div>
+    </div>
+  </div>
+  <div class="studio-sheet" id="studio-sheet"><div class="studio-card" id="studio-card" role="dialog" aria-modal="true"></div></div>
 
   <div class="view" id="view-channel">
     <div class="profile-top">
@@ -6071,7 +6164,7 @@
         item.classList.toggle('active', item.dataset.view === name);
       });
       document.body.classList.toggle('no-categories', name !== 'home');
-      document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel');
+      document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio');
       if (name !== 'watch') stopWatch();
       if (name === 'home' && !document.getElementById('search-status').classList.contains('show')) applyCategory();
       if (name === 'cuts') openPlayer(startCut);
@@ -6168,14 +6261,20 @@
       });
     }
     // A view counts after a few seconds of real watching, not when something is merely opened.
-    var viewClocks = {};
+    var viewClocks = {}, viewClockKeys = {};
     function startViewClock(name, key, seconds, isPlaying, info) {
-      clearInterval(viewClocks[name]);
-      var watched = 0, counted = false;
+      stopViewClock(name);
+      viewClockKeys[name] = key;
+      var watched = 0, counted = false, unsent = false;
       viewClocks[name] = setInterval(function () {
-        if (document.hidden || !isPlaying()) return;
+        if (document.hidden || !isPlaying()) {
+          // Paused, finished or left: what was watched so far goes to the database now.
+          if (unsent && social().watched) { unsent = false; social().watched(key, 0, true); }
+          return;
+        }
         watched++;
         learn(info, 1);
+        if (social().watched) { unsent = true; social().watched(key, 1); }   // watch time, for the creator's YemStudio
         if (!counted && watched >= seconds) {
           counted = true;
           markSeen(key);
@@ -6183,7 +6282,12 @@
         }
       }, 1000);
     }
-    function stopViewClock(name) { clearInterval(viewClocks[name]); }
+    function stopViewClock(name) {
+      clearInterval(viewClocks[name]);
+      // Whatever was watched so far is sent now rather than waiting for the next batch.
+      if (viewClockKeys[name] && social().watched) social().watched(viewClockKeys[name], 0, true);
+      viewClockKeys[name] = '';
+    }
 
     // ----- Recommendations -----
     // What comes first on Home, in Up next and in Cuts is worked out from: how popular a post is
@@ -8358,8 +8462,14 @@
       avatar.innerHTML = original ? original.innerHTML : '';
       avatar.style.background = original ? original.style.background : '';
       document.getElementById('watch-channel-name').textContent = channel;
-      var info = channelInfo[channel];
-      document.getElementById('watch-subscribers').textContent = (own ? '0' : info ? info.subscribers : '0') + ' subscribers';
+      var subsNode = document.getElementById('watch-subscribers');
+      var subsOwner = channelOwnerId(own ? null : channel, card);
+      subsNode.textContent = subscribersText(subsOwner);
+      if (subsOwner && social().loadSubscribers) {
+        social().loadSubscribers([subsOwner]).then(function () {
+          if (watchCard === card) subsNode.textContent = subscribersText(subsOwner);
+        }, function () {});
+      }
       var subscribe = document.getElementById('watch-subscribe');
       var subscribed = subscriptions.indexOf(channel) !== -1;
       subscribe.style.display = own ? 'none' : '';
@@ -9390,16 +9500,16 @@
     var profileDescription = load('description', '');
     var profileDescriptionInput = document.getElementById('profile-description');
     var channelInfo = {
-      'YemVideo': { subscribers: '1.2M', about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.',
+      'YemVideo': { about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.',
                     community: [['Sami', 'Loved the travel video. Where should the next trip be?'], ['Noor', 'Please bring back more of the old classics!']] },
-      'AnimeZone': { subscribers: '860K', about: 'Anime rankings, fight breakdowns and episode reviews. New videos every week.' },
-      'BlockBuilder': { subscribers: '38K', about: 'Bloxd.io gameplay, tips and builds. A fan channel, not run by the makers of the game.' },
-      'ProGamer': { subscribers: '415K', about: 'Challenges, hard levels and budget setup guides for players who want to get better.',
+      'AnimeZone': { about: 'Anime rankings, fight breakdowns and episode reviews. New videos every week.' },
+      'BlockBuilder': { about: 'Bloxd.io gameplay, tips and builds. A fan channel, not run by the makers of the game.' },
+      'ProGamer': { about: 'Challenges, hard levels and budget setup guides for players who want to get better.',
                     community: [['Khalid', 'That budget setup guide saved me a lot of money.'], ['Maya', 'Which level should the next challenge be on?']] },
-      'StreamHub': { subscribers: '92K', about: 'Live streams most nights. Come chat and play along with the community.' },
-      'Football Daily': { subscribers: '2.4M', about: 'Goals, highlights and match talk from leagues around the world, every day.',
+      'StreamHub': { about: 'Live streams most nights. Come chat and play along with the community.' },
+      'Football Daily': { about: 'Goals, highlights and match talk from leagues around the world, every day.',
                     community: [['Omar', 'What a match last night!'], ['Lina', 'Who is everyone supporting this season?']] },
-      'LaughBox': { subscribers: '5.6M', about: 'Funny clips and pet moments to brighten your day.' }
+      'LaughBox': { about: 'Funny clips and pet moments to brighten your day.' }
     };
     var channelShown = null;      // null means your own channel
     var channelCameFrom = 'home';
@@ -9440,6 +9550,24 @@
       return list;
     }
 
+    // The account behind a channel: yours, or the owner of a post shown under that channel's name.
+    function channelOwnerId(name, card) {
+      if (name === null) return social().uid || '';
+      if (card && card.dataset.owner) return card.dataset.owner;
+      var found = '';
+      grid.querySelectorAll('.video-card[data-owner]').forEach(function (other) {
+        var node = other.querySelector('.channel-name');
+        if (!found && node && node.textContent.trim() === name) found = other.dataset.owner;
+      });
+      if (!found) remoteCuts.forEach(function (cut) { if (!found && cut.channel === name) found = cut.owner; });
+      return found;
+    }
+    function subscribersText(ownerId) {
+      var n = ownerId ? social().subscribers && social().subscribers[ownerId] : undefined;
+      if (n === undefined) return '';
+      return compact(n) + (n === 1 ? ' subscriber' : ' subscribers');
+    }
+
     function setButton(button, icon, label, extraClass) {
       button.className = 'profile-action' + (extraClass ? ' ' + extraClass : '');
       button.innerHTML = icon;
@@ -9449,7 +9577,7 @@
     function renderChannel() {
       var own = channelShown === null;
       var name = own ? profileName : channelShown;
-      var info = own ? { subscribers: '0', about: profileDescription } : (channelInfo[name] || { subscribers: '0', about: '' });
+      var info = own ? { about: profileDescription } : (channelInfo[name] || { about: '' });
 
       // Banner and logo
       var seed = 0;
@@ -9485,9 +9613,20 @@
       var cutList = channelCutsList();
       document.getElementById('channel-name').textContent = name;
       document.getElementById('channel-handle').textContent = own ? ownHandle() : '@' + name.trim().replace(/\s+/g, '-');
-      document.getElementById('channel-stats').textContent =
-        info.subscribers + (info.subscribers === '1' ? ' subscriber' : ' subscribers') + ' • ' +
-        videoCount + (videoCount === 1 ? ' video' : ' videos');
+      // Subscribers are the real total from the database. The channels built into the app have
+      // no account behind them, so no subscriber number is shown for them.
+      var ownerId = channelOwnerId(own ? null : name);
+      var statsNode = document.getElementById('channel-stats');
+      var paintStats = function () {
+        var subs = subscribersText(ownerId);
+        statsNode.textContent = (subs ? subs + ' • ' : '') + videoCount + (videoCount === 1 ? ' video' : ' videos');
+      };
+      paintStats();
+      if (ownerId && social().loadSubscribers) {
+        social().loadSubscribers([ownerId]).then(function () {
+          if ((channelShown === null) === own && (own || channelShown === name)) { paintStats(); if (own) renderAnalytics(videoCount); }
+        }, function () {});
+      }
       document.getElementById('channel-description').textContent = info.about ||
         (own ? 'No description yet. Press Edit channel to add one.' : 'This channel has no description.');
 
@@ -9622,7 +9761,8 @@
       }
       var box = document.getElementById('channel-analytics');
       box.textContent = '';
-      [['Subscribers', 0], ['Videos', videoCount], ['Cuts', mine.length],
+      var subsKnown = social().uid && social().subscribers ? social().subscribers[social().uid] : undefined;
+      [['Subscribers', subsKnown === undefined ? '\u2013' : subsKnown], ['Videos', videoCount], ['Cuts', mine.length],
        ['Likes on your cuts', likes], ['Comments on your cuts', comments], ['Posts', ownPosts.length]]
         .forEach(function (pair) {
           var tile = el('div', 'stat');
@@ -9630,6 +9770,10 @@
           tile.appendChild(el('div', 'channel-name', pair[0]));
           box.appendChild(tile);
         });
+      var studioButton = el('button', 'studio-open', 'Open YemStudio');
+      studioButton.type = 'button';
+      studioButton.addEventListener('click', function () { openStudio('channel'); });
+      box.appendChild(studioButton);
     }
 
     function shareChannel() {
@@ -10167,6 +10311,425 @@
     document.getElementById('profile-search').addEventListener('click', function () {
       document.getElementById('search-open').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
+
+    // ----- YemStudio: the creator dashboard -----
+    // Every number comes from the online database (yv_studio in supabase-studio.sql), counted
+    // there for the logged-in account only. Nothing here is estimated or made up: when the
+    // database cannot be asked, the page says so instead of showing numbers.
+    var studioFrom = 'profile', studioData = null, studioShown = 20, studioBusy = false;
+    var studioBody = document.getElementById('studio-body'), studioNote = document.getElementById('studio-note');
+    var studioSheet = document.getElementById('studio-sheet'), studioCard = document.getElementById('studio-card');
+
+    function studioSay(text, bad, retry) {
+      studioNote.textContent = text || '';
+      studioNote.classList.toggle('bad', !!bad);
+      if (text && retry) {
+        var again = el('button', '', 'Try again');
+        again.type = 'button';
+        again.addEventListener('click', function () { loadStudio(); });
+        studioNote.appendChild(again);
+      }
+    }
+    function watchText(seconds) {
+      if (seconds < 60) return seconds + ' sec';
+      if (seconds < 3600) return Math.round(seconds / 60) + ' min';
+      return (Math.round(seconds / 360) / 10) + ' hr';
+    }
+    function dayText(day) {
+      var parts = String(day).split('-');
+      return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    }
+    function plural(n, word) { return compact(n) + ' ' + word + (n === 1 ? '' : 's'); }
+
+    // One measure per chart, one bar per day, a shared zero baseline.
+    function studioChart(title, days, field, unitWord, emptyText) {
+      var box = el('div', 'studio-chart');
+      box.appendChild(el('div', 'studio-chart-title', title));
+      var values = days.map(function (day) { return Number(day[field]) || 0; });
+      var total = values.reduce(function (a, b) { return a + b; }, 0);
+      var most = Math.max.apply(null, values.concat([0]));
+      // Watch time is drawn in whichever unit keeps the numbers readable.
+      var divide = 1, unit = unitWord;
+      if (field === 'seconds') {
+        if (most >= 7200) { divide = 3600; unit = 'hr'; } else if (most >= 120) { divide = 60; unit = 'min'; } else unit = 'sec';
+      }
+      var say = function (value) {
+        if (field !== 'seconds') return value + ' ' + unit + (value === 1 ? '' : 's');
+        return (divide === 1 ? value : Math.round(value / divide * 10) / 10) + ' ' + unit;
+      };
+      box.appendChild(el('div', 'studio-chart-total', (field === 'seconds' ? watchText(total) : plural(total, unitWord)) + ' in the last 28 days'));
+      if (!total) { box.appendChild(el('div', 'studio-chart-empty', emptyText)); return box; }
+
+      var top = most / divide, step = 1;
+      [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 1000000].some(function (size) { step = size; return size * 2 >= top; });
+      top = step * 2;
+      var plot = el('div', 'studio-plot');
+      [0, 1, 2].forEach(function (at) {
+        var line = el('div', 'studio-line');
+        line.style.bottom = (at * 50) + '%';
+        line.appendChild(el('span', '', compact(step * at)));
+        plot.appendChild(line);
+      });
+      var bars = el('div', 'studio-bars'), tip = el('div', 'studio-tip');
+      var show = function (col, at) {
+        bars.querySelectorAll('.on').forEach(function (other) { other.classList.remove('on'); });
+        col.classList.add('on');
+        tip.textContent = '';
+        tip.appendChild(el('b', '', say(values[at])));
+        tip.appendChild(document.createTextNode(dayText(days[at].day)));
+        tip.style.display = 'block';
+        var middle = col.offsetLeft + col.offsetWidth / 2, half = tip.offsetWidth / 2;
+        tip.style.left = Math.max(half - 34, Math.min(plot.offsetWidth - half, middle)) + 'px';
+      };
+      var hide = function () { tip.style.display = 'none'; bars.querySelectorAll('.on').forEach(function (other) { other.classList.remove('on'); }); };
+      values.forEach(function (value, at) {
+        var col = el('button', 'studio-col');
+        col.type = 'button';
+        col.setAttribute('aria-label', dayText(days[at].day) + ': ' + say(value));
+        var bar = el('span', 'studio-bar');
+        bar.style.height = value ? Math.max(2, value / divide / top * 100) + '%' : '0';
+        col.appendChild(bar);
+        col.addEventListener('pointerenter', function () { show(col, at); });
+        col.addEventListener('focus', function () { show(col, at); });
+        col.addEventListener('click', function () { show(col, at); });
+        col.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+        col.addEventListener('blur', hide);
+        bars.appendChild(col);
+      });
+      plot.appendChild(bars);
+      plot.appendChild(tip);
+      box.appendChild(plot);
+      var axis = el('div', 'studio-axis');
+      axis.appendChild(el('span', '', dayText(days[0].day)));
+      axis.appendChild(el('span', '', 'Today'));
+      box.appendChild(axis);
+      // The same numbers as a list, for anyone who would rather read than hover.
+      var toggle = el('button', 'studio-numbers-btn', 'Show the numbers');
+      toggle.type = 'button';
+      var list = el('div', 'studio-numbers');
+      days.slice().reverse().forEach(function (day, at) {
+        var row = el('div');
+        row.appendChild(el('span', '', dayText(day.day)));
+        row.appendChild(el('span', '', say(values[values.length - 1 - at])));
+        list.appendChild(row);
+      });
+      toggle.addEventListener('click', function () {
+        toggle.textContent = list.classList.toggle('open') ? 'Hide the numbers' : 'Show the numbers';
+      });
+      box.appendChild(toggle);
+      box.appendChild(list);
+      return box;
+    }
+
+    // What is on the server joined with what is on this device.
+    function studioUploads() {
+      var rows = [], seen = {};
+      ((studioData && studioData.posts) || []).forEach(function (post) {
+        seen[post.kind + ':' + post.local_id] = true;
+        var local = findOwn(post.kind, post.local_id);
+        rows.push({ kind: post.kind, id: post.local_id, title: post.title, picture: post.picture_url || (local && local.picture) || '',
+                    created: Date.parse(post.created_at) || 0, visibility: post.visibility || 'public', category: post.category || 'Other',
+                    description: post.description || '', views: post.views, likes: post.likes, comments: post.comments, seconds: post.seconds, online: true });
+      });
+      [['video', ownVideos], ['cut', userCuts]].forEach(function (pair) {
+        pair[1].forEach(function (item) {
+          if (seen[pair[0] + ':' + item.id]) return;
+          var made = item.created || Number(String(item.id || '').slice(1));
+          rows.push({ kind: pair[0], id: item.id, title: item.title, picture: item.picture || '', created: made > 1e12 ? made : 0,
+                      visibility: (item.details && item.details.visibility) || 'public', category: item.category || 'Other',
+                      description: (item.details && item.details.description) || '',
+                      online: false, gone: !!(studioData && item.online) });
+        });
+      });
+      rows.sort(function (a, b) { return b.created - a.created; });
+      return rows;
+    }
+
+    function studioRow(row, rank) {
+      var line = el('div', 'studio-row');
+      if (rank) line.appendChild(el('div', 'studio-rank', String(rank)));
+      var picture = el('img', 'studio-thumb');
+      picture.alt = '';
+      picture.loading = 'lazy';
+      if (row.picture) picture.src = row.picture;
+      line.appendChild(picture);
+      var info = el('div', 'studio-info');
+      info.appendChild(el('div', 'studio-title', row.title || 'Untitled'));
+      if (rank) {
+        info.appendChild(el('div', 'studio-meta', plural(row.views, 'view') + ' • ' + watchText(row.seconds) + ' watched'));
+        line.appendChild(info);
+        return line;
+      }
+      var when = row.created ? new Date(row.created).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      info.appendChild(el('div', 'studio-meta', (row.kind === 'cut' ? 'Cut' : 'Video') + ' • ' + VISIBLE[row.visibility] + (when ? ' • ' + when : '')));
+      if (row.online) {
+        info.appendChild(el('div', 'studio-meta', plural(row.views, 'view') + ' • ' + plural(row.likes, 'like') + ' • ' +
+                                                  plural(row.comments, 'comment') + ' • ' + watchText(row.seconds) + ' watched'));
+      } else {
+        info.appendChild(el('div', 'studio-meta studio-flag', !studioData ? 'Numbers are not available right now.'
+          : row.gone ? 'No longer online. It is only on this device now.' : 'On this device only. It has not been saved online yet.'));
+      }
+      var buttons = el('div', 'studio-row-buttons');
+      var edit = el('button', 'studio-small', 'Edit');
+      edit.type = 'button';
+      edit.addEventListener('click', function () { studioEdit(row); });
+      var remove = el('button', 'studio-small danger', 'Delete');
+      remove.type = 'button';
+      remove.addEventListener('click', function () { studioDelete(row); });
+      buttons.appendChild(edit);
+      buttons.appendChild(remove);
+      info.appendChild(buttons);
+      line.appendChild(info);
+      return line;
+    }
+
+    function renderStudio() {
+      studioBody.textContent = '';
+      var data = studioData;
+      if (data) {
+        var posts = data.posts || [], sum = function (field) { return posts.reduce(function (a, post) { return a + (Number(post[field]) || 0); }, 0); };
+        var videos = posts.filter(function (post) { return post.kind === 'video'; }).length;
+        var tiles = el('div', 'studio-tiles');
+        [[compact(sum('views')), 'Views'], [compact(data.subscribers || 0), 'Subscribers'], [watchText(sum('seconds')), 'Watch time'],
+         [compact(sum('likes')), 'Likes'], [compact(sum('comments')), 'Comments'],
+         [videos + ' / ' + (posts.length - videos), 'Videos / cuts online']].forEach(function (pair) {
+          var tile = el('div', 'studio-tile');
+          tile.appendChild(el('div', 'studio-tile-value', pair[0]));
+          tile.appendChild(el('div', 'studio-tile-label', pair[1]));
+          tiles.appendChild(tile);
+        });
+        studioBody.appendChild(el('div', 'studio-heading', 'Your channel, all time'));
+        studioBody.appendChild(tiles);
+
+        studioBody.appendChild(el('div', 'studio-heading', 'Last 28 days'));
+        var days = data.days || [];
+        studioBody.appendChild(studioChart('Views per day', days, 'views', 'view', 'No views in the last 28 days.'));
+        studioBody.appendChild(studioChart('Watch time per day', days, 'seconds', 'sec', 'No watch time in the last 28 days.'));
+        studioBody.appendChild(studioChart('New subscribers per day', days, 'subscribers', 'subscriber', 'No new subscribers in the last 28 days.'));
+        studioBody.appendChild(el('div', 'studio-sub', 'New subscribers counts people who subscribed that day and still are. Your own views of your posts are never counted.'));
+
+        studioBody.appendChild(el('div', 'studio-heading', 'Most popular'));
+        var best = studioUploads().filter(function (row) { return row.online && row.views > 0; })
+          .sort(function (a, b) { return b.views - a.views || b.seconds - a.seconds; }).slice(0, 5);
+        if (!best.length) studioBody.appendChild(el('div', 'studio-empty', 'Nothing has been viewed yet. Your most watched videos and cuts will be listed here.'));
+        best.forEach(function (row, at) { studioBody.appendChild(studioRow(row, at + 1)); });
+      }
+
+      var uploads = studioUploads();
+      studioBody.appendChild(el('div', 'studio-heading', 'Your uploads' + (uploads.length ? ' (' + uploads.length + ')' : '')));
+      if (!uploads.length) {
+        studioBody.appendChild(el('div', 'studio-empty', 'You have not uploaded anything yet. Press the + button to add your first video or cut.'));
+      }
+      uploads.slice(0, studioShown).forEach(function (row) { studioBody.appendChild(studioRow(row)); });
+      if (uploads.length > studioShown) {
+        var more = el('button', 'studio-small studio-more', 'Show more');
+        more.type = 'button';
+        more.addEventListener('click', function () { studioShown += 20; renderStudio(); });
+        studioBody.appendChild(more);
+      }
+    }
+
+    function studioSkeleton() {
+      studioBody.textContent = '';
+      var tiles = el('div', 'studio-tiles');
+      for (var i = 0; i < 6; i++) tiles.appendChild(el('div', 'studio-tile studio-skeleton'));
+      studioBody.appendChild(tiles);
+      for (var j = 0; j < 2; j++) {
+        var block = el('div', 'studio-chart studio-skeleton');
+        block.style.height = '170px';
+        block.style.marginTop = '10px';
+        studioBody.appendChild(block);
+      }
+    }
+
+    function loadStudio(keepNote) {
+      if (studioBusy) return;
+      var refresh = document.getElementById('studio-refresh');
+      if (!social().online || !social().studio) {
+        studioData = null;
+        studioSay(isGuest() ? 'Log in to see your channel\'s numbers.'
+          : 'This account is not connected to the online service right now, so there are no numbers to show. Your uploads on this device are listed below.', true);
+        renderStudio();
+        return;
+      }
+      studioBusy = true;
+      refresh.disabled = true;
+      if (keepNote !== true) studioSay('');
+      if (!studioData) studioSkeleton();
+      social().studio().then(function (data) {
+        studioData = data || { posts: [], days: [], subscribers: 0 };
+        if (social().subscribers) social().subscribers[social().uid] = studioData.subscribers || 0;
+        renderStudio();
+      }, function (error) {
+        studioData = null;
+        var missing = error && (error.status === 404 || /schema cache|Could not find|does not exist/i.test(error.message || ''));
+        studioSay(missing ? 'YemStudio needs one more setup step. In Supabase, open SQL Editor, paste the file supabase-studio.sql and press Run. Then press Try again.'
+                          : 'Your numbers could not be loaded. ' + social().explain(error), true, true);
+        renderStudio();
+      }).then(function () { studioBusy = false; refresh.disabled = false; });
+    }
+
+    function openStudio(from) {
+      if (!member()) return;
+      studioFrom = from || 'profile';
+      studioShown = 20;
+      showView('studio');
+      loadStudio();
+    }
+    document.getElementById('open-studio').addEventListener('click', function () { openStudio('profile'); });
+    document.getElementById('studio-refresh').addEventListener('click', function () { loadStudio(); });
+    document.getElementById('studio-back').addEventListener('click', function () {
+      if (studioFrom === 'channel') showChannel(null); else showView('profile');
+    });
+
+    // ----- Editing and deleting an upload -----
+    function closeStudioSheet() { studioSheet.classList.remove('open'); studioCard.textContent = ''; }
+    studioSheet.addEventListener('click', function (e) { if (e.target === studioSheet && !studioSheet.dataset.busy) closeStudioSheet(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && studioSheet.classList.contains('open') && !studioSheet.dataset.busy) closeStudioSheet(); });
+    function sheetButtons(goText, goClass, onGo) {
+      var note = el('div', 'studio-card-note');
+      var row = el('div', 'studio-card-buttons');
+      var cancel = el('button', '', 'Cancel');
+      cancel.type = 'button';
+      cancel.addEventListener('click', closeStudioSheet);
+      var go = el('button', goClass, goText);
+      go.type = 'button';
+      var busy = function (on, text) {
+        go.disabled = cancel.disabled = on;
+        if (on) studioSheet.dataset.busy = '1'; else delete studioSheet.dataset.busy;
+        go.textContent = on ? text : goText;
+      };
+      go.addEventListener('click', function () { note.textContent = ''; onGo(busy, note); });
+      row.appendChild(cancel);
+      row.appendChild(go);
+      studioCard.appendChild(row);
+      studioCard.appendChild(note);
+    }
+    // Puts a changed video back on Home with its new title, category and visibility.
+    function repaintOwnCard(item) {
+      var card = grid.querySelector('.video-card[data-own][data-vid="' + item.id + '"]');
+      if (card) card.replaceWith(createCard(item));
+      paintViews();
+      if (window.refreshSearchIndex) window.refreshSearchIndex();
+    }
+
+    function studioEdit(row) {
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', row.kind === 'cut' ? 'Edit cut' : 'Edit video'));
+      var field = function (labelText, node, id) {
+        var label = el('label', '', labelText);
+        label.htmlFor = node.id = id;
+        studioCard.appendChild(label);
+        studioCard.appendChild(node);
+        return node;
+      };
+      var title = document.createElement('input');
+      title.type = 'text';
+      title.maxLength = 100;
+      title.value = row.title || '';
+      field('Title', title, 'studio-edit-title');
+      var about = null, category = null, visible = null;
+      if (row.kind === 'video') {
+        about = document.createElement('textarea');
+        about.maxLength = 5000;
+        about.value = row.description || '';
+        field('Description', about, 'studio-edit-description');
+        category = document.createElement('select');
+        Array.prototype.forEach.call(document.getElementById('add-category').options, function (option) {
+          category.appendChild(new Option(option.textContent, option.textContent));
+        });
+        if (!Array.prototype.some.call(category.options, function (option) { return option.value === row.category; })) category.appendChild(new Option(row.category, row.category));
+        category.value = row.category;
+        field('Category', category, 'studio-edit-category');
+        visible = document.createElement('select');
+        ['public', 'unlisted', 'private'].forEach(function (value) { visible.appendChild(new Option(VISIBLE[value], value)); });
+        visible.value = row.visibility;
+        field('Who can watch', visible, 'studio-edit-visibility');
+      }
+      sheetButtons('Save', 'go', function (busy, note) {
+        var newTitle = title.value.trim();
+        if (!newTitle) { note.textContent = 'A title is needed.'; return; }
+        var changes = { title: newTitle };
+        if (row.kind === 'video') { changes.category = category.value; changes.description = about.value.trim() || null; changes.visibility = visible.value; }
+        busy(true, 'Saving…');
+        var keepLocal = function () {
+          var item = findOwn(row.kind, row.id);
+          if (!item) return;
+          item.title = newTitle;
+          if (row.kind === 'video') {
+            item.category = changes.category;
+            item.details = item.details || freshDetails();
+            item.details.description = changes.description || '';
+            item.details.visibility = changes.visibility;
+            save('videos', ownVideos);
+            repaintOwnCard(item);
+          } else {
+            save('cuts', userCuts);
+            renderCuts();
+            if (window.refreshSearchIndex) window.refreshSearchIndex();
+          }
+        };
+        var online = social().online && social().editPost;
+        var sent = online ? social().editPost(row.kind, row.id, changes).catch(function (error) {
+          // The database has no description/visibility columns yet (supabase-details.sql was not run).
+          if (row.kind !== 'video' || !/column|PGRST204/i.test((error.code || '') + ' ' + (error.message || ''))) throw error;
+          if (changes.visibility !== row.visibility || (changes.description || '') !== (row.description || '')) {
+            throw { status: 400, message: 'Changing the description or who can watch needs supabase-details.sql to be run in Supabase first.' };
+          }
+          return social().editPost(row.kind, row.id, { title: changes.title, category: changes.category });
+        }) : Promise.resolve(false);
+        sent.then(function () {
+          keepLocal();
+          busy(false);
+          closeStudioSheet();
+          studioSay('"' + newTitle + '" was saved.');
+          if (online) { studioBusy = false; loadStudio(true); } else renderStudio();
+        }, function (error) {
+          busy(false);
+          note.textContent = 'Not saved. ' + (/supabase-details/.test(error.message || '') ? error.message : social().explain(error));
+        });
+      });
+      studioSheet.classList.add('open');
+      title.focus();
+    }
+
+    function forgetClip(id) {
+      if (typeof sessionVideos[id] === 'string' && /^blob:/.test(sessionVideos[id])) { try { URL.revokeObjectURL(sessionVideos[id]); } catch (err) {} }
+      delete sessionVideos[id];
+      delete sessionBlobs[id];
+      openClips().then(function (db) { db.transaction('clips', 'readwrite').objectStore('clips')['delete'](storeKey('clip-' + id)); }).catch(function () {});
+    }
+    function studioDelete(row) {
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', row.kind === 'cut' ? 'Delete this cut?' : 'Delete this video?'));
+      studioCard.appendChild(el('p', '', '"' + (row.title || 'Untitled') + '" will be removed for everyone, together with its likes, comments and views. This cannot be undone.'));
+      sheetButtons('Delete', 'del', function (busy, note) {
+        busy(true, 'Deleting…');
+        var online = social().online && social().deletePost;
+        (online ? social().deletePost(row.kind, row.id) : Promise.resolve(null)).then(function (result) {
+          var list = row.kind === 'video' ? ownVideos : userCuts;
+          for (var i = list.length - 1; i >= 0; i--) if (list[i].id === row.id) list.splice(i, 1);
+          save(row.kind === 'video' ? 'videos' : 'cuts', list);
+          forgetClip(row.id);
+          if (row.kind === 'video') {
+            var card = grid.querySelector('.video-card[data-own][data-vid="' + row.id + '"]');
+            if (card) card.remove();
+          } else renderCuts();
+          if (window.refreshSearchIndex) window.refreshSearchIndex();
+          if (studioData) studioData.posts = (studioData.posts || []).filter(function (post) { return !(post.kind === row.kind && post.local_id === row.id); });
+          busy(false);
+          closeStudioSheet();
+          studioSay('"' + (row.title || 'Untitled') + '" was deleted.' +
+                    (result && result.filesLeft ? ' Its record is gone, but the stored file could not be removed; it can be deleted in Supabase under Storage.' : ''), !!(result && result.filesLeft));
+          if (online) { studioBusy = false; loadStudio(true); } else renderStudio();
+        }, function (error) {
+          busy(false);
+          note.textContent = 'Not deleted. ' + social().explain(error);
+        });
+      });
+      studioSheet.classList.add('open');
+    }
+
     document.getElementById('open-channel').addEventListener('click', function () { showChannel(null); });
     document.getElementById('library-chips').addEventListener('click', function (e) {
       if (!e.target.dataset || !e.target.dataset.lib) return;
@@ -11093,7 +11656,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 i');
+      line(true, 'App version 2026-12-15 j');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -11135,6 +11698,9 @@
         return asMe('/rest/v1/yv_reports?limit=1&select=content').then(function () { line(true, 'Reports are set up.'); },
           function (error) { line(false, 'Reports (run supabase-reports.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_subscriber_counts', { method: 'POST', body: { ids: [] } }); })
+      .then(function () { line(true, 'YemStudio (channel numbers, watch time, subscriber totals) is set up.'); },
+            function (error) { line(false, 'YemStudio (run supabase-studio.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_push_key', { method: 'POST', body: {} }); })
       .then(function (key) { line(!!key, key ? 'Push notifications are set up.' : 'Push: the database is ready, but the yv-push function has not run yet. Deploy it in Supabase, then switch phone notifications on.'); },
             function (error) { line(false, 'Push (run supabase-push.sql in Supabase): ' + why(error)); })
@@ -11234,7 +11800,14 @@
       currentRow.className += ' current';
       currentRow.id = 'accounts-current';
       addMeta(currentRow, mine.handle);
-      addMeta(currentRow, '0 subscribers');
+      // The real subscriber total, once the database has answered (nothing is shown before that).
+      if (account && account.uid) {
+        var total = social.subscribers[account.uid];
+        if (total !== undefined) addMeta(currentRow, total + (total === 1 ? ' subscriber' : ' subscribers'));
+        social.loadSubscribers([account.uid]).then(function () {
+          if (accountsDim.classList.contains('open') && social.subscribers[account.uid] !== total) openAccounts();
+        }, function () {});
+      }
       currentRow.insertAdjacentHTML('beforeend', CHECK);
       document.getElementById('accounts-current').replaceWith(currentRow);
 
@@ -11249,7 +11822,7 @@
         others.appendChild(email);
         var row = accountRow(channelOf(other.id), 'button');
         var loggedIn = ready.indexOf(other.id) !== -1;
-        addMeta(row, loggedIn ? '0 subscribers' : 'Logged out - tap to log in');
+        if (!loggedIn) addMeta(row, 'Logged out - tap to log in');
         row.addEventListener('click', function () {
           if (loggedIn) signIn(other.id);
           else { closeAccounts(); openAuth('login', other.email); }
@@ -11388,6 +11961,82 @@
         if (!viewProblemShown) { viewProblemShown = true; social.toast('Views are not being counted: ' + social.explain(error)); }
       });
     };
+    // ----- Watch time: seconds of real watching, sent in small batches -----
+    // Only for posts made by real accounts, and never for your own (the database checks both again).
+    var watchWaiting = {}, watchOff = false, watchTimer = null;
+    function sendWatch() {
+      watchTimer = null;
+      if (!cloud || watchOff) { watchWaiting = {}; return; }
+      Object.keys(watchWaiting).forEach(function (key) {
+        var secs = Math.min(120, watchWaiting[key]);
+        delete watchWaiting[key];
+        if (secs < 1) return;
+        var sent = online ? asMe('/rest/v1/rpc/yv_watch_time', { method: 'POST', body: { key: key, secs: secs } })
+                          : cloudCall('/rest/v1/rpc/yv_watch_time', { method: 'POST', body: { key: key, secs: secs, device: deviceId() } });
+        sent.catch(function (error) {
+          // The database has not been given supabase-studio.sql yet: stop asking during this visit.
+          // The owner is told in YemStudio and in the connection check, not every viewer.
+          if (error && (error.status === 404 || /schema cache|Could not find/i.test(error.message || ''))) watchOff = true;
+        });
+      });
+    }
+    social.watched = function (key, seconds, now) {
+      if (!cloud || watchOff || !/^(video|cut):[0-9a-f-]{36}:/.test(key)) return;
+      if (online && key.split(':')[1] === account.uid) return;
+      if (seconds) watchWaiting[key] = (watchWaiting[key] || 0) + seconds;
+      if (now) { clearTimeout(watchTimer); sendWatch(); }
+      else if (!watchTimer) watchTimer = setTimeout(sendWatch, 15000);
+    };
+    window.addEventListener('pagehide', function () { clearTimeout(watchTimer); sendWatch(); });
+
+    // ----- Subscriber totals (real ones, from the database) -----
+    social.subscribers = {};
+    social.loadSubscribers = function (ids) {
+      ids = (ids || []).filter(function (id, at, all) { return /^[0-9a-f-]{36}$/.test(id || '') && all.indexOf(id) === at; }).slice(0, 200);
+      if (!cloud || !ids.length) return Promise.resolve();
+      return cloudCall('/rest/v1/rpc/yv_subscriber_counts', { method: 'POST', body: { ids: ids } }).then(function (rows) {
+        (rows || []).forEach(function (row) { social.subscribers[row.channel] = row.subscribers; });
+      });
+    };
+
+    // ----- YemStudio: a creator's own numbers, and changing or deleting their posts -----
+    social.studio = function () {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return asMe('/rest/v1/rpc/yv_studio', { method: 'POST', body: {} });
+    };
+    function ownPostPath(kind, localId) {
+      return '/rest/v1/yv_posts?owner=eq.' + account.uid + '&kind=eq.' + kind + '&local_id=eq.' + encodeURIComponent(localId);
+    }
+    // changes: any of title, category, description, visibility. Resolves with true when a row was changed.
+    social.editPost = function (kind, localId, changes) {
+      if (!online) return Promise.resolve(false);
+      return asMe(ownPostPath(kind, localId), { method: 'PATCH', body: changes, prefer: 'return=representation' }).then(function (rows) {
+        return !!(rows && rows.length);
+      });
+    };
+    // Removes the post's row (its likes, comments and views go with it) and then its files.
+    social.deletePost = function (kind, localId) {
+      if (!online) return Promise.resolve(false);
+      var files = [];
+      return asMe(ownPostPath(kind, localId), { method: 'DELETE', prefer: 'return=representation' }).then(function (rows) {
+        (rows || []).forEach(function (row) {
+          [row.picture_url, row.video_url].forEach(function (url) {
+            var at = (url || '').indexOf('/object/public/' + MEDIA + '/');
+            if (at !== -1) files.push(decodeURIComponent(url.slice(at + ('/object/public/' + MEDIA + '/').length).split('?')[0]));
+          });
+        });
+        if (!files.length) return { removed: !!(rows && rows.length), filesLeft: false };
+        return cloudToken(account.id).then(function (token) {
+          return fetch(YEM_SUPABASE.url + '/storage/v1/object/' + MEDIA, {
+            method: 'DELETE',
+            headers: { apikey: YEM_SUPABASE.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prefixes: files })
+          });
+        }).then(function (response) { return { removed: true, filesLeft: !response.ok }; },
+                function () { return { removed: true, filesLeft: true }; });
+      });
+    };
+
     // ----- Push: notifications that arrive even when YemVideo is closed -----
     // The browser gives this device a push address; it is saved for the logged-in account, and
     // the yv-push function on Supabase sends to it whenever a notification is made.

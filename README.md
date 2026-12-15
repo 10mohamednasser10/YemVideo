@@ -60,3 +60,7 @@ A shared video link (`…/YemVideo/v/<name>`) shows the video's picture and titl
 ## Video details
 
 The "Add details" page (visibility, audience, description, location, paid promotion, comments, AI use, tags) needs `supabase-details.sql` to be run once. Private videos are hidden by the database itself; comments-off and made-for-kids are enforced there too.
+
+## YemStudio (creator dashboard)
+
+Profile > YemStudio (or Analytics on your own channel) shows a channel's real numbers: views, subscribers, watch time, likes and comments, three 28-day charts, the most viewed posts, and every upload with Edit and Delete. Setup: run `supabase-studio.sql` once. All numbers are counted in the database for the logged-in owner only (`yv_studio`); watch time is written only through `yv_watch_time`, which caps what one person can add and ignores a creator's own watching. Deleting a post also removes its likes, comments, views, watch time and stored files. Channels built into the app have no account behind them, so they show no subscriber number.

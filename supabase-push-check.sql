@@ -42,4 +42,4 @@ begin
   end if;
 end $$;
 
-select what, result from yv_push_report order by step, what desc;
+select what || ' => ' || result as report from yv_push_report order by step, what desc;

@@ -549,7 +549,7 @@
     bottom: 0;
     width: 100%;
     padding: 30px 10px 10px;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+    text-shadow: 0 1px 3px black;
   }
   
   .cut-title {
@@ -736,15 +736,7 @@
     to { transform: scale(1.25) translateY(-4%); }
   }
   
-  .cut-shade {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 45%;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
-    pointer-events: none;
-  }
+  .cut-shade { display: none; }
   
   .cut-progress {
     position: absolute;
@@ -4385,7 +4377,7 @@
   .list-box { max-height: 46vh; overflow-y: auto; margin: 0 -16px; }
   .list-check { width: 20px; height: 20px; border: 2px solid #aaaaaa; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: black; font-size: 14px; font-weight: 700; }
   .list-row.on .list-check { background: white; border-color: white; }
-  .playlists-empty { display: flex; flex-direction: column; align-items: center; padding: 28px 16px; }
+  .playlists-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 230px); min-height: calc(100dvh - 230px); padding: 16px; }
   .playlists-empty svg { width: 160px; height: 160px; }
   .playlists-empty .studio-empty { padding: 4px 0 14px; }
   .playlists-empty .form-button { margin-top: 0; padding: 0 20px; border-radius: 20px; }
@@ -6796,6 +6788,66 @@
     ];
     var userCuts = load('cuts', []);          // remixes you made
     var cutState = load('cut-state', {});     // { id: { like, dislike, save } }
+    // ----- Big videos are kept online in several parts (the storage takes 50 MB per file) -----
+    // Their address ends in #yvparts=<how many>&size=<bytes>&part=<bytes per part>&type=<kind of file>.
+    var PARTS = /#yvparts=(\d+)&size=(\d+)&part=(\d+)&type=([^&]+)$/;
+    function partsOf(url) {
+      var m = PARTS.exec(typeof url === 'string' ? url : '');
+      return m ? { first: url.split('#')[0], count: +m[1], size: +m[2], part: +m[3], type: decodeURIComponent(m[4]) } : null;
+    }
+    function partUrl(info, at) { return info.first.replace(/\.p0$/, '.p' + at); }
+    window.yemParts = { of: partsOf, url: partUrl };
+    // The app's background helper (sw.js) joins the parts while the video plays, so it starts at once and can be skipped through.
+    var streamReady = null;
+    function streamWorker() {
+      if (streamReady) return streamReady;
+      if (!navigator.serviceWorker || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+      var late = new Promise(function (resolve, reject) { setTimeout(function () { reject(new Error('slow')); }, 4000); });
+      streamReady = Promise.race([navigator.serviceWorker.register('sw.js'), late]).then(function () {
+        return new Promise(function (resolve) {
+          var tries = 0;
+          (function ask() {
+            if (++tries > 16) { resolve(false); return; }
+            if (!navigator.serviceWorker.controller) { setTimeout(ask, 250); return; }
+            fetch('yv-stream?ping=1').then(function (answer) { if (answer.status === 204) resolve(true); else setTimeout(ask, 250); },
+                                           function () { setTimeout(ask, 250); });
+          })();
+        });
+      }).catch(function () { return false; }).then(function (ok) { if (!ok) streamReady = null; return ok; });
+      return streamReady;
+    }
+    // Without the helper: every part is fetched and joined before playing.
+    var wholeFiles = {};
+    function wholeFile(url, tell) {
+      var info = partsOf(url);
+      if (!info) return fetch(url).then(function (response) { if (!response.ok) throw new Error('missing'); return response.blob(); });
+      if (wholeFiles[url]) return wholeFiles[url];
+      var pieces = [], next = Promise.resolve();
+      for (var at = 0; at < info.count; at++) (function (at) {
+        next = next.then(function () { return fetch(partUrl(info, at)); }).then(function (response) {
+          if (!response.ok) throw new Error('missing');
+          return response.blob();
+        }).then(function (blob) { pieces.push(blob); if (tell) tell(Math.round((at + 1) / info.count * 100)); });
+      })(at);
+      wholeFiles[url] = next.then(function () { return new Blob(pieces, { type: info.type }); });
+      wholeFiles[url].catch(function () { delete wholeFiles[url]; });
+      return wholeFiles[url];
+    }
+    // Gives a <video> its clip, whether it is one file or several parts. tell(percent or -1) is for the slow way.
+    function setSource(media, url, tell) {
+      var info = partsOf(url);
+      if (!info) { media.src = url; return; }
+      var give = function (address) {
+        var going = !media.paused || media.dataset.going === '1';
+        media.src = address;
+        if (going) { var attempt = media.play(); if (attempt && attempt.catch) attempt.catch(function () {}); }
+      };
+      streamWorker().then(function (ok) {
+        if (ok) { give('yv-stream?u=' + encodeURIComponent(info.first) + '&n=' + info.count + '&size=' + info.size + '&part=' + info.part + '&type=' + encodeURIComponent(info.type)); return; }
+        return wholeFile(url, tell).then(function (blob) { give(URL.createObjectURL(blob)); });
+      }).catch(function () { if (tell) tell(-1); });
+    }
+
     var sessionVideos = {};                   // clips ready to play on this device, by video or cut id
 
     // The clip of each video and cut you post is also kept in the browser's own storage, so it
@@ -6976,7 +7028,7 @@
       var media;
       if (source) {
         media = el('video', 'cut-media');
-        media.src = source;
+        setSource(media, source);
         media.loop = true;
         media.playsInline = true;
         media.poster = cutPicture(cut);
@@ -7903,7 +7955,7 @@
       setKind(camKind);
       resetDetails();
       document.getElementById('detail-size').textContent = item.size > 50 * 1024 * 1024
-        ? 'This clip is ' + Math.round(item.size / 1048576) + ' MB. The online storage takes clips up to 50 MB, so other people will see its picture and title but will not be able to play it. A shorter or lower-quality clip will upload.'
+        ? 'This clip is ' + Math.round(item.size / 1048576) + ' MB. Clips over 50 MB are saved online in several parts, so the upload takes longer. Keep YemVideo open until it says "Saved online".'
         : '';
       document.getElementById('detail-time').textContent = item.video ? formatDuration(item.duration || 0) : '';
       cam.classList.add('reviewing');
@@ -8964,7 +9016,11 @@
       var media;
       if (source || liveOwner) {
         media = el('video', 'cut-media');
-        if (source) media.src = source;
+        if (source) setSource(media, source, function (done) {
+          if (watchCard !== card) return;
+          document.getElementById('watch-note').textContent = done < 0 ? 'This video could not be loaded. Check your connection and open it again.'
+            : done < 100 ? 'Loading this large video… ' + done + '%' : '';
+        });
         media.playsInline = true;
         if (picture) media.poster = picture.src;
         media.style.objectFit = 'contain';
@@ -9208,6 +9264,7 @@
         e.stopPropagation();
         show();
         if (!real) { castSay('This video has no file to send to a TV.'); return; }
+        if (/yv-stream\?/.test(media.currentSrc || media.src || '')) { castSay('This video is stored in several parts, which a TV cannot play directly.'); return; }
         if (!/^https?:/.test(media.currentSrc || media.src || '')) { castSay('This video is still on this device only. Once it is saved online it can be sent to a TV.'); return; }
         if (media.remote && media.remote.prompt) {
           media.remote.prompt().catch(function (error) {
@@ -9412,10 +9469,7 @@
           var source = sessionVideos[card.dataset.vid] || card.dataset.video;
           if (!kept && !source) { say('This video has no file to download.'); return; }
           say('Downloading...');
-          (kept ? Promise.resolve(kept) : fetch(source).then(function (response) {
-            if (!response.ok) throw new Error('missing');
-            return response.blob();
-          })).then(function (blob) {
+          (kept ? Promise.resolve(kept) : wholeFile(source)).then(function (blob) {
             var link = document.createElement('a'), address = URL.createObjectURL(blob);
             link.href = address;
             link.download = (title.replace(/[\\/:*?"<>|]+/g, ' ').trim().replace(/\.+$/, '') || 'video') + (/webm/.test(blob.type) ? '.webm' : '.mp4');
@@ -9493,10 +9547,7 @@
           var kept = sessionBlobs[cut.id], source = sessionVideos[cut.id] || cut.video;
           if (!kept && !source) { say('This cut has no file to download.'); return; }
           say('Downloading...');
-          (kept ? Promise.resolve(kept) : fetch(source).then(function (response) {
-            if (!response.ok) throw new Error('missing');
-            return response.blob();
-          })).then(function (blob) {
+          (kept ? Promise.resolve(kept) : wholeFile(source)).then(function (blob) {
             var link = document.createElement('a'), address = URL.createObjectURL(blob);
             link.href = address;
             link.download = (String(cut.title || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().replace(/\.+$/, '') || 'cut') + (/webm/.test(blob.type) ? '.webm' : '.mp4');
@@ -12321,6 +12372,19 @@
         });
       });
     }
+    // A clip over the storage's limit for one file goes up as several smaller files, one after the other.
+    var PART_SIZE = 45 * 1024 * 1024;
+    function uploadParts(folder, clip, token) {
+      var count = Math.ceil(clip.size / PART_SIZE), first = '', next = Promise.resolve();
+      for (var at = 0; at < count; at++) (function (at) {
+        next = next.then(function () {
+          return uploadFile(folder + '.p' + at, clip.slice(at * PART_SIZE, (at + 1) * PART_SIZE, 'application/octet-stream'), token);
+        }).then(function (url) { if (!at) first = url; });
+      })(at);
+      return next.then(function () {
+        return first + '#yvparts=' + count + '&size=' + clip.size + '&part=' + PART_SIZE + '&type=' + encodeURIComponent((clip.type || 'video/mp4').split(';')[0] || 'video/mp4');
+      });
+    }
     function blobFrom(url) {
       if (!url) return Promise.resolve(null);
       if (typeof url !== 'string') return Promise.resolve(url);   // already a file
@@ -12349,7 +12413,7 @@
           return blobFrom(app.clipOf(data.id));
         }).then(function (clip) {
           if (!clip) return '';
-          if (clip.size > MEDIA_LIMIT) { skipped = 'The clip is over 50 MB, so only its picture and title are online.'; return ''; }
+          if (clip.size > MEDIA_LIMIT) return uploadParts(folder, clip, token);
           return uploadFile(folder + '.' + extensionOf(clip), clip, token);
         }).then(function (url) {
           videoUrl = url;
@@ -12628,7 +12692,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-16 c');
+      line(true, 'App version 2026-12-16 d');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -13154,7 +13218,9 @@
       var files = [];
       return asMe(ownPostPath(kind, localId), { method: 'DELETE', prefer: 'return=representation' }).then(function (rows) {
         (rows || []).forEach(function (row) {
-          [row.picture_url, row.video_url].forEach(function (url) {
+          var urls = [row.picture_url], parts = window.yemParts.of(row.video_url);
+          if (parts) for (var n = 0; n < parts.count; n++) urls.push(window.yemParts.url(parts, n)); else urls.push(row.video_url);
+          urls.forEach(function (url) {
             var at = (url || '').indexOf('/object/public/' + MEDIA + '/');
             if (at !== -1) files.push(decodeURIComponent(url.slice(at + ('/object/public/' + MEDIA + '/').length).split('?')[0]));
           });

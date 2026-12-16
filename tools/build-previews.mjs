@@ -83,7 +83,7 @@ if (!samplesOnly) {
     const slug = post.owner + '_' + post.local_id;
     if (!/^[A-Za-z0-9_-]+$/.test(slug)) return;
     const picture = /^https:\/\//.test(post.picture_url || '') ? post.picture_url : '';
-    const video = /^https:\/\//.test(post.video_url || '') ? post.video_url : '';
+    const video = /^https:\/\//.test(post.video_url || '') && !/#yvparts=/.test(post.video_url) ? post.video_url : '';
     pages[slug] = page(slug, post.title || 'Video', names[post.owner] || '', picture || SITE + 'icons/icon-512.png', !!picture, video);
     credits[slug] = credit(slug, post.title || 'Video', names[post.owner] || '');
   });

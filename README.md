@@ -81,3 +81,7 @@ Run `supabase-comments.sql` first (if you have not yet), then `supabase-communit
 To get the phone notification wording for "sent you a video", redeploy the push function with the newest `supabase/functions/yv-push/index.ts`.
 
 The comment sheet in Cuts now shrinks the clip to the top while comments are open, with Top/Newest sorting and an emoji row.
+
+## Videos larger than 50 MB
+
+The storage takes at most 50 MB per file, so a larger clip is uploaded as several 45 MB parts (`….p0`, `….p1`, …). The app's service worker (`sw.js`) joins them while the video plays, so it starts straight away and can be skipped through; a browser without a service worker downloads all parts first. Deleting the video removes every part. The total space is still whatever the Supabase plan gives (1 GB on the free plan).

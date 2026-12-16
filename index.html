@@ -4351,14 +4351,90 @@
     padding: 0;
   }
 
+  /* ----- Community posts, playlists, sending to a friend ----- */
+  .channel-tabs { overflow-x: auto; scrollbar-width: none; }
+  .channel-tabs::-webkit-scrollbar { display: none; }
+  .channel-tab { flex-shrink: 0; }
+  .post-maker .comment-form { padding-bottom: 4px; }
+  .post-tools { display: flex; gap: 8px; padding: 0 16px 8px; }
+  .post-preview { display: none; margin: 0 16px 8px; position: relative; }
+  .post-preview.open { display: block; }
+  .post-preview img { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; }
+  .post-preview button { position: absolute; top: 6px; left: 6px; height: 28px; background: rgba(0, 0, 0, 0.7); border: 0; border-radius: 14px; color: white; font: inherit; font-size: 12px; padding: 0 10px; cursor: pointer; }
+  .post-poll-maker { display: none; flex-direction: column; gap: 6px; padding: 0 16px 10px; }
+  .post-poll-maker.open { display: flex; }
+  .post-poll-maker .form-input { height: 36px; }
+  .post-poll-maker .search-clear { align-self: flex-start; }
+  .post-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .post-head .comment-delete { align-self: auto; }
+  .post-image { display: block; width: 100%; max-height: 420px; object-fit: contain; background: #111111; border-radius: 8px; margin-top: 8px; }
+  .poll { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .poll-choice { position: relative; overflow: hidden; display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 38px; align-items: center; background: none; border: 1px solid #4a4a4a; border-radius: 8px; padding: 6px 12px; color: white; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+  .poll-choice:disabled { cursor: default; }
+  .poll-choice.mine { border-color: white; }
+  .poll-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #3a3a3a; }
+  .poll-choice.mine .poll-fill { background: #4d4d4d; }
+  .poll-choice span { position: relative; overflow-wrap: anywhere; }
+  .poll-choice .poll-share { flex-shrink: 0; color: #dddddd; }
+  .poll-total { color: #aaaaaa; font-size: 0.8rem; }
+  .list-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; padding: 8px 16px; color: white; font: inherit; text-align: left; cursor: pointer; }
+  .list-row:hover, .list-row:focus-visible { background: #1f1f1f; outline: none; }
+  .list-row .studio-thumb { width: 112px; }
+  .list-row .cut-avatar { flex-shrink: 0; }
+  .list-row .studio-small { flex-shrink: 0; }
+  .list-box { max-height: 46vh; overflow-y: auto; margin: 0 -16px; }
+  .list-check { width: 20px; height: 20px; border: 2px solid #aaaaaa; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: black; font-size: 14px; font-weight: 700; }
+  .list-row.on .list-check { background: white; border-color: white; }
+  .playlist-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 10px; }
+
+  /* ----- Cut comments: the clip shrinks to the top while the sheet is open ----- */
+  .cut-player .comment-sheet { height: 70%; background: #181818; }
+  .comment-grip { width: 40px; height: 4px; border-radius: 2px; background: #5a5a5a; margin: 8px auto 0; flex-shrink: 0; }
+  .cut-player .comment-head { position: relative; padding: 10px 8px 10px 16px; border-bottom: 1px solid #2c2c2c; }
+  #comment-heading small { color: #aaaaaa; font-size: 0.8rem; font-weight: 400; margin-left: 8px; }
+  .comment-head-buttons { display: flex; align-items: center; }
+  .comment-head-btn { width: 40px; height: 40px; background: none; border: 0; padding: 8px; cursor: pointer; }
+  .comment-head-btn svg { width: 24px; height: 24px; display: block; }
+  .comment-sort-menu { position: absolute; top: 6px; right: 52px; z-index: 5; min-width: 210px; background: #3a3a3a; border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); display: none; flex-direction: column; }
+  .comment-sort-menu.open { display: flex; }
+  .comment-sort-menu button { background: none; border: 0; padding: 9px 14px; text-align: left; color: white; font: inherit; cursor: pointer; }
+  .comment-sort-menu button.on { background: #505050; }
+  .comment-sort-menu b { display: block; font-size: 0.95rem; font-weight: 500; }
+  .comment-sort-menu small { display: block; color: #bbbbbb; font-size: 0.72rem; font-weight: 400; }
+  .cut-player .comment-list { padding-top: 6px; }
+  .sheet-form { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px 10px; border-top: 1px solid #2c2c2c; }
+  .sheet-field { flex: 1; min-width: 0; display: flex; align-items: center; background: #2a2a2a; border-radius: 18px; padding-right: 6px; }
+  .sheet-field .form-input { flex: 1; min-width: 0; height: 36px; background: none; border: 0; border-radius: 18px; padding: 0 12px; font-size: 14px; }
+  .sheet-field .form-input:focus { outline: none; }
+  .sheet-gif { background: none; border: 1.5px solid #cccccc; border-radius: 4px; color: #cccccc; font: inherit; font-size: 9px; font-weight: 700; line-height: 1; padding: 2px 3px; cursor: pointer; }
+  .sheet-send { width: 36px; height: 36px; border-radius: 50%; background: #ff0033; border: 0; padding: 7px; cursor: pointer; flex-shrink: 0; }
+  .sheet-send svg { width: 22px; height: 22px; display: block; }
+  .sheet-send:disabled { opacity: 0.5; }
+  .sheet-me { width: 28px; height: 28px; font-size: 13px; flex-shrink: 0; }
+  .sheet-emoji { flex-basis: 100%; display: flex; justify-content: space-between; }
+  .sheet-emoji button { background: none; border: 0; font-size: 22px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+  /* The avatar, GIF, send arrow and emoji row appear once the box is being written in. */
+  .sheet-form:not(.writing) .sheet-me, .sheet-form:not(.writing) .sheet-gif, .sheet-form:not(.writing) .sheet-send, .sheet-form:not(.writing) .sheet-emoji { display: none; }
+
+  .cut-media { transition: height 0.3s ease, top 0.3s ease; }
+  .cut-player.comments-open .cut-feed { overflow: hidden; }
+  .cut-player.comments-open .cut-slide { background-color: black; }
+  .cut-player.comments-open .cut-slide > .cut-media { top: 4%; height: 24%; object-fit: contain; animation: none; }
+  .cut-player.comments-open .cut-slide > *:not(.cut-media) { opacity: 0; pointer-events: none; }
+  .cut-player.comments-open > .cut-leave, .cut-player.comments-open > .cut-back, .cut-player.comments-open > .cut-menu { display: none; }
+  .cut-player.comments-open .cut-toast { top: 10px; bottom: auto; width: 94%; max-width: 94%; background: #f1f1f1; color: #0f0f0f; text-align: left; z-index: 6; }
+  @media (prefers-reduced-motion: reduce) { .cut-media { transition: none; } }
+
   /* ----- Comment threads ----- */
   .comment-pinned { color: #aaaaaa; font-size: 0.75rem; font-weight: 600; margin-bottom: 2px; }
   .comment-actions { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
   .comment-like, .comment-act { background: none; border: 0; padding: 4px 0; color: #aaaaaa; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
   .comment-like { display: flex; align-items: center; gap: 5px; }
   .comment-like svg { width: 16px; height: 16px; }
-  .comment-like.on { color: #ff4e45; }
-  .comment-like.on svg { fill: #ff4e45; }
+  .comment-like.on { color: white; }
+  .comment-like.on svg { fill: white; }
+  .comment-reply-btn { display: flex; align-items: center; gap: 5px; }
+  .comment-reply-btn svg { width: 16px; height: 16px; }
   .comment-like:disabled, .comment-act:disabled { opacity: 0.5; }
   .comment-thread { margin-left: 44px; }
   .comment-thread.folded { display: none; }
@@ -5103,6 +5179,7 @@
       <button class="library-chip" type="button" data-lib="savedVideos">Saved videos</button>
       <button class="library-chip" type="button" data-lib="saved">Saved cuts</button>
       <button class="library-chip" type="button" data-lib="liked">Liked cuts</button>
+      <button class="library-chip" type="button" data-lib="playlists">Playlists</button>
     </div>
     <div class="library-row">
       <div class="library-thumb"><img class="thumbnail" id="library-picture" alt=""></div>
@@ -5171,6 +5248,19 @@
       <div id="studio-body"></div>
     </div>
   </div>
+  <div class="view" id="view-playlists">
+    <div class="studio-wrap">
+      <div class="studio-top">
+        <button class="search-btn" id="playlists-back" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+        </button>
+        <div class="studio-name" id="playlists-title">Playlists</div>
+        <button class="studio-refresh" id="playlists-new" type="button">New playlist</button>
+      </div>
+      <div class="studio-note" id="playlists-note" role="status"></div>
+      <div id="playlists-body"></div>
+    </div>
+  </div>
   <div class="studio-sheet" id="studio-sheet"><div class="studio-card" id="studio-card" role="dialog" aria-modal="true"></div></div>
 
   <div class="view" id="view-channel">
@@ -5213,6 +5303,7 @@
       <button class="channel-tab" type="button" data-tab="home">Home</button>
       <button class="channel-tab" type="button" data-tab="cuts">Cuts</button>
       <button class="channel-tab" type="button" data-tab="posts">Posts</button>
+      <button class="channel-tab" type="button" data-tab="playlists">Playlists</button>
       <button class="channel-tab" type="button" data-tab="community" id="community-tab">Community</button>
       <div class="channel-tab-line" id="channel-tab-line"></div>
     </div>
@@ -5230,12 +5321,25 @@
       <div class="channel-cuts" id="channel-cuts"></div>
     </div>
     <div class="channel-panel" data-panel="posts">
-      <form class="comment-form" id="post-form">
-        <input class="form-input" id="post-input" type="text" maxlength="200" placeholder="Write a post" autocomplete="off">
-        <button class="form-button" type="submit">Post</button>
+      <form class="post-maker" id="post-form">
+        <div class="comment-form">
+          <input class="form-input" id="post-input" type="text" maxlength="1000" placeholder="Write a post" autocomplete="off">
+          <button class="form-button" type="submit">Post</button>
+        </div>
+        <div class="post-tools">
+          <button class="search-clear" id="post-picture-btn" type="button">Add picture</button>
+          <button class="search-clear" id="post-poll-btn" type="button">Add poll</button>
+          <input id="post-picture-file" type="file" accept="image/*" hidden>
+        </div>
+        <div class="post-preview" id="post-preview"></div>
+        <div class="post-poll-maker" id="post-poll-maker"></div>
       </form>
       <div class="view-note" id="channel-posts-note"></div>
       <div id="channel-posts"></div>
+    </div>
+    <div class="channel-panel" data-panel="playlists">
+      <div class="view-note" id="channel-playlists-note"></div>
+      <div id="channel-playlists"></div>
     </div>
     <div class="channel-panel" data-panel="community">
       <div class="game-card community-card" id="community-card">
@@ -5246,7 +5350,7 @@
         </div>
       </div>
       <form class="comment-form" id="community-form">
-        <input class="form-input" id="community-input" type="text" maxlength="200" placeholder="Say something to the community" autocomplete="off">
+        <input class="form-input" id="community-input" type="text" maxlength="500" placeholder="Say something to the community" autocomplete="off">
         <button class="form-button" type="submit">Send</button>
       </form>
       <div class="view-note" id="community-note"></div>
@@ -5319,16 +5423,34 @@
     <div class="cut-empty" id="cut-empty"></div>
     <div class="cut-toast" id="cut-toast"></div>
     <div class="comment-sheet" id="comment-sheet">
+      <div class="comment-grip" aria-hidden="true"></div>
       <div class="comment-head">
-        <span id="comment-heading">Comments</span>
-        <button class="search-clear" id="comment-close" type="button">Close</button>
+        <span id="comment-heading" data-style="sheet">Comments</span>
+        <span class="comment-head-buttons">
+          <button class="comment-head-btn" id="comment-sort" type="button" aria-label="Sort comments" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="16" x2="20" y2="16"></line><circle cx="15" cy="8" r="2.4" fill="#1f1f1f"></circle><circle cx="9" cy="16" r="2.4" fill="#1f1f1f"></circle></svg>
+          </button>
+          <button class="comment-head-btn" id="comment-close" type="button" aria-label="Close comments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+          </button>
+        </span>
+        <div class="comment-sort-menu" id="comment-sort-menu" role="menu">
+          <button type="button" role="menuitemradio" data-sort="top"><b>Top</b><small>Most liked comments first</small></button>
+          <button type="button" role="menuitemradio" data-sort="new"><b>Newest</b><small>Most recent comments first</small></button>
+        </div>
       </div>
-      <div class="comment-list" id="comment-list"></div>
+      <div class="comment-list" id="comment-list" data-sort="top"></div>
       <div class="gif-tray" id="gif-tray-cut"></div>
-      <form class="comment-form" id="comment-form">
-        <input class="form-input" id="comment-input" type="text" maxlength="200" placeholder="Add a comment" autocomplete="off">
-        <button class="search-clear gif-btn" id="gif-btn-cut" type="button">GIF</button>
-        <button class="form-button" type="submit">Send</button>
+      <form class="comment-form sheet-form" id="comment-form">
+        <div class="channel-avatar-sm cut-avatar sheet-me" id="comment-me" aria-hidden="true"></div>
+        <div class="sheet-field">
+          <input class="form-input" id="comment-input" type="text" maxlength="200" placeholder="Comment..." autocomplete="off">
+          <button class="gif-btn sheet-gif" id="gif-btn-cut" type="button">GIF</button>
+        </div>
+        <button class="sheet-send" type="submit" aria-label="Send comment">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l15 8-15 8 3-8z" fill="white"></path></svg>
+        </button>
+        <div class="sheet-emoji" id="comment-emoji"></div>
       </form>
     </div>
   </div>
@@ -5958,7 +6080,7 @@
       if (n.kind === 'like') return 'like';
       if (n.kind === 'comment' || n.kind === 'reply' || n.kind === 'mention') return 'comment';
       if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'subscribe') return 'subscribe';
-      if (n.kind === 'new_post') return n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
+      if (n.kind === 'new_post' || n.kind === 'share') return n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
       if (/^You subscribed/.test(n.text)) return 'subscribe';
       if (/^Your (video|cut) is live/.test(n.text)) return 'live';
       if (n.target && n.target.type === 'cut') return 'cut';
@@ -5983,6 +6105,7 @@
           : n.kind === 'friend_request' ? n.name + ' sent you a friend request'
           : n.kind === 'subscribe' ? n.name + ' subscribed to your channel'
           : n.kind === 'new_post' ? n.name + ' posted a new ' + what
+          : n.kind === 'share' ? n.name + ' sent you a ' + what
           : n.kind === 'reply' ? n.name + ' replied to your comment'
           : n.kind === 'mention' ? n.name + ' mentioned you in a comment'
           : n.kind === 'friend_accepted' ? n.name + ' accepted your friend request'
@@ -6193,7 +6316,7 @@
         item.classList.toggle('active', item.dataset.view === name);
       });
       document.body.classList.toggle('no-categories', name !== 'home');
-      document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio');
+      document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio' || name === 'playlists');
       if (name !== 'watch') stopWatch();
       if (name === 'home' && !document.getElementById('search-status').classList.contains('show')) applyCategory();
       if (name === 'cuts') openPlayer(startCut);
@@ -6406,7 +6529,8 @@
     }
     // One comment list, used under videos and in the cuts player.
     // ----- Comment threads: replies, likes, pins and @mentions -----
-    var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7-4.300-9.300-8.700C1 8.500 2.700 5 6 5c1.900 0 3.200 1 4 2.200h4C14.800 6 16.100 5 18 5c3.300 0 5 3.500 3.300 6.800C19 16.200 12 20.500 12 20.500z" transform="translate(-0 0)"></path></svg>';
+    var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3zm0 0l4-7c1.500 0 2.500 1 2.500 2.500 0 .800-.300 2.300-.700 3.500H19a2 2 0 0 1 2 2.300l-1.200 7A2 2 0 0 1 17.800 20H7"></path></svg>';
+    var REPLY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"></path><line x1="8" y1="9.500" x2="16" y2="9.500"></line><line x1="8" y1="12.500" x2="14" y2="12.500"></line></svg>';
     var replyTo = null;                 // { key, id, name } while a reply is being written
     var COMMENT_FORMS = { 'watch-comments': ['watch-comment-form', 'watch-comment-input'], 'comment-list': ['comment-form', 'comment-input'] };
     function replyBar(form) {
@@ -6492,8 +6616,11 @@
             }, function (error) { complain(service.explain(error)); }).then(function () { like.disabled = false; });
           });
           actions.appendChild(like);
-          var reply = el('button', 'comment-act', 'Reply');
+          var reply = el('button', 'comment-act comment-reply-btn');
           reply.type = 'button';
+          reply.innerHTML = REPLY_ICON;
+          reply.setAttribute('aria-label', 'Reply');
+          reply.appendChild(el('span', '', 'Reply'));
           reply.addEventListener('click', function () {
             if (!member()) return;
             replyTo = { key: key, id: (root || comment).id, name: comment.name };
@@ -6540,7 +6667,16 @@
       service.comments(key).then(function (list) {
         if (box.dataset.key !== key) return;
         var total = list.total === undefined ? list.length : list.total;
-        heading.textContent = 'Comments (' + total + ')';
+        if (heading.dataset.style === 'sheet') {
+          heading.textContent = 'Comments';
+          heading.appendChild(el('small', '', compact(total)));
+        } else heading.textContent = 'Comments (' + total + ')';
+        // Top: most liked first. Newest: by time. A pinned comment stays first either way.
+        if (box.dataset.sort === 'top') {
+          list.sort(function (a, b) {
+            return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.likes - a.likes || new Date(b.created_at) - new Date(a.created_at);
+          });
+        }
         box.textContent = '';
         if (!list.length) box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
         if (replyTo && replyTo.key === key && !list.some(function (comment) { return comment.id === replyTo.id; })) { replyTo = null; paintReplyBars(); }
@@ -6573,14 +6709,15 @@
       var button = form.querySelector('button[type="submit"]');
       var parent = replyTo && replyTo.key === key ? replyTo.id : null;
       form.dataset.busy = '1';
-      if (button) { button.disabled = true; button.dataset.label = button.textContent; button.textContent = 'Sending…'; }
+      var worded = button && !button.querySelector('svg');
+      if (button) { button.disabled = true; if (worded) { button.dataset.label = button.textContent; button.textContent = 'Sending…'; } }
       social().addComment(key, value, parent).then(function () {
         if (parent && replyTo && replyTo.id === parent) replyTo = null;
         paintReplyBars();
         done();
       }, function (error) { complain(social().explain(error)); }).then(function () {
         delete form.dataset.busy;
-        if (button) { button.disabled = false; button.textContent = button.dataset.label; }
+        if (button) { button.disabled = false; if (worded) button.textContent = button.dataset.label; }
       });
     }
     // Typing @ and a few letters offers matching channels; choosing one writes its handle.
@@ -6974,9 +7111,10 @@
       return slide;
     }
 
-    function shareCut(cut) {
+    function shareCut(cut, direct) {
       var link = location.href.split('#')[0] + '#cut-' + cut.id;
       var info = { title: cut.title, text: cut.title + ' — on YemVideo', url: link };
+      if (!direct && offerFriends(cutKey(cut), cut.title, function () { shareCut(cut, true); })) return;
       if (navigator.share) {
         navigator.share(info).catch(function (err) {
           if (err && err.name !== 'AbortError') copyLink(link);
@@ -7244,12 +7382,70 @@
     function showComments(cut) {
       commentCut = cut;
       renderComments();
+      paintOwnAvatar(document.getElementById('comment-me'));
       commentSheet.classList.add('open');
+      player.classList.add('comments-open');     // the clip shrinks to the top and keeps playing
     }
 
     function closeComments() {
       if (commentSheet) commentSheet.classList.remove('open');
+      player.classList.remove('comments-open');
+      var sortMenu = document.getElementById('comment-sort-menu');
+      if (sortMenu) sortMenu.classList.remove('open');
+      var writing = document.getElementById('comment-form');
+      if (writing) writing.classList.remove('writing');
     }
+    // A tap on the small clip above the sheet closes the comments.
+    player.addEventListener('click', function (e) {
+      if (!player.classList.contains('comments-open') || commentSheet.contains(e.target)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      closeComments();
+    }, true);
+
+    // Top or Newest.
+    (function () {
+      var menu = document.getElementById('comment-sort-menu'), button = document.getElementById('comment-sort');
+      function paint() {
+        Array.prototype.forEach.call(menu.children, function (item) {
+          var on = item.dataset.sort === commentList.dataset.sort;
+          item.classList.toggle('on', on);
+          item.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+      }
+      button.addEventListener('click', function () {
+        paint();
+        button.setAttribute('aria-expanded', menu.classList.toggle('open') ? 'true' : 'false');
+      });
+      menu.addEventListener('click', function (e) {
+        var item = e.target.closest('button');
+        if (!item) return;
+        commentList.dataset.sort = item.dataset.sort;
+        menu.classList.remove('open');
+        button.setAttribute('aria-expanded', 'false');
+        if (commentCut) renderComments();
+      });
+      commentSheet.addEventListener('click', function (e) {
+        if (!menu.contains(e.target) && !button.contains(e.target)) menu.classList.remove('open');
+      });
+      // The quick emoji row writes into the comment box without closing the keyboard.
+      var form = document.getElementById('comment-form'), row = document.getElementById('comment-emoji');
+      ['\u2764\uFE0F', '\uD83D\uDE02', '\uD83C\uDF89', '\uD83D\uDE22', '\uD83D\uDE2E', '\uD83D\uDE05', '\uD83D\uDE0A'].forEach(function (emoji) {
+        var key = el('button', '', emoji);
+        key.type = 'button';
+        key.setAttribute('aria-label', 'Add ' + emoji);
+        key.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        key.addEventListener('click', function () {
+          if (commentInput.value.length + emoji.length <= commentInput.maxLength) commentInput.value += emoji;
+          commentInput.focus();
+        });
+        row.appendChild(key);
+      });
+      commentInput.addEventListener('focus', function () { form.classList.add('writing'); });
+      form.addEventListener('focusout', function () {
+        setTimeout(function () { if (!form.contains(document.activeElement) && !commentInput.value) form.classList.remove('writing'); }, 150);
+      });
+    })();
 
     document.getElementById('comment-close').addEventListener('click', closeComments);
     document.getElementById('comment-form').addEventListener('submit', function (e) {
@@ -7264,9 +7460,12 @@
       var typed = typeof value === 'string';
       sendComment(cutKey(commentCut), value, document.getElementById('comment-form'), showToast, function () {
         if (typed) commentInput.value = '';
+        // A new comment is easiest to find at the top: switch to Newest so it is first.
+        commentList.dataset.sort = 'new';
         renderComments();
         commentList.scrollTop = 0;
         refreshSlides();
+        showToast('Comment added');
       });
     }
     setupGifTray('gif-tray-cut', 'gif-btn-cut', addCutComment, showToast);
@@ -8684,11 +8883,11 @@
       var actions = document.getElementById('watch-actions');
       actions.textContent = '';
       [['like', likes ? compact(likes) : 'Like', liked], ['dislike', 'Dislike', !!state.dislike],
-       ['save', state.save ? 'Saved' : 'Save', !!state.save], ['share', 'Share', false]].forEach(function (item) {
+       ['save', state.save ? 'Saved' : 'Save', !!state.save], ['share', 'Share', false], ['playlist', 'Playlist', false]].forEach(function (item) {
         var button = el('button', 'watch-action ' + item[0] + (item[2] ? ' on' : ''));
         button.type = 'button';
         button.dataset.action = item[0];
-        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[item[0]] + '</svg>';
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[item[0]] || PLAYLIST_ICON) + '</svg>';
         button.appendChild(el('span', '', item[1]));
         actions.appendChild(button);
       });
@@ -9223,8 +9422,10 @@
             say('Download started');
           }, function () { say('The video could not be downloaded.'); });
         });
+        add(PLAYLIST_ICON, 'Save to playlist', function () { openPlaylistPicker(cardEntry(card)); });
         add(MENU_ICONS.share, 'Share', function () {
           var link = videoLink(card);
+          if (offerFriends(cardKey(card), title, function () { plainShare(title, link, say); })) return;
           if (navigator.share) navigator.share({ title: title, url: link }).catch(function () {});
           else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(
             function () { say('Link copied.'); }, function () { say('Could not copy the link here.'); });
@@ -9275,6 +9476,9 @@
           openPlayer(cutHidden(cut) ? (next ? next.dataset.id : null) : cut.id);
         }
         list.textContent = '';
+        add(PLAYLIST_ICON, 'Save to playlist', function () {
+          openPlaylistPicker({ content: key, title: cut.title, picture: /^https?:/.test(cut.picture || '') ? cut.picture : '' });
+        });
         add(ICONS.save, state.save ? 'Remove from saved cuts' : 'Save cut', function () {
           state.save = !state.save;
           save('cut-state', cutState);
@@ -9430,10 +9634,12 @@
       var key = videoKey(watchCard);
       var state = videoState[key] || (videoState[key] = {});
       var action = button.dataset.action;
+      if (action === 'playlist') { openPlaylistPicker(cardEntry(watchCard)); return; }
       if (action === 'share') {
         var link = videoLink(watchCard);
         var title = document.getElementById('watch-title').textContent;
         var note = document.getElementById('watch-note');
+        if (offerFriends(cardKey(watchCard), title, function () { plainShare(title, link, function (text) { note.textContent = text; }); })) return;
         if (navigator.share) {
           navigator.share({ title: title, url: link }).catch(function () {});
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -9698,15 +9904,12 @@
     var profileDescription = load('description', '');
     var profileDescriptionInput = document.getElementById('profile-description');
     var channelInfo = {
-      'YemVideo': { about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.',
-                    community: [['Sami', 'Loved the travel video. Where should the next trip be?'], ['Noor', 'Please bring back more of the old classics!']] },
+      'YemVideo': { about: 'The official YemVideo channel. Travel, classics and the best of the platform, picked by our team.' },
       'AnimeZone': { about: 'Anime rankings, fight breakdowns and episode reviews. New videos every week.' },
       'BlockBuilder': { about: 'Bloxd.io gameplay, tips and builds. A fan channel, not run by the makers of the game.' },
-      'ProGamer': { about: 'Challenges, hard levels and budget setup guides for players who want to get better.',
-                    community: [['Khalid', 'That budget setup guide saved me a lot of money.'], ['Maya', 'Which level should the next challenge be on?']] },
+      'ProGamer': { about: 'Challenges, hard levels and budget setup guides for players who want to get better.' },
       'StreamHub': { about: 'Live streams most nights. Come chat and play along with the community.' },
-      'Football Daily': { about: 'Goals, highlights and match talk from leagues around the world, every day.',
-                    community: [['Omar', 'What a match last night!'], ['Lina', 'Who is everyone supporting this season?']] },
+      'Football Daily': { about: 'Goals, highlights and match talk from leagues around the world, every day.' },
       'LaughBox': { about: 'Funny clips and pet moments to brighten your day.' }
     };
     var channelShown = null;      // null means your own channel
@@ -9843,7 +10046,14 @@
       }
 
       // A community only shows when its owner made it public. The owner always sees their own.
-      var hasCommunity = own || !!info.community;
+      var hasCommunity = own || (!!ownerId && communityOpen[ownerId] === true);
+      if (!own && ownerId && communityOpen[ownerId] === undefined && social().communityOpen) {
+        communityOpen[ownerId] = false;
+        social().communityOpen(ownerId).then(function (open) {
+          communityOpen[ownerId] = open;
+          if (open && channelShown === name) renderChannel();
+        }, function () { delete communityOpen[ownerId]; });
+      }
       document.getElementById('community-tab').style.display = hasCommunity ? '' : 'none';
       if (!hasCommunity && channelTab === 'community') channelTab = 'home';
 
@@ -9879,42 +10089,19 @@
       document.getElementById('channel-cuts-note').textContent = cutList.length ? '' :
         (own ? 'Remix a cut and it will show up here.' : 'No cuts yet.');
 
-      // Posts tab
-      var posts = own ? ownPosts : [];
+      // Posts, Playlists and Community come from the online database.
       document.getElementById('post-form').style.display = own ? '' : 'none';
-      var postsBox = document.getElementById('channel-posts');
-      postsBox.textContent = '';
-      posts.forEach(function (text) {
-        var post = el('div', 'post');
-        post.appendChild(el('div', 'channel-name', '@' + name));
-        post.appendChild(el('div', 'comment-text', text));
-        postsBox.appendChild(post);
-      });
-      document.getElementById('channel-posts-note').textContent = posts.length ? '' : 'No posts yet.';
-
-      // Community tab
+      loadChannelPosts(ownerId, own, name);
+      loadChannelPlaylists(ownerId, own, name);
       document.getElementById('community-card').classList.toggle('open', own);
       if (own) {
         document.getElementById('community-status').textContent = communityPublic ? 'Your community is public' : 'Your community is private';
         document.getElementById('community-help').textContent = communityPublic
-          ? 'The Community tab shows on your channel for everyone.'
+          ? 'The Community tab shows on your channel for everyone, and people can write in it.'
           : 'Only you can see this tab. Make it public to show it on your channel.';
         document.getElementById('community-toggle').textContent = communityPublic ? 'Make private' : 'Make public';
       }
-      var mine = communityPosts[own ? '' : name] || [];
-      var messages = mine.concat(own ? [] : (info.community || []));
-      var communityBox = document.getElementById('community-list');
-      communityBox.textContent = '';
-      messages.forEach(function (entry) {
-        var row = el('div', 'comment-row');
-        row.appendChild(commentAvatar(entry));
-        var body = el('div', 'video-info');
-        body.appendChild(el('div', 'channel-name', '@' + (entry[2] ? profileName : entry[0])));
-        body.appendChild(el('div', 'comment-text', entry[1]));
-        row.appendChild(body);
-        communityBox.appendChild(row);
-      });
-      document.getElementById('community-note').textContent = messages.length ? '' : 'No messages yet. Be the first to say something.';
+      loadChannelMessages(ownerId, own);
     }
 
     // Slides the underline under the chosen tab.
@@ -10053,16 +10240,255 @@
       channelSort = e.target.dataset.sort;
       renderChannel();
     });
+    // ----- Community posts: text, a picture, a poll -----
+    var communityOpen = {};             // channel id -> whether its owner shows the community
+    var postPicture = '', pollOn = false;
+    var PLAYLIST_ICON = '<line x1="3" y1="6" x2="15" y2="6"></line><line x1="3" y1="12" x2="15" y2="12"></line><line x1="3" y1="18" x2="11" y2="18"></line><path d="M16 14l6 3.500-6 3.500z" fill="currentColor"></path>';
+    function channelStill(ownerId, own) { return (channelShown === null) === own && channelOwnerId(channelShown) === ownerId; }
+    function setupMissing(error) { return !!error && (error.status === 404 || /schema cache|Could not find|does not exist/i.test(error.message || '')); }
+    function fitPicture(file, most, done, failed) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var scale = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        done(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); failed(); };
+      img.src = url;
+    }
+    function paintPostMaker() {
+      var preview = document.getElementById('post-preview');
+      preview.textContent = '';
+      preview.classList.toggle('open', !!postPicture);
+      if (postPicture) {
+        var img = el('img');
+        img.alt = 'The picture for this post';
+        img.src = postPicture;
+        preview.appendChild(img);
+        var drop = el('button', '', 'Remove');
+        drop.type = 'button';
+        drop.addEventListener('click', function () { postPicture = ''; paintPostMaker(); });
+        preview.appendChild(drop);
+      }
+      document.getElementById('post-picture-btn').textContent = postPicture ? 'Change picture' : 'Add picture';
+      document.getElementById('post-poll-btn').textContent = pollOn ? 'Remove poll' : 'Add poll';
+      document.getElementById('post-poll-maker').classList.toggle('open', pollOn);
+    }
+    function pollChoiceInput() {
+      var maker = document.getElementById('post-poll-maker');
+      var count = maker.querySelectorAll('input').length;
+      var input = el('input', 'form-input');
+      input.type = 'text';
+      input.maxLength = 80;
+      input.placeholder = 'Choice ' + (count + 1);
+      input.setAttribute('aria-label', 'Poll choice ' + (count + 1));
+      maker.insertBefore(input, maker.querySelector('button'));
+      var more = maker.querySelector('button');
+      if (more) more.style.display = count + 1 >= 5 ? 'none' : '';
+    }
+    document.getElementById('post-poll-btn').addEventListener('click', function () {
+      pollOn = !pollOn;
+      var maker = document.getElementById('post-poll-maker');
+      maker.textContent = '';
+      if (pollOn) {
+        var more = el('button', 'search-clear', 'Add a choice');
+        more.type = 'button';
+        more.addEventListener('click', pollChoiceInput);
+        maker.appendChild(more);
+        pollChoiceInput();
+        pollChoiceInput();
+      }
+      paintPostMaker();
+    });
+    document.getElementById('post-picture-btn').addEventListener('click', function () { document.getElementById('post-picture-file').click(); });
+    document.getElementById('post-picture-file').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      if (!file) return;
+      fitPicture(file, 1280, function (data) { postPicture = data; paintPostMaker(); },
+        function () { document.getElementById('channel-posts-note').textContent = 'That picture could not be opened.'; });
+    });
+
+    function postCard(post, name, ownerId, own) {
+      var card = el('div', 'post');
+      var head = el('div', 'post-head');
+      head.appendChild(el('div', 'channel-name', '@' + name + (post.created_at ? ' · ' + longAgo(post.created_at) : '')));
+      if (post.mine) {
+        var remove = el('button', 'comment-delete', 'Delete');
+        remove.type = 'button';
+        remove.addEventListener('click', function () {
+          remove.disabled = true;
+          social().deletePostCard(post.id).then(function () { loadChannelPosts(ownerId, own, name); }, function (error) {
+            remove.disabled = false;
+            document.getElementById('channel-posts-note').textContent = social().explain(error);
+          });
+        });
+        head.appendChild(remove);
+      }
+      card.appendChild(head);
+      if (post.body) card.appendChild(el('div', 'comment-text', post.body));
+      if (post.image) {
+        var img = el('img', 'post-image');
+        img.alt = 'Picture in this post';
+        img.loading = 'lazy';
+        img.src = post.image;
+        card.appendChild(img);
+      }
+      if (post.poll) {
+        var poll = el('div', 'poll');
+        var total = post.poll.votes.reduce(function (a, b) { return a + b; }, 0);
+        // Results show once you voted (or it is your own poll); before that, only the choices.
+        var open = post.poll.mine >= 0 || post.mine;
+        post.poll.choices.forEach(function (text, at) {
+          var choice = el('button', 'poll-choice' + (post.poll.mine === at ? ' mine' : ''));
+          choice.type = 'button';
+          var share = total ? Math.round(post.poll.votes[at] / total * 100) : 0;
+          if (open) {
+            var fill = el('span', 'poll-fill');
+            fill.style.width = share + '%';
+            choice.appendChild(fill);
+          }
+          choice.appendChild(el('span', '', text));
+          if (open) choice.appendChild(el('span', 'poll-share', share + '%'));
+          choice.setAttribute('aria-label', text + (open ? ', ' + share + ' percent' : '') + (post.poll.mine === at ? ', your vote' : ''));
+          if (post.mine) choice.disabled = true;
+          choice.addEventListener('click', function () {
+            if (!member()) return;
+            poll.querySelectorAll('button').forEach(function (other) { other.disabled = true; });
+            social().vote(post.id, post.poll.mine === at ? -1 : at).then(function () { loadChannelPosts(ownerId, own, name); }, function (error) {
+              document.getElementById('channel-posts-note').textContent = social().explain(error);
+              loadChannelPosts(ownerId, own, name);
+            });
+          });
+          poll.appendChild(choice);
+        });
+        poll.appendChild(el('div', 'poll-total', total + (total === 1 ? ' vote' : ' votes') +
+          (post.mine ? '' : post.poll.mine >= 0 ? ' · tap your choice again to take it back' : ' · vote to see the results')));
+        card.appendChild(poll);
+      }
+      return card;
+    }
+    // Posts written before posts were online (kept only on this device) are sent up once.
+    var postsMoving = false;
+    function moveOldPosts(done) {
+      if (postsMoving || !ownPosts.length || !social().online || !social().addPost) return false;
+      postsMoving = true;
+      var next = Promise.resolve();
+      ownPosts.slice().reverse().forEach(function (text) {
+        next = next.then(function () { return social().addPost({ body: String(text) }); });
+      });
+      next.then(function () { ownPosts = []; save('posts', ownPosts); }).catch(function () {}).then(function () { postsMoving = false; done(); });
+      return true;
+    }
+    function loadChannelPosts(ownerId, own, name) {
+      var box = document.getElementById('channel-posts'), note = document.getElementById('channel-posts-note');
+      var local = function (why) {
+        // Not online: your posts written on this device are still shown, and it says why nobody else sees them.
+        box.textContent = '';
+        if (own) ownPosts.forEach(function (text) { box.appendChild(postCard({ body: text }, name, ownerId, own)); });
+        note.textContent = why || (box.children.length ? '' : 'No posts yet.');
+      };
+      if (!ownerId || !social().posts) {
+        local(own && ownPosts.length ? 'These posts are only on this device. Log in with an online account to share them.' : '');
+        return;
+      }
+      if (own && moveOldPosts(function () { if (channelStill(ownerId, own)) loadChannelPosts(ownerId, own, name); })) return;
+      social().posts(ownerId).then(function (posts) {
+        if (!channelStill(ownerId, own)) return;
+        box.textContent = '';
+        posts.forEach(function (post) { box.appendChild(postCard(post, name, ownerId, own)); });
+        note.textContent = posts.length ? '' : 'No posts yet.';
+      }, function (error) {
+        if (!channelStill(ownerId, own)) return;
+        local(setupMissing(error) ? (own ? 'Posts need one more setup step: run supabase-community.sql in Supabase.' : 'No posts yet.')
+                                  : 'Posts could not be loaded. ' + social().explain(error));
+      });
+    }
     document.getElementById('post-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var input = document.getElementById('post-input');
-      var text = input.value.trim();
-      if (!text || channelShown !== null) return;
-      ownPosts.unshift(text);
-      save('posts', ownPosts);
-      input.value = '';
-      renderChannel();
+      if (channelShown !== null || !member()) return;
+      var input = document.getElementById('post-input'), note = document.getElementById('channel-posts-note');
+      var text = input.value.trim(), choices = null;
+      if (pollOn) {
+        choices = Array.prototype.map.call(document.querySelectorAll('#post-poll-maker input'), function (box) { return box.value.trim(); })
+          .filter(function (value) { return value; });
+        if (choices.length < 2) { note.textContent = 'A poll needs at least two choices.'; return; }
+      }
+      if (!text && !postPicture && !choices) return;
+      if (!social().online || !social().addPost) { note.textContent = 'Posting needs an online account. Log in again and try once more.'; return; }
+      var button = this.querySelector('button[type="submit"]');
+      button.disabled = true;
+      button.textContent = 'Posting…';
+      var ownerId = channelOwnerId(null);
+      social().addPost({ body: text, image: postPicture, poll: choices }).then(function () {
+        input.value = '';
+        postPicture = '';
+        if (pollOn) document.getElementById('post-poll-btn').click();
+        paintPostMaker();
+        note.textContent = '';
+        loadChannelPosts(ownerId, true, profileName);
+      }, function (error) {
+        note.textContent = 'Not posted. ' + (setupMissing(error) ? 'Posts need one more setup step: run supabase-community.sql in Supabase.' : social().explain(error));
+      }).then(function () { button.disabled = false; button.textContent = 'Post'; });
     });
+
+    // ----- Community messages on a channel -----
+    var messagesMoving = false;
+    function loadChannelMessages(ownerId, own) {
+      var box = document.getElementById('community-list'), note = document.getElementById('community-note');
+      if (!ownerId || !social().messages) {
+        box.textContent = '';
+        note.textContent = own ? 'The community needs an online account. Log in to use it.' : '';
+        return;
+      }
+      // Messages you wrote on your own channel before the community was online go up once.
+      var old = communityPosts[''] || [];
+      if (own && old.length && !messagesMoving && social().online) {
+        messagesMoving = true;
+        var next = Promise.resolve();
+        old.slice().reverse().forEach(function (entry) { next = next.then(function () { return social().addMessage(ownerId, entry[1]); }); });
+        next.then(function () { communityPosts = {}; save('community', communityPosts); }).catch(function () {})
+          .then(function () { messagesMoving = false; if (channelStill(ownerId, own)) loadChannelMessages(ownerId, own); });
+        return;
+      }
+      social().messages(ownerId).then(function (messages) {
+        if (!channelStill(ownerId, own)) return;
+        box.textContent = '';
+        messages.forEach(function (message) {
+          var row = el('div', 'comment-row');
+          var avatar = el('div', 'channel-avatar-sm cut-avatar');
+          paintAvatar(avatar, { avatar: message.avatar || '', accent: message.accent || ACCENTS[0] }, message.name);
+          row.appendChild(avatar);
+          var body = el('div', 'video-info');
+          body.appendChild(el('div', 'channel-name', '@' + message.name + ' · ' + longAgo(message.created_at)));
+          body.appendChild(el('div', 'comment-text', message.body));
+          row.appendChild(body);
+          if (message.removable) {
+            var remove = el('button', 'comment-delete', 'Delete');
+            remove.type = 'button';
+            remove.addEventListener('click', function () {
+              remove.disabled = true;
+              social().deleteMessage(message.id).then(function () { loadChannelMessages(ownerId, own); }, function (error) {
+                remove.disabled = false;
+                note.textContent = social().explain(error);
+              });
+            });
+            row.appendChild(remove);
+          }
+          box.appendChild(row);
+        });
+        note.textContent = messages.length ? '' : 'No messages yet. Be the first to say something.';
+      }, function (error) {
+        if (!channelStill(ownerId, own)) return;
+        box.textContent = '';
+        note.textContent = setupMissing(error) ? 'The community needs one more setup step: run supabase-community.sql in Supabase.'
+                                               : 'Messages could not be loaded. ' + social().explain(error);
+      });
+    }
     document.getElementById('community-toggle').addEventListener('click', function () {
       if (channelShown !== null) return;
       communityPublic = !communityPublic;
@@ -10071,17 +10497,352 @@
     });
     document.getElementById('community-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var input = document.getElementById('community-input');
+      var input = document.getElementById('community-input'), note = document.getElementById('community-note');
       var text = input.value.trim();
       if (!text) return;
       if (!social().need(null)) return;
-      var key = channelShown === null ? '' : channelShown;
-      if (!communityPosts[key]) communityPosts[key] = [];
-      communityPosts[key].unshift([profileName, text, 1]);
-      save('community', communityPosts);
-      input.value = '';
-      renderChannel();
+      var own = channelShown === null, ownerId = channelOwnerId(channelShown);
+      if (!ownerId || !social().addMessage) { note.textContent = 'The community needs an online account.'; return; }
+      var button = this.querySelector('button[type="submit"]');
+      button.disabled = true;
+      social().addMessage(ownerId, text).then(function () {
+        input.value = '';
+        loadChannelMessages(ownerId, own);
+      }, function (error) {
+        note.textContent = 'Not sent. ' + (setupMissing(error) ? 'The community needs one more setup step: run supabase-community.sql in Supabase.' : social().explain(error));
+      }).then(function () { button.disabled = false; });
     });
+
+    // ----- Playlists -----
+    var playlistsFrom = 'profile', playlistsOwner = null, playlistsOwnerName = '', playlistOpen = null;
+    var playlistsBody = document.getElementById('playlists-body'), playlistsNote = document.getElementById('playlists-note');
+    function cardEntry(card) {
+      var img = card.querySelector('.thumbnail-container img'), title = card.querySelector('.video-title');
+      return { content: cardKey(card), title: title ? title.textContent.trim() : '', picture: img && /^https?:/.test(img.src) ? img.src : '' };
+    }
+    function playlistRow(list, onOpen) {
+      var row = el('button', 'list-row');
+      row.type = 'button';
+      var info = el('div', 'studio-info');
+      info.appendChild(el('div', 'studio-title', list.title));
+      info.appendChild(el('div', 'studio-meta', (list.visibility === 'public' ? 'Public' : 'Private') + ' • ' + list.count + (list.count === 1 ? ' video' : ' videos')));
+      row.appendChild(info);
+      row.addEventListener('click', onOpen);
+      return row;
+    }
+    function loadChannelPlaylists(ownerId, own, name) {
+      var box = document.getElementById('channel-playlists'), note = document.getElementById('channel-playlists-note');
+      box.textContent = '';
+      if (!ownerId || !social().playlists) { note.textContent = own ? 'Playlists need an online account.' : 'No playlists yet.'; return; }
+      note.textContent = '';
+      social().playlists(own ? null : ownerId).then(function (lists) {
+        if (!channelStill(ownerId, own)) return;
+        box.textContent = '';
+        lists.forEach(function (list) { box.appendChild(playlistRow(list, function () { openPlaylists(own ? null : ownerId, name, 'channel', list); })); });
+        note.textContent = lists.length ? '' : own ? 'No playlists yet. Use "Save to playlist" on a video to start one.' : 'No public playlists yet.';
+      }, function (error) {
+        if (!channelStill(ownerId, own)) return;
+        note.textContent = setupMissing(error) ? (own ? 'Playlists need one more setup step: run supabase-community.sql in Supabase.' : 'No playlists yet.')
+                                               : 'Playlists could not be loaded. ' + social().explain(error);
+      });
+    }
+    function playlistsSay(text, bad) { playlistsNote.textContent = text || ''; playlistsNote.classList.toggle('bad', !!bad); }
+    // owner null = your own playlists. list = open straight into that playlist.
+    function openPlaylists(owner, ownerName, from, list) {
+      if (owner === null && !member()) return;
+      playlistsFrom = from || 'profile';
+      playlistsOwner = owner;
+      playlistsOwnerName = ownerName || '';
+      playlistOpen = list || null;
+      playlistsBack = list ? 'out' : 'list';
+      showView('playlists');
+      playlistsSay('');
+      if (playlistOpen) renderPlaylist(); else renderPlaylists();
+    }
+    var playlistsBack = 'list';
+    function renderPlaylists() {
+      playlistOpen = null;
+      document.getElementById('playlists-title').textContent = playlistsOwner === null ? 'Your playlists' : playlistsOwnerName + ' playlists';
+      document.getElementById('playlists-new').style.display = playlistsOwner === null ? '' : 'none';
+      playlistsBody.textContent = '';
+      if (!social().online && playlistsOwner === null) { playlistsSay('Playlists need an online account. Log in again to use them.', true); return; }
+      playlistsBody.appendChild(el('div', 'studio-empty', 'Loading…'));
+      social().playlists(playlistsOwner).then(function (lists) {
+        if (playlistOpen || !document.getElementById('view-playlists').classList.contains('active')) return;
+        playlistsBody.textContent = '';
+        if (!lists.length) playlistsBody.appendChild(el('div', 'studio-empty', playlistsOwner === null
+          ? 'No playlists yet. Press New playlist, or use "Save to playlist" on any video.' : 'No public playlists yet.'));
+        lists.forEach(function (list) { playlistsBody.appendChild(playlistRow(list, function () { playlistOpen = list; playlistsBack = 'list'; playlistsSay(''); renderPlaylist(); })); });
+      }, function (error) {
+        playlistsBody.textContent = '';
+        playlistsSay(setupMissing(error) ? 'Playlists need one more setup step. In Supabase, open SQL Editor, paste the file supabase-community.sql and press Run.'
+                                         : 'Playlists could not be loaded. ' + social().explain(error), true);
+      });
+    }
+    function localCard(content) {
+      var found = null;
+      if (content.indexOf('video:') === 0) grid.querySelectorAll('.video-card').forEach(function (card) { if (!found && cardKey(card) === content) found = card; });
+      return found;
+    }
+    function renderPlaylist() {
+      var list = playlistOpen;
+      document.getElementById('playlists-title').textContent = list.title;
+      document.getElementById('playlists-new').style.display = 'none';
+      playlistsBody.textContent = '';
+      playlistsBody.appendChild(el('div', 'studio-empty', 'Loading…'));
+      social().playlistItems(list.id).then(function (items) {
+        if (playlistOpen !== list) return;
+        playlistsBody.textContent = '';
+        playlistsBody.appendChild(el('div', 'studio-sub', (list.visibility === 'public' ? 'Public' : 'Private') + ' • ' + items.length + (items.length === 1 ? ' video' : ' videos')));
+        var tools = el('div', 'playlist-tools');
+        var tool = function (label, run, danger) {
+          var button = el('button', 'studio-small' + (danger ? ' danger' : ''), label);
+          button.type = 'button';
+          button.addEventListener('click', run);
+          tools.appendChild(button);
+        };
+        if (items.length) tool('Play all', function () {
+          // The first one opens; the other videos wait in the queue in the playlist's order.
+          var first = true, opened = false;
+          items.forEach(function (item) {
+            if (first) { opened = openContent(item.content); if (opened) first = false; return; }
+            var card = localCard(item.content);
+            if (card) queueVideo(videoKey(card), false);
+          });
+          if (!opened) playlistsSay('None of these videos can be opened here.', true);
+        });
+        if (list.mine) {
+          tool('Rename', function () { playlistForm(list); });
+          tool(list.visibility === 'public' ? 'Make private' : 'Make public', function () {
+            var to = list.visibility === 'public' ? 'private' : 'public';
+            social().updatePlaylist(list.id, { visibility: to }).then(function () { list.visibility = to; playlistsSay('This playlist is now ' + to + '.'); renderPlaylist(); },
+              function (error) { playlistsSay(social().explain(error), true); });
+          });
+          tool('Delete playlist', function () { playlistDelete(list); }, true);
+        }
+        playlistsBody.appendChild(tools);
+        if (!items.length) playlistsBody.appendChild(el('div', 'studio-empty', 'This playlist is empty.'));
+        items.forEach(function (item) {
+          var card = localCard(item.content), img = card ? card.querySelector('.thumbnail-container img') : null;
+          var row = el('div', 'studio-row');
+          var picture = el('img', 'studio-thumb');
+          picture.alt = '';
+          picture.loading = 'lazy';
+          if (img || item.picture) picture.src = img ? img.src : item.picture;
+          row.appendChild(picture);
+          var info = el('div', 'studio-info');
+          var title = el('button', 'comment-mention studio-title', item.title || 'Untitled');
+          title.type = 'button';
+          title.style.textAlign = 'left';
+          title.style.color = 'white';
+          title.addEventListener('click', function () {
+            if (!openContent(item.content)) playlistsSay('"' + (item.title || 'This video') + '" cannot be opened here. It may be private or deleted.', true);
+          });
+          info.appendChild(title);
+          info.appendChild(el('div', 'studio-meta', item.content.indexOf('cut:') === 0 ? 'Cut' : 'Video'));
+          if (list.mine) {
+            var buttons = el('div', 'studio-row-buttons');
+            var remove = el('button', 'studio-small', 'Remove');
+            remove.type = 'button';
+            remove.addEventListener('click', function () {
+              remove.disabled = true;
+              social().removeFromPlaylist(list.id, item.content).then(function () { list.count = Math.max(0, list.count - 1); renderPlaylist(); },
+                function (error) { remove.disabled = false; playlistsSay(social().explain(error), true); });
+            });
+            buttons.appendChild(remove);
+            info.appendChild(buttons);
+          }
+          row.appendChild(info);
+          playlistsBody.appendChild(row);
+        });
+      }, function (error) {
+        playlistsBody.textContent = '';
+        playlistsSay('This playlist could not be loaded. ' + social().explain(error), true);
+      });
+    }
+    // New playlist (list missing) or rename. after(id) runs once it is saved.
+    function playlistForm(list, after) {
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', list ? 'Rename playlist' : 'New playlist'));
+      var label = el('label', '', 'Name');
+      var title = document.createElement('input');
+      title.type = 'text';
+      title.maxLength = 100;
+      title.value = list ? list.title : '';
+      label.htmlFor = title.id = 'playlist-name';
+      studioCard.appendChild(label);
+      studioCard.appendChild(title);
+      var visible = null;
+      if (!list) {
+        var label2 = el('label', '', 'Who can see it');
+        visible = document.createElement('select');
+        visible.appendChild(new Option('Private (only you)', 'private'));
+        visible.appendChild(new Option('Public (shown on your channel)', 'public'));
+        label2.htmlFor = visible.id = 'playlist-visibility';
+        studioCard.appendChild(label2);
+        studioCard.appendChild(visible);
+      }
+      sheetButtons(list ? 'Save' : 'Create', 'go', function (busy, note) {
+        var name = title.value.trim();
+        if (!name) { note.textContent = 'A name is needed.'; return; }
+        busy(true, 'Saving…');
+        (list ? social().updatePlaylist(list.id, { title: name }) : social().createPlaylist(name, visible.value)).then(function (id) {
+          busy(false);
+          closeStudioSheet();
+          if (list) { list.title = name; renderPlaylist(); }
+          else if (after) after(id);
+          else renderPlaylists();
+        }, function (error) {
+          busy(false);
+          note.textContent = 'Not saved. ' + (setupMissing(error) ? 'Playlists need one more setup step: run supabase-community.sql in Supabase.' : social().explain(error));
+        });
+      });
+      studioSheet.classList.add('open');
+      title.focus();
+    }
+    function playlistDelete(list) {
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Delete this playlist?'));
+      studioCard.appendChild(el('p', '', '"' + list.title + '" will be removed. The videos in it are not deleted.'));
+      sheetButtons('Delete', 'del', function (busy, note) {
+        busy(true, 'Deleting…');
+        social().deletePlaylist(list.id).then(function () {
+          busy(false);
+          closeStudioSheet();
+          if (playlistsBack === 'out') leavePlaylists(); else { renderPlaylists(); playlistsSay('"' + list.title + '" was deleted.'); }
+        }, function (error) { busy(false); note.textContent = 'Not deleted. ' + social().explain(error); });
+      });
+      studioSheet.classList.add('open');
+    }
+    function leavePlaylists() {
+      if (playlistsFrom === 'channel') showChannelTab(playlistsOwner === null ? null : playlistsOwnerName, 'playlists'); else showView('profile');
+    }
+    function showChannelTab(name, tab) { showChannel(name); channelTab = tab; renderChannel(); }
+    document.getElementById('playlists-back').addEventListener('click', function () {
+      if (playlistOpen && playlistsBack === 'list') { playlistsSay(''); renderPlaylists(); } else leavePlaylists();
+    });
+    document.getElementById('playlists-new').addEventListener('click', function () { playlistForm(null); });
+
+    // "Save to playlist": tick the playlists this video belongs in.
+    function openPlaylistPicker(entry) {
+      if (!member()) return;
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Save to playlist'));
+      var box = el('div', 'list-box');
+      box.appendChild(el('div', 'studio-empty', 'Loading…'));
+      studioCard.appendChild(box);
+      var note = el('div', 'studio-card-note');
+      var buttons = el('div', 'studio-card-buttons');
+      var make = el('button', '', 'New playlist');
+      make.type = 'button';
+      make.addEventListener('click', function () {
+        playlistForm(null, function (id) {
+          if (!id) { openPlaylistPicker(entry); return; }
+          social().addToPlaylist(id, entry).then(function () { openPlaylistPicker(entry); }, function () { openPlaylistPicker(entry); });
+        });
+      });
+      var done = el('button', 'go', 'Done');
+      done.type = 'button';
+      done.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(make);
+      buttons.appendChild(done);
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(note);
+      studioSheet.classList.add('open');
+      if (!social().online) { box.textContent = ''; note.textContent = 'Playlists need an online account. Log in again to use them.'; return; }
+      Promise.all([social().playlists(null), social().playlistsWith(entry.content)]).then(function (found) {
+        box.textContent = '';
+        if (!found[0].length) box.appendChild(el('div', 'studio-empty', 'You have no playlists yet. Press New playlist.'));
+        found[0].forEach(function (list) {
+          var on = found[1].indexOf(list.id) !== -1;
+          var row = el('button', 'list-row' + (on ? ' on' : ''));
+          row.type = 'button';
+          row.setAttribute('role', 'checkbox');
+          row.setAttribute('aria-checked', on ? 'true' : 'false');
+          var check = el('span', 'list-check', on ? '✓' : '');
+          row.appendChild(check);
+          var info = el('div', 'studio-info');
+          info.appendChild(el('div', 'studio-title', list.title));
+          info.appendChild(el('div', 'studio-meta', list.visibility === 'public' ? 'Public' : 'Private'));
+          row.appendChild(info);
+          row.addEventListener('click', function () {
+            row.disabled = true;
+            note.textContent = '';
+            (on ? social().removeFromPlaylist(list.id, entry.content) : social().addToPlaylist(list.id, entry)).then(function () {
+              on = !on;
+              row.classList.toggle('on', on);
+              row.setAttribute('aria-checked', on ? 'true' : 'false');
+              check.textContent = on ? '✓' : '';
+            }, function (error) { note.textContent = social().explain(error); }).then(function () { row.disabled = false; });
+          });
+          box.appendChild(row);
+        });
+      }, function (error) {
+        box.textContent = '';
+        note.textContent = setupMissing(error) ? 'Playlists need one more setup step: run supabase-community.sql in Supabase.' : social().explain(error);
+      });
+    }
+
+    // ----- Sending a video or cut to a friend -----
+    function plainShare(title, link, tell) {
+      if (navigator.share) navigator.share({ title: title, url: link }).catch(function () {});
+      else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(
+        function () { tell('Link copied.'); }, function () { tell('Could not copy the link here.'); });
+      else tell('Sharing is not available in this browser.');
+    }
+    // Opens the friends sheet when there is a friend to send to. False means: share the usual way.
+    function offerFriends(content, title, other) {
+      var service = social();
+      var friends = service.online && service.sendToFriend ? (service.friends || []).filter(function (entry) { return entry.status === 'accepted'; }) : [];
+      if (!friends.length || !/^(video|cut):/.test(content)) return false;
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Share'));
+      studioCard.appendChild(el('p', '', title ? '"' + title + '"' : ''));
+      studioCard.appendChild(el('label', '', 'Send to a friend'));
+      var note = el('div', 'studio-card-note');
+      var box = el('div', 'list-box');
+      friends.forEach(function (entry) {
+        var row = el('div', 'list-row');
+        row.style.cursor = 'default';
+        var avatar = el('div', 'channel-avatar-sm cut-avatar');
+        paintAvatar(avatar, { avatar: entry.other.avatar || '', accent: entry.other.accent || ACCENTS[0] }, entry.other.name);
+        row.appendChild(avatar);
+        var info = el('div', 'studio-info');
+        info.appendChild(el('div', 'studio-title', entry.other.name));
+        row.appendChild(info);
+        var send = el('button', 'studio-small', 'Send');
+        send.type = 'button';
+        send.addEventListener('click', function () {
+          send.disabled = true;
+          send.textContent = 'Sending…';
+          note.textContent = '';
+          service.sendToFriend(entry.other.id, content).then(function () { send.textContent = 'Sent'; }, function (error) {
+            var text = service.explain(error);
+            if (/already sent/.test(text)) { send.textContent = 'Sent'; note.textContent = text; return; }
+            send.disabled = false;
+            send.textContent = 'Send';
+            note.textContent = setupMissing(error) ? 'Sending to friends needs one more setup step: run supabase-community.sql in Supabase.' : text;
+          });
+        });
+        row.appendChild(send);
+        box.appendChild(row);
+      });
+      studioCard.appendChild(box);
+      var buttons = el('div', 'studio-card-buttons');
+      var link = el('button', '', 'Share link');
+      link.type = 'button';
+      link.addEventListener('click', function () { closeStudioSheet(); other(); });
+      var done = el('button', 'go', 'Done');
+      done.type = 'button';
+      done.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(link);
+      buttons.appendChild(done);
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(note);
+      studioSheet.classList.add('open');
+      return true;
+    }
+
     document.getElementById('channel-back').addEventListener('click', function () { showView(channelCameFrom); });
 
     // ----- Edit channel page -----
@@ -10931,6 +11692,7 @@
     document.getElementById('open-channel').addEventListener('click', function () { showChannel(null); });
     document.getElementById('library-chips').addEventListener('click', function (e) {
       if (!e.target.dataset || !e.target.dataset.lib) return;
+      if (e.target.dataset.lib === 'playlists') { openPlaylists(null, '', 'profile'); return; }
       libraryTab = e.target.dataset.lib;
       renderLibrary();
     });
@@ -11854,7 +12616,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-16 a');
+      line(true, 'App version 2026-12-16 b');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -11896,6 +12658,9 @@
         return asMe('/rest/v1/yv_reports?limit=1&select=content').then(function () { line(true, 'Reports are set up.'); },
           function (error) { line(false, 'Reports (run supabase-reports.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_poll_results', { method: 'POST', body: { ids: [] } }); })
+      .then(function () { line(true, 'Community posts, polls, playlists and sending to friends are set up.'); },
+            function (error) { line(false, 'Community posts, polls, playlists and sending to friends (run supabase-community.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_comment_likes', { method: 'POST', body: { ids: [] } }); })
       .then(function () { line(true, 'Comment replies, likes, pins and mentions are set up.'); },
             function (error) { line(false, 'Comment replies, likes, pins and mentions (run supabase-comments.sql in Supabase): ' + why(error)); })
@@ -12086,6 +12851,12 @@
       if (status === 401 || /jwt/i.test(text)) return 'Your login has ended. Log in again.';
       if (/yv_friend_requests_pair/.test(text)) return 'There is already a request between you two.';
       if (/yv_comments_off/.test(text)) return 'Comments are turned off for this video.';
+      if (/yv_shares_sender_recipient_content_key/.test(text)) return 'You already sent this to them.';
+      if (/yv_share_private/.test(text)) return 'A private video cannot be sent.';
+      if (/yv_poll_choice/.test(text)) return 'Each poll choice needs 1 to 80 letters.';
+      if (/yv_poll_vote/.test(text)) return 'That poll is no longer there.';
+      if (/yv_playlists_full/.test(text)) return 'You have 100 playlists, which is the most one account can keep.';
+      if (/yv_playlist_full/.test(text)) return 'This playlist holds 500 videos, which is the most it can keep.';
       if (/yv_reply_parent/.test(text)) return 'The comment you replied to is no longer there.';
       if (/yv_not_owner/.test(text)) return 'Only the owner of this post can pin comments.';
       if (/yv_pin_reply/.test(text)) return 'Replies cannot be pinned.';
@@ -12166,6 +12937,152 @@
         if (!viewProblemShown) { viewProblemShown = true; social.toast('Views are not being counted: ' + social.explain(error)); }
       });
     };
+    // ----- Community posts, community messages, playlists, sending to a friend -----
+    // All of it lives in the online database (supabase-community.sql).
+    function shapePerson(id) { var who = person(id); return { id: id, name: who.name, handle: who.handle, avatar: who.avatar, accent: who.accent }; }
+    social.posts = function (owner) {
+      if (!cloud || !owner) return Promise.resolve([]);
+      var rows, results = {};
+      return cloudCall('/rest/v1/yv_community_posts?select=id,owner,body,image_url,poll,created_at&order=created_at.desc&limit=50&owner=eq.' + owner).then(function (found) {
+        rows = found || [];
+        var polls = rows.filter(function (row) { return row.poll; }).map(function (row) { return row.id; });
+        if (!polls.length) return;
+        var ask = { method: 'POST', body: { ids: polls } };
+        return (online ? asMe('/rest/v1/rpc/yv_poll_results', ask) : cloudCall('/rest/v1/rpc/yv_poll_results', ask)).then(function (found) {
+          (found || []).forEach(function (row) { results[row.post] = row; });
+        });
+      }).then(function () {
+        return rows.map(function (row) {
+          var result = results[row.id] || {};
+          return { id: row.id, body: row.body, image: row.image_url, created_at: row.created_at, mine: online && row.owner === account.uid,
+                   poll: row.poll ? { choices: row.poll, votes: result.votes || row.poll.map(function () { return 0; }),
+                                      mine: result.mine === null || result.mine === undefined ? -1 : result.mine } : null };
+        });
+      });
+    };
+    // post: { body, image (a data: picture or nothing), poll (list of choices or nothing) }
+    social.addPost = function (post) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      var body = { body: String(post.body || '').trim().slice(0, 1000) };
+      if (post.poll) body.poll = post.poll;
+      var ready = Promise.resolve();
+      if (post.image) {
+        ready = blobFrom(post.image).then(function (blob) {
+          if (!blob) throw new Error('That picture could not be read.');
+          return cloudToken(account.id).then(function (token) {
+            return uploadFile(account.uid + '/post-' + Date.now() + '.jpg', blob, token);
+          });
+        }).then(function (url) { body.image_url = url; });
+      }
+      return ready.then(function () { return pushChannel(account.id); })
+        .then(function () { return asMe('/rest/v1/yv_community_posts', { method: 'POST', body: body, prefer: 'return=minimal' }); });
+    };
+    social.deletePostCard = function (id) {
+      return asMe('/rest/v1/yv_community_posts?id=eq.' + encodeURIComponent(id) + '&owner=eq.' + account.uid, { method: 'DELETE', prefer: 'return=representation' })
+        .then(function (rows) {
+          if (!rows || !rows.length) throw new Error('That post could not be deleted.');
+          // Its picture goes too.
+          var url = rows[0].image_url || '', at = url.indexOf('/object/public/' + MEDIA + '/');
+          if (at === -1) return;
+          var file = decodeURIComponent(url.slice(at + ('/object/public/' + MEDIA + '/').length).split('?')[0]);
+          return cloudToken(account.id).then(function (token) {
+            return fetch(YEM_SUPABASE.url + '/storage/v1/object/' + MEDIA, { method: 'DELETE',
+              headers: { apikey: YEM_SUPABASE.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [file] }) });
+          }).catch(function () {});
+        });
+    };
+    // choice -1 takes the vote back. Changing a vote removes the old one first.
+    social.vote = function (post, choice) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      var mine = '/rest/v1/yv_poll_votes?post=eq.' + encodeURIComponent(post) + '&user_id=eq.' + account.uid;
+      return asMe(mine, { method: 'DELETE' }).then(function () {
+        if (choice < 0) return;
+        return asMe('/rest/v1/yv_poll_votes', { method: 'POST', body: { post: post, choice: choice }, prefer: 'return=minimal' });
+      });
+    };
+    // Whether a channel's owner shows its community to everyone.
+    social.communityOpen = function (channel) {
+      if (!cloud || !channel) return Promise.resolve(false);
+      return cloudCall('/rest/v1/yv_channels?select=community_public&id=eq.' + channel).then(function (rows) { return !!(rows && rows[0] && rows[0].community_public); });
+    };
+    social.messages = function (channel) {
+      if (!cloud || !channel) return Promise.resolve([]);
+      var rows;
+      var path = '/rest/v1/yv_community_messages?select=id,user_id,body,created_at&order=created_at.desc&limit=100&channel=eq.' + channel;
+      return (online ? asMe(path) : cloudCall(path)).then(function (found) {
+        rows = found || [];
+        return loadPeople(rows.map(function (row) { return row.user_id; }));
+      }).then(function () {
+        return rows.map(function (row) {
+          var who = person(row.user_id);
+          return { id: row.id, name: who.name, avatar: who.avatar, accent: who.accent, body: row.body, created_at: row.created_at,
+                   removable: online && (row.user_id === account.uid || channel === account.uid) };
+        });
+      });
+    };
+    social.addMessage = function (channel, text) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return pushChannel(account.id).then(function () {
+        return asMe('/rest/v1/yv_community_messages', { method: 'POST', body: { channel: channel, body: String(text).trim().slice(0, 500) }, prefer: 'return=minimal' });
+      });
+    };
+    social.deleteMessage = function (id) {
+      return asMe('/rest/v1/yv_community_messages?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=representation' })
+        .then(function (rows) { if (!rows || !rows.length) throw new Error('That message could not be deleted.'); });
+    };
+
+    // Playlists. With no owner: your own (private ones included). With an owner: what that channel shows you.
+    social.playlists = function (owner) {
+      var mine = !owner || (online && owner === account.uid);
+      if (!cloud || (mine && !online)) return Promise.resolve([]);
+      var path = '/rest/v1/yv_playlists?select=id,owner,title,visibility,created_at,yv_playlist_items(count)&order=created_at.desc&limit=100&owner=eq.' + (mine ? account.uid : owner);
+      return (online ? asMe(path) : cloudCall(path)).then(function (rows) {
+        return (rows || []).map(function (row) {
+          var count = row.yv_playlist_items && row.yv_playlist_items[0] ? row.yv_playlist_items[0].count : 0;
+          return { id: row.id, title: row.title, visibility: row.visibility, count: count, mine: online && row.owner === account.uid };
+        });
+      });
+    };
+    social.playlistItems = function (id) {
+      var path = '/rest/v1/yv_playlist_items?select=content,title,picture,added_at&order=added_at.asc&limit=500&playlist=eq.' + encodeURIComponent(id);
+      return (online ? asMe(path) : cloudCall(path)).then(function (rows) { return rows || []; });
+    };
+    // Which of your playlists already hold this video or cut.
+    social.playlistsWith = function (content) {
+      if (!online) return Promise.resolve([]);
+      return asMe('/rest/v1/yv_playlist_items?select=playlist,yv_playlists!inner(owner)&yv_playlists.owner=eq.' + account.uid + '&content=eq.' + encodeURIComponent(content))
+        .then(function (rows) { return (rows || []).map(function (row) { return row.playlist; }); });
+    };
+    social.createPlaylist = function (title, visibility) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return pushChannel(account.id).then(function () {
+        return asMe('/rest/v1/yv_playlists', { method: 'POST', body: { title: String(title).trim().slice(0, 100), visibility: visibility === 'public' ? 'public' : 'private' }, prefer: 'return=representation' });
+      }).then(function (rows) { return rows && rows[0] ? rows[0].id : ''; });
+    };
+    social.updatePlaylist = function (id, changes) {
+      return asMe('/rest/v1/yv_playlists?id=eq.' + encodeURIComponent(id) + '&owner=eq.' + account.uid, { method: 'PATCH', body: changes, prefer: 'return=representation' })
+        .then(function (rows) { if (!rows || !rows.length) throw new Error('That playlist could not be changed.'); });
+    };
+    social.deletePlaylist = function (id) {
+      return asMe('/rest/v1/yv_playlists?id=eq.' + encodeURIComponent(id) + '&owner=eq.' + account.uid, { method: 'DELETE', prefer: 'return=representation' })
+        .then(function (rows) { if (!rows || !rows.length) throw new Error('That playlist could not be deleted.'); });
+    };
+    social.addToPlaylist = function (id, item) {
+      var body = { playlist: id, content: item.content, title: String(item.title || '').slice(0, 200) };
+      if (/^https?:\/\//.test(item.picture || '') && item.picture.length <= 400) body.picture = item.picture;
+      return asMe('/rest/v1/yv_playlist_items', { method: 'POST', body: body, prefer: 'return=minimal' })
+        .catch(function (error) { if (error.status !== 409) throw error; });   // already in it
+    };
+    social.removeFromPlaylist = function (id, content) {
+      return asMe('/rest/v1/yv_playlist_items?playlist=eq.' + encodeURIComponent(id) + '&content=eq.' + encodeURIComponent(content), { method: 'DELETE' });
+    };
+
+    // Sends a video or cut to a friend: they get a notification that opens it.
+    social.sendToFriend = function (friend, content) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return asMe('/rest/v1/yv_shares', { method: 'POST', body: { recipient: friend, content: content }, prefer: 'return=minimal' });
+    };
+
     // ----- Watch time: seconds of real watching, sent in small batches -----
     // Only for posts made by real accounts, and never for your own (the database checks both again).
     var watchWaiting = {}, watchOff = false, watchTimer = null;

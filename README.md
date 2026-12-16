@@ -68,3 +68,16 @@ Profile > YemStudio (or Analytics on your own channel) shows a channel's real nu
 ## Comment replies, likes, pins and mentions
 
 Comments on videos and cuts are threads: Reply answers a comment (one level deep), the heart likes it, the owner of the post can pin one comment to the top, and `@handle` tells that person. Setup: run `supabase-comments.sql` once; for reply and mention notifications on the phone, also redeploy the push function with the current `supabase/functions/yv-push/index.ts` (until then those two only appear in the bell). Pinning goes through `yv_pin_comment`, which only the post's owner may call; nobody can insert a pinned comment, choose a comment's date or like as someone else. A handle used by more than one channel notifies nobody.
+
+## Community posts, polls, playlists and sending to friends
+
+Run `supabase-comments.sql` first (if you have not yet), then `supabase-community.sql`, in the Supabase SQL Editor. It adds:
+
+- **Posts** on your channel's Posts tab: text, one picture, or a poll (2–5 choices). People vote once, can change or take back their vote, and see results after voting.
+- **Community** tab messages, stored online. Only visible to others while you keep the community public; you can delete any message on your own channel.
+- **Playlists**, public or private. "Save to playlist" is on the watch page and in the long-press menus; your playlists are under Profile → Playlists and on your channel's Playlists tab.
+- **Send to a friend**: Share offers your accepted friends; they get a notification that opens the video or cut.
+
+To get the phone notification wording for "sent you a video", redeploy the push function with the newest `supabase/functions/yv-push/index.ts`.
+
+The comment sheet in Cuts now shrinks the clip to the top while comments are open, with Top/Newest sorting and an emoji row.

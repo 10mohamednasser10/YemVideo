@@ -116,7 +116,7 @@ grant execute on function public.yv_comment_likes(uuid[]) to anon, authenticated
 -- ---------- Notifications for replies and @mentions ----------
 alter table public.yv_notifications drop constraint if exists yv_notifications_kind_check;
 alter table public.yv_notifications add constraint yv_notifications_kind_check
-  check (kind in ('like', 'comment', 'friend_request', 'friend_accepted', 'subscribe', 'new_post', 'reply', 'mention'));
+  check (kind in ('like', 'comment', 'friend_request', 'friend_accepted', 'subscribe', 'new_post', 'reply', 'mention', 'share'));
 
 create index if not exists yv_channels_handle_lower on public.yv_channels (lower(handle));
 
@@ -198,6 +198,9 @@ begin
   begin
     select push_url, hook_secret, function_version into settings from public.yv_push_private where id = 1;
     if new.kind in ('reply', 'mention') and coalesce(settings.function_version, 1) < 2 then
+      return new;
+    end if;
+    if new.kind = 'share' and coalesce(settings.function_version, 1) < 3 then
       return new;
     end if;
     if settings.push_url is not null and to_regproc('net.http_post') is not null then

@@ -4385,6 +4385,10 @@
   .list-box { max-height: 46vh; overflow-y: auto; margin: 0 -16px; }
   .list-check { width: 20px; height: 20px; border: 2px solid #aaaaaa; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: black; font-size: 14px; font-weight: 700; }
   .list-row.on .list-check { background: white; border-color: white; }
+  .playlists-empty { display: flex; flex-direction: column; align-items: center; padding: 28px 16px; }
+  .playlists-empty svg { width: 160px; height: 160px; }
+  .playlists-empty .studio-empty { padding: 4px 0 14px; }
+  .playlists-empty .form-button { margin-top: 0; padding: 0 20px; border-radius: 20px; }
   .playlist-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 10px; }
 
   /* ----- Cut comments: the clip shrinks to the top while the sheet is open ----- */
@@ -10570,8 +10574,16 @@
       social().playlists(playlistsOwner).then(function (lists) {
         if (playlistOpen || !document.getElementById('view-playlists').classList.contains('active')) return;
         playlistsBody.textContent = '';
-        if (!lists.length) playlistsBody.appendChild(el('div', 'studio-empty', playlistsOwner === null
-          ? 'No playlists yet. Press New playlist, or use "Save to playlist" on any video.' : 'No public playlists yet.'));
+        if (!lists.length && playlistsOwner === null) {
+          var empty = el('div', 'playlists-empty');
+          empty.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke-linecap="round"><line x1="62" y1="32" x2="138" y2="32" stroke="#555555" stroke-width="8"></line><line x1="42" y1="48" x2="158" y2="48" stroke="#555555" stroke-width="8"></line><rect x="72" y="90" width="20" height="52" rx="3" stroke="#c1272d" stroke-width="5"></rect><rect x="108" y="90" width="20" height="52" rx="3" stroke="#c1272d" stroke-width="5"></rect></svg>';
+          empty.appendChild(el('div', 'studio-empty', 'No playlists yet.'));
+          var make = el('button', 'form-button', 'Make a playlist');
+          make.type = 'button';
+          make.addEventListener('click', function () { playlistForm(null); });
+          empty.appendChild(make);
+          playlistsBody.appendChild(empty);
+        } else if (!lists.length) playlistsBody.appendChild(el('div', 'studio-empty', 'No public playlists yet.'));
         lists.forEach(function (list) { playlistsBody.appendChild(playlistRow(list, function () { playlistOpen = list; playlistsBack = 'list'; playlistsSay(''); renderPlaylist(); })); });
       }, function (error) {
         playlistsBody.textContent = '';
@@ -12616,7 +12628,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-16 b');
+      line(true, 'App version 2026-12-16 c');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

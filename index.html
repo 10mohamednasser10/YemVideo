@@ -4343,6 +4343,20 @@
     padding: 0;
   }
 
+  /* ----- YemTrending ----- */
+  .no-comments { display: block; width: 150px; max-width: 60%; margin: 18px auto 0; image-rendering: pixelated; }
+  .no-comments + .view-note { text-align: center; }
+  #trending-chips { padding: 4px 16px 8px; }
+  .trend-rank { width: 22px; flex-shrink: 0; color: #aaaaaa; font-weight: 700; font-size: 15px; text-align: center; }
+  .trend-strip { display: flex; gap: 14px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
+  .trend-strip::-webkit-scrollbar { display: none; }
+  .trend-person { flex: 0 0 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; color: white; font: inherit; cursor: pointer; text-align: center; }
+  .trend-person .channel-avatar-sm { width: 64px; height: 64px; font-size: 26px; }
+  .trend-person-name { font-size: 13px; font-weight: 600; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trend-person-sub { font-size: 11.5px; color: #aaaaaa; }
+  #trending-found:not(:empty) { border-bottom: 1px solid #303134; margin-bottom: 6px; padding-bottom: 6px; }
+  .list-row .studio-thumb.tall { width: 54px; aspect-ratio: 9 / 16; margin: 0 29px; }
+
   /* ----- Community posts, playlists, sending to a friend ----- */
   .channel-tabs { overflow-x: auto; scrollbar-width: none; }
   .channel-tabs::-webkit-scrollbar { display: none; }
@@ -4715,6 +4729,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         Create
       </button>
+      <svg class="header-icon" id="trending-open" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="YemTrending" tabindex="0">
+        <path d="M12 3c1 3.500 4.500 5.500 4.500 10a4.500 4.500 0 0 1-9 0c0-1.800.800-3 1.800-4 .200 1.500 1 2.300 1.700 2.500C10.500 9 10.500 6 12 3z"></path>
+      </svg>
       <svg class="header-icon" id="search-open" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Search">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
@@ -5242,6 +5259,25 @@
       </div>
       <div class="studio-note" id="studio-note" role="status"></div>
       <div id="studio-body"></div>
+    </div>
+  </div>
+  <div class="view" id="view-trending">
+    <div class="studio-wrap">
+      <div class="studio-top">
+        <button class="search-btn" id="trending-back" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
+        </button>
+        <div class="studio-name">YemTrending</div>
+        <button class="studio-refresh" id="trending-refresh" type="button">Refresh</button>
+      </div>
+      <form class="comment-form" id="trending-search" role="search">
+        <input class="form-input" id="trending-input" type="search" maxlength="60" placeholder="Search videos, channels and people" autocomplete="off" enterkeyhint="search">
+        <button class="form-button" type="submit">Search</button>
+      </form>
+      <div id="trending-found"></div>
+      <div class="library-chips" id="trending-chips"></div>
+      <div class="studio-note" id="trending-note" role="status"></div>
+      <div id="trending-body"></div>
     </div>
   </div>
   <div class="view" id="view-playlists">
@@ -6312,7 +6348,7 @@
         item.classList.toggle('active', item.dataset.view === name);
       });
       document.body.classList.toggle('no-categories', name !== 'home');
-      document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio' || name === 'playlists');
+      document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio' || name === 'playlists' || name === 'trending');
       if (name !== 'watch') stopWatch();
       if (name === 'home' && !document.getElementById('search-status').classList.contains('show')) applyCategory();
       if (name === 'cuts') openPlayer(startCut);
@@ -6674,7 +6710,13 @@
           });
         }
         box.textContent = '';
-        if (!list.length) box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
+        if (!list.length) {
+          var lonely = el('img', 'no-comments');
+          lonely.src = 'icons/no-comments.gif';
+          lonely.alt = '';
+          box.appendChild(lonely);
+          box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
+        }
         if (replyTo && replyTo.key === key && !list.some(function (comment) { return comment.id === replyTo.id; })) { replyTo = null; paintReplyBars(); }
         list.forEach(function (comment) {
           box.appendChild(build(comment, list, null));
@@ -10016,6 +10058,7 @@
         if (!found && node && node.textContent.trim() === name) found = other.dataset.owner;
       });
       if (!found) remoteCuts.forEach(function (cut) { if (!found && cut.channel === name) found = cut.owner; });
+      if (!found && knownChannels[name]) found = knownChannels[name].id;
       return found;
     }
     function subscribersText(ownerId) {
@@ -10058,6 +10101,7 @@
       logo.style.background = '';
       if (own) paintOwnAvatar(logo);
       else if (picture) logo.appendChild(picture.cloneNode(true));
+      else if (knownChannels[name]) paintAvatar(logo, { avatar: knownChannels[name].avatar || '', accent: knownChannels[name].accent || ACCENTS[0] }, name);
       else logo.textContent = name.charAt(0).toUpperCase();
 
       // Name, handle, counts, description
@@ -10845,6 +10889,240 @@
         note.textContent = setupMissing(error) ? 'Playlists need one more setup step: run supabase-community.sql in Supabase.' : social().explain(error);
       });
     }
+
+    // ----- YemTrending: trending, creators, recent uploads, recommendations, search -----
+    var knownChannels = {};             // name -> { id, avatar, accent } for channels met here
+    var trendData = null, trendCategory = 'All', trendFrom = 'home', trendAsked = 0;
+    var trendBody = document.getElementById('trending-body'), trendNote = document.getElementById('trending-note');
+    // A video or cut the app can open, by its key.
+    function contentItem(key) {
+      var found = null;
+      if (key.indexOf('cut:') === 0) {
+        allCuts().forEach(function (cut) { if (!found && cutKey(cut) === key && !cutHidden(cut)) found = cut; });
+        return found ? { key: key, cut: found, title: found.title, picture: cutPicture(found), channel: cutChannel(found), category: '', created: found.created || 0 } : null;
+      }
+      grid.querySelectorAll('.video-card').forEach(function (card) { if (!found && !card.dataset.liveOwner && cardKey(card) === key) found = card; });
+      return found ? cardEntryFull(found) : null;
+    }
+    function cardEntryFull(card) {
+      var img = card.querySelector('.thumbnail-container img'), title = card.querySelector('.video-title'), channel = card.querySelector('.channel-name');
+      return { key: cardKey(card), card: card, title: title ? title.textContent.trim() : '', picture: img ? img.src : '',
+               channel: channel ? channel.textContent.trim() : '', category: card.dataset.tags || '', created: Number(card.dataset.created) || 0,
+               own: !!card.dataset.own };
+    }
+    function trendRow(item, meta, rank) {
+      var row = el('button', 'list-row');
+      row.type = 'button';
+      if (rank) row.appendChild(el('span', 'trend-rank', String(rank)));
+      var picture = el('img', 'studio-thumb' + (item.cut ? ' tall' : ''));
+      picture.alt = '';
+      picture.loading = 'lazy';
+      if (item.picture) picture.src = item.picture;
+      row.appendChild(picture);
+      var info = el('div', 'studio-info');
+      info.appendChild(el('div', 'studio-title', item.title || 'Untitled'));
+      info.appendChild(el('div', 'studio-meta', meta));
+      row.appendChild(info);
+      row.addEventListener('click', function () { openContent(item.key); });
+      return row;
+    }
+    function personButton(person, sub) {
+      var button = el('button', 'trend-person');
+      button.type = 'button';
+      var avatar = el('div', 'channel-avatar-sm cut-avatar');
+      paintAvatar(avatar, { avatar: person.avatar || '', accent: person.accent || ACCENTS[0] }, person.name);
+      button.appendChild(avatar);
+      button.appendChild(el('div', 'trend-person-name', person.name));
+      button.appendChild(el('div', 'trend-person-sub', sub));
+      button.addEventListener('click', function () { openPerson(person); });
+      return button;
+    }
+    function openPerson(person) {
+      knownChannels[person.name] = { id: person.id, avatar: person.avatar || '', accent: person.accent || '' };
+      showChannel(person.id === social().uid ? null : person.name);
+    }
+    function subsText(n) { return compact(n) + (n === 1 ? ' subscriber' : ' subscribers'); }
+    function inCategory(item) { return trendCategory === 'All' || (item.category || '').toLowerCase() === trendCategory.toLowerCase(); }
+    // What to recommend: more from the categories you watch and like, and from channels you subscribe to.
+    function recommendations() {
+      var seen = {}, weights = {}, most = 0, hot = {}, hottest = 0;
+      var mine = trendData && trendData.mine;
+      if (mine) mine.keys.forEach(function (key) { seen[key] = true; });
+      else history.forEach(function (entry) {
+        grid.querySelectorAll('.video-card').forEach(function (card) {
+          var title = card.querySelector('.video-title');
+          if (title && title.textContent.trim() === entry.title) seen[cardKey(card)] = true;
+        });
+      });
+      Object.keys(seen).forEach(function (key) {
+        var item = key.indexOf('video:') === 0 ? contentItem(key) : null;
+        if (!item || !item.category) return;
+        weights[item.category] = (weights[item.category] || 0) + 1;
+        most = Math.max(most, weights[item.category]);
+      });
+      ((trendData && trendData.trending) || []).forEach(function (row) {
+        hot[row.key] = row.views + 3 * row.likes + 2 * row.comments;
+        hottest = Math.max(hottest, hot[row.key]);
+      });
+      var out = [];
+      grid.querySelectorAll('.video-card').forEach(function (card) {
+        if (card.dataset.own || card.dataset.liveOwner) return;
+        var item = cardEntryFull(card);
+        if (seen[item.key] || notForMe.videos.indexOf(videoKey(card)) !== -1 || notForMe.channels.indexOf(item.channel) !== -1) return;
+        var followed = subscriptions.indexOf(item.channel) !== -1 || (!!mine && !!card.dataset.owner && mine.channels.indexOf(card.dataset.owner) !== -1);
+        var liking = weights[item.category] || 0;
+        if (!followed && !liking) return;
+        item.score = (followed ? 2 : 0) + (most ? 2 * liking / most : 0) + (hottest ? (hot[item.key] || 0) / hottest : 0);
+        item.why = followed ? 'From a channel you subscribe to' : 'Because you watch ' + item.category;
+        out.push(item);
+      });
+      out.sort(function (a, b) { return b.score - a.score || b.created - a.created; });
+      return out;
+    }
+    function trendSection(title, sub) {
+      trendBody.appendChild(el('div', 'studio-heading', title));
+      if (sub) trendBody.appendChild(el('div', 'studio-sub', sub));
+    }
+    function renderTrending() {
+      var chips = document.getElementById('trending-chips');
+      chips.textContent = '';
+      categoryChips.map(function (chip) { return chip.textContent.trim(); }).filter(function (name) { return name !== 'Live'; }).forEach(function (name) {
+        var chip = el('button', 'library-chip' + (name === trendCategory ? ' active' : ''), name);
+        chip.type = 'button';
+        chip.addEventListener('click', function () { trendCategory = name; renderTrending(); });
+        chips.appendChild(chip);
+      });
+      trendBody.textContent = '';
+      var data = trendData || { trending: [], creators: [], rising: [] };
+      var only = trendCategory === 'All' ? '' : ' in ' + trendCategory;
+
+      var picks = recommendations().filter(inCategory).slice(0, 8);
+      trendSection('For you');
+      if (picks.length) picks.forEach(function (item) { trendBody.appendChild(trendRow(item, item.channel + ' • ' + item.why)); });
+      else trendBody.appendChild(el('div', 'studio-empty', only ? 'No recommendations' + only + ' yet.'
+        : 'Watch, like or subscribe, and videos picked for you will appear here.'));
+
+      trendSection('Trending this week', 'Ranked by real views, likes and comments from the last 7 days.');
+      var rank = 0;
+      data.trending.forEach(function (row) {
+        var item = rank < 15 ? contentItem(row.key) : null;
+        if (!item || !inCategory(item) || (item.card && notForMe.videos.indexOf(videoKey(item.card)) !== -1) || notForMe.channels.indexOf(item.channel) !== -1) return;
+        rank++;
+        var bits = [];
+        if (row.views) bits.push(compact(row.views) + (row.views === 1 ? ' view' : ' views'));
+        if (row.likes) bits.push(compact(row.likes) + (row.likes === 1 ? ' like' : ' likes'));
+        if (row.comments) bits.push(compact(row.comments) + (row.comments === 1 ? ' comment' : ' comments'));
+        trendBody.appendChild(trendRow(item, item.channel + ' • ' + bits.join(', ') + ' this week', rank));
+      });
+      if (!rank) trendBody.appendChild(el('div', 'studio-empty', trendData ? 'Nothing is trending' + only + ' yet. It fills up as people watch and like.'
+                                                                           : 'Trending could not be loaded.'));
+
+      if (trendCategory === 'All') {
+        [['Popular creators', data.creators, function (person) { return subsText(person.subscribers); }, 'No channel has subscribers yet.'],
+         ['Rising creators', data.rising, function (person) { return '+' + compact(person.gained) + ' in 14 days'; }, 'No channel gained subscribers in the last 14 days.']
+        ].forEach(function (part) {
+          trendSection(part[0], part[0] === 'Rising creators' ? 'The channels that gained the most subscribers in the last 14 days.' : '');
+          if (!part[1].length) { trendBody.appendChild(el('div', 'studio-empty', trendData ? part[3] : 'Could not be loaded.')); return; }
+          var strip = el('div', 'trend-strip');
+          part[1].forEach(function (person) { strip.appendChild(personButton(person, part[2](person))); });
+          trendBody.appendChild(strip);
+        });
+      }
+
+      trendSection('Recently uploaded');
+      var fresh = [];
+      grid.querySelectorAll('.video-card').forEach(function (card) {
+        if (card.dataset.liveOwner || !Number(card.dataset.created)) return;
+        var item = cardEntryFull(card);
+        if (notForMe.channels.indexOf(item.channel) === -1 && notForMe.videos.indexOf(videoKey(card)) === -1) fresh.push(item);
+      });
+      if (trendCategory === 'All') userCuts.concat(remoteCuts).forEach(function (cut) {
+        if (cut.created && !cutHidden(cut)) fresh.push({ key: cutKey(cut), cut: cut, title: cut.title, picture: cutPicture(cut), channel: cutChannel(cut), category: '', created: cut.created });
+      });
+      fresh = fresh.filter(inCategory).sort(function (a, b) { return b.created - a.created; }).slice(0, 12);
+      fresh.forEach(function (item) { trendBody.appendChild(trendRow(item, item.channel + ' • ' + longAgo(new Date(item.created).toISOString()))); });
+      if (!fresh.length) trendBody.appendChild(el('div', 'studio-empty', 'Nothing has been uploaded' + only + ' yet.'));
+    }
+    function loadTrending() {
+      var asked = ++trendAsked;
+      trendNote.textContent = '';
+      trendNote.classList.remove('bad');
+      if (!social().discover) { trendData = null; renderTrending(); return; }
+      if (!trendData) { trendBody.textContent = ''; trendBody.appendChild(el('div', 'studio-empty', 'Loading…')); }
+      social().discover().then(function (data) {
+        if (asked !== trendAsked) return;
+        trendData = data;
+        (data.creators || []).concat(data.rising || []).forEach(function (person) { knownChannels[person.name] = knownChannels[person.name] || { id: person.id, avatar: person.avatar || '', accent: person.accent || '' }; });
+        renderTrending();
+      }, function (error) {
+        if (asked !== trendAsked) return;
+        trendData = null;
+        trendNote.classList.add('bad');
+        trendNote.textContent = setupMissing(error) ? 'YemTrending needs one more setup step. In Supabase, open SQL Editor, paste the file supabase-trending.sql and press Run.'
+                                                    : 'Trending could not be loaded. ' + social().explain(error);
+        renderTrending();
+      });
+    }
+    function openTrending() {
+      var active = document.querySelector('.view.active');
+      var from = active ? active.id.replace('view-', '') : 'home';
+      if (from !== 'trending' && from !== 'watch' && from !== 'channel' && from !== 'cuts') trendFrom = from;
+      showView('trending');
+      loadTrending();
+    }
+    document.getElementById('trending-open').addEventListener('click', openTrending);
+    document.getElementById('trending-open').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTrending(); } });
+    document.getElementById('trending-back').addEventListener('click', function () { showView(trendFrom); });
+    document.getElementById('trending-refresh').addEventListener('click', loadTrending);
+
+    // Search here looks through videos, cuts and (online) every channel.
+    var trendFound = document.getElementById('trending-found'), trendSearchTimer = null, trendSearched = 0;
+    function trendSearch() {
+      var text = document.getElementById('trending-input').value.trim(), asked = ++trendSearched;
+      trendFound.textContent = '';
+      if (text.length < 2) return;
+      var q = text.toLowerCase(), videos = [];
+      grid.querySelectorAll('.video-card').forEach(function (card) {
+        if (card.dataset.liveOwner || videos.length >= 8) return;
+        var item = cardEntryFull(card);
+        if ((item.title + ' ' + item.channel + ' ' + item.category).toLowerCase().indexOf(q) !== -1) videos.push(item);
+      });
+      allCuts().forEach(function (cut) {
+        if (videos.length >= 12 || cutHidden(cut) || (cut.title + ' ' + cutChannel(cut)).toLowerCase().indexOf(q) === -1) return;
+        videos.push({ key: cutKey(cut), cut: cut, title: cut.title, picture: cutPicture(cut), channel: cutChannel(cut) });
+      });
+      var paint = function (people, trouble) {
+        if (asked !== trendSearched) return;
+        trendFound.textContent = '';
+        if (people.length) {
+          trendFound.appendChild(el('div', 'studio-heading', 'Channels and people'));
+          people.forEach(function (person) {
+            var row = el('button', 'list-row');
+            row.type = 'button';
+            var avatar = el('div', 'channel-avatar-sm cut-avatar');
+            paintAvatar(avatar, { avatar: person.avatar || '', accent: person.accent || ACCENTS[0] }, person.name);
+            row.appendChild(avatar);
+            var info = el('div', 'studio-info');
+            info.appendChild(el('div', 'studio-title', person.name));
+            info.appendChild(el('div', 'studio-meta', '@' + person.handle + ' • ' + subsText(person.subscribers)));
+            row.appendChild(info);
+            row.addEventListener('click', function () { openPerson(person); });
+            trendFound.appendChild(row);
+          });
+        }
+        if (videos.length) {
+          trendFound.appendChild(el('div', 'studio-heading', 'Videos and cuts'));
+          videos.forEach(function (item) { trendFound.appendChild(trendRow(item, item.channel + (item.cut ? ' • Cut' : ''))); });
+        }
+        if (!people.length && !videos.length) trendFound.appendChild(el('div', 'studio-empty', 'Nothing found for "' + text + '".'));
+        if (trouble) trendFound.appendChild(el('div', 'studio-empty', trouble));
+      };
+      if (!social().findChannels) { paint([], ''); return; }
+      social().findChannels(text).then(function (people) { paint(people, ''); },
+        function (error) { paint([], 'Channels could not be searched. ' + social().explain(error)); });
+    }
+    document.getElementById('trending-search').addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(trendSearchTimer); trendSearch(); });
+    document.getElementById('trending-input').addEventListener('input', function () { clearTimeout(trendSearchTimer); trendSearchTimer = setTimeout(trendSearch, 350); });
 
     // ----- Sending a video or cut to a friend -----
     function plainShare(title, link, tell) {
@@ -12692,7 +12970,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-16 d');
+      line(true, 'App version 2026-12-16 e');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -12734,6 +13012,9 @@
         return asMe('/rest/v1/yv_reports?limit=1&select=content').then(function () { line(true, 'Reports are set up.'); },
           function (error) { line(false, 'Reports (run supabase-reports.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_discover', { method: 'POST', body: {} }); })
+      .then(function () { line(true, 'YemTrending is set up.'); },
+            function (error) { line(false, 'YemTrending (run supabase-trending.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_poll_results', { method: 'POST', body: { ids: [] } }); })
       .then(function () { line(true, 'Community posts, polls, playlists and sending to friends are set up.'); },
             function (error) { line(false, 'Community posts, polls, playlists and sending to friends (run supabase-community.sql in Supabase): ' + why(error)); })
@@ -13151,6 +13432,33 @@
     };
     social.removeFromPlaylist = function (id, content) {
       return asMe('/rest/v1/yv_playlist_items?playlist=eq.' + encodeURIComponent(id) + '&content=eq.' + encodeURIComponent(content), { method: 'DELETE' });
+    };
+
+    // YemTrending: totals for the last days, and (only for you) what you watched and liked.
+    social.discover = function () {
+      if (!cloud) return Promise.reject({ status: 0, message: '' });
+      var ask = { method: 'POST', body: {} };
+      return (online ? asMe('/rest/v1/rpc/yv_discover', ask) : cloudCall('/rest/v1/rpc/yv_discover', ask)).then(function (data) {
+        data = data || {};
+        return { trending: data.trending || [], creators: data.creators || [], rising: data.rising || [],
+                 mine: data.mine ? { keys: data.mine.keys || [], channels: data.mine.channels || [] } : null };
+      });
+    };
+    // Channels whose name or @handle contains the words, with their real subscriber totals.
+    social.findChannels = function (words) {
+      words = String(words || '').replace(/[,()*%\\"]/g, ' ').trim().slice(0, 40);
+      if (!cloud || words.length < 2) return Promise.resolve([]);
+      var like = encodeURIComponent('*' + words.replace(/_/g, '\\_') + '*');
+      var rows;
+      return cloudCall('/rest/v1/yv_channels?' + PEOPLE + '&or=(name.ilike.' + like + ',handle.ilike.' + like + ')&order=name&limit=8').then(function (found) {
+        rows = found || [];
+        return social.loadSubscribers(rows.map(function (row) { return row.id; })).catch(function () {});
+      }).then(function () {
+        return rows.map(function (row) {
+          return { id: row.id, name: row.name || 'YemVideo user', handle: row.handle || 'channel', avatar: row.avatar || '', accent: row.accent || '',
+                   subscribers: social.subscribers[row.id] || 0 };
+        });
+      });
     };
 
     // Sends a video or cut to a friend: they get a notification that opens it.

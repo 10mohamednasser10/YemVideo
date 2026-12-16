@@ -64,3 +64,7 @@ The "Add details" page (visibility, audience, description, location, paid promot
 ## YemStudio (creator dashboard)
 
 Profile > YemStudio (or Analytics on your own channel) shows a channel's real numbers: views, subscribers, watch time, likes and comments, three 28-day charts, the most viewed posts, and every upload with Edit and Delete. Setup: run `supabase-studio.sql` once. All numbers are counted in the database for the logged-in owner only (`yv_studio`); watch time is written only through `yv_watch_time`, which caps what one person can add and ignores a creator's own watching. Deleting a post also removes its likes, comments, views, watch time and stored files. Channels built into the app have no account behind them, so they show no subscriber number.
+
+## Comment replies, likes, pins and mentions
+
+Comments on videos and cuts are threads: Reply answers a comment (one level deep), the heart likes it, the owner of the post can pin one comment to the top, and `@handle` tells that person. Setup: run `supabase-comments.sql` once; for reply and mention notifications on the phone, also redeploy the push function with the current `supabase/functions/yv-push/index.ts` (until then those two only appear in the bell). Pinning goes through `yv_pin_comment`, which only the post's owner may call; nobody can insert a pinned comment, choose a comment's date or like as someone else. A handle used by more than one channel notifies nobody.

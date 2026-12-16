@@ -4351,6 +4351,32 @@
     padding: 0;
   }
 
+  /* ----- Comment threads ----- */
+  .comment-pinned { color: #aaaaaa; font-size: 0.75rem; font-weight: 600; margin-bottom: 2px; }
+  .comment-actions { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
+  .comment-like, .comment-act { background: none; border: 0; padding: 4px 0; color: #aaaaaa; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+  .comment-like { display: flex; align-items: center; gap: 5px; }
+  .comment-like svg { width: 16px; height: 16px; }
+  .comment-like.on { color: #ff4e45; }
+  .comment-like.on svg { fill: #ff4e45; }
+  .comment-like:disabled, .comment-act:disabled { opacity: 0.5; }
+  .comment-thread { margin-left: 44px; }
+  .comment-thread.folded { display: none; }
+  .comment-reply .cut-avatar { width: 26px; height: 26px; font-size: 12px; }
+  .comment-more { display: block; margin: 0 0 4px 60px; color: #3ea6ff; }
+  .comment-mention { background: none; border: 0; padding: 0; color: #3ea6ff; font: inherit; cursor: pointer; }
+  .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px 0; color: #aaaaaa; font-size: 0.8rem; }
+  .reply-bar.open { display: flex; }
+  .reply-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reply-bar button { background: none; border: 0; padding: 0; color: #3ea6ff; font: inherit; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+  .mention-tray { display: none; flex-direction: column; margin: 6px 16px 0; background: #282828; border-radius: 10px; overflow: hidden; }
+  .mention-tray.open { display: flex; }
+  .mention-pick { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 8px 12px; color: white; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; min-width: 0; }
+  .mention-pick:hover, .mention-pick:focus-visible { background: #3a3a3a; outline: none; }
+  .mention-pick .cut-avatar { width: 26px; height: 26px; font-size: 12px; flex-shrink: 0; }
+  .mention-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mention-handle { color: #aaaaaa; flex-shrink: 0; }
+
   /* ----- YemStudio: the creator dashboard ----- */
   #view-studio { padding-bottom: 24px; }
   .studio-wrap { max-width: 900px; margin: 0 auto; }
@@ -5930,7 +5956,7 @@
     // Picks the icon for a notification from what it says and where it leads.
     function notifyKind(n) {
       if (n.kind === 'like') return 'like';
-      if (n.kind === 'comment') return 'comment';
+      if (n.kind === 'comment' || n.kind === 'reply' || n.kind === 'mention') return 'comment';
       if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'subscribe') return 'subscribe';
       if (n.kind === 'new_post') return n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
       if (/^You subscribed/.test(n.text)) return 'subscribe';
@@ -5957,8 +5983,11 @@
           : n.kind === 'friend_request' ? n.name + ' sent you a friend request'
           : n.kind === 'subscribe' ? n.name + ' subscribed to your channel'
           : n.kind === 'new_post' ? n.name + ' posted a new ' + what
-          : n.name + ' accepted your friend request';
-        var sub = n.kind === 'comment' ? (n.detail || '') : n.content ? contentTitle(n.content) : '';
+          : n.kind === 'reply' ? n.name + ' replied to your comment'
+          : n.kind === 'mention' ? n.name + ' mentioned you in a comment'
+          : n.kind === 'friend_accepted' ? n.name + ' accepted your friend request'
+          : 'New notification from ' + n.name;
+        var sub = n.kind === 'comment' || n.kind === 'reply' || n.kind === 'mention' ? (n.detail || '') : n.content ? contentTitle(n.content) : '';
         return { id: n.id, online: true, kind: n.kind, text: text, sub: sub, time: new Date(n.created_at).getTime(), read: n.read,
                  target: n.content ? { type: 'content', key: n.content } : { type: 'friends' } };
       });
@@ -6376,44 +6405,160 @@
       return true;
     }
     // One comment list, used under videos and in the cuts player.
+    // ----- Comment threads: replies, likes, pins and @mentions -----
+    var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7-4.300-9.300-8.700C1 8.500 2.700 5 6 5c1.900 0 3.200 1 4 2.200h4C14.800 6 16.100 5 18 5c3.300 0 5 3.500 3.300 6.800C19 16.200 12 20.500 12 20.500z" transform="translate(-0 0)"></path></svg>';
+    var replyTo = null;                 // { key, id, name } while a reply is being written
+    var COMMENT_FORMS = { 'watch-comments': ['watch-comment-form', 'watch-comment-input'], 'comment-list': ['comment-form', 'comment-input'] };
+    function replyBar(form) {
+      var bar = form.previousElementSibling && form.previousElementSibling.classList.contains('reply-bar') ? form.previousElementSibling : null;
+      if (!bar) {
+        bar = el('div', 'reply-bar');
+        form.parentNode.insertBefore(bar, form);
+      }
+      return bar;
+    }
+    function paintReplyBars() {
+      Object.keys(COMMENT_FORMS).forEach(function (boxId) {
+        var box = document.getElementById(boxId), form = document.getElementById(COMMENT_FORMS[boxId][0]);
+        var bar = replyBar(form);
+        var on = !!replyTo && box.dataset.key === replyTo.key;
+        bar.textContent = '';
+        bar.classList.toggle('open', on);
+        if (!on) return;
+        bar.appendChild(el('span', '', 'Replying to ' + replyTo.name));
+        var cancel = el('button', '', 'Cancel');
+        cancel.type = 'button';
+        cancel.addEventListener('click', function () { replyTo = null; paintReplyBars(); });
+        bar.appendChild(cancel);
+      });
+    }
+    // Comment words, with each @handle that belongs to exactly one channel made tappable.
+    function commentWords(text, mentions) {
+      var node = el('div', 'comment-text');
+      String(text || '').split(/(@[A-Za-z0-9_.\-]{1,40})/).forEach(function (part) {
+        var tag = part.charAt(0) === '@' ? part.slice(1).replace(/[.\-]+$/, '') : '';
+        var name = tag && mentions ? mentions[tag.toLowerCase()] : '';
+        if (!name) { node.appendChild(document.createTextNode(part)); return; }
+        var link = el('button', 'comment-mention', '@' + tag);
+        link.type = 'button';
+        link.addEventListener('click', function () { showChannel(name === profileName && !isGuest() && social().online ? null : name); });
+        node.appendChild(link);
+        if (part.length > tag.length + 1) node.appendChild(document.createTextNode(part.slice(tag.length + 1)));
+      });
+      return node;
+    }
     function loadComments(key, box, heading, complain, changed) {
       var service = social();
+      if (box.dataset.key !== key && replyTo && replyTo.key !== key) replyTo = null;
       box.dataset.key = key;
       box.textContent = '';
+      paintReplyBars();
       if (!service.comments) { box.appendChild(el('div', 'view-note', 'Comments need the online service, which is not set up here.')); return; }
       box.appendChild(el('div', 'view-note', 'Loading comments…'));
+      var reload = function () { loadComments(key, box, heading, complain, changed); if (changed) changed(); };
+      var ownsPost = !!service.uid && key.split(':')[1] === service.uid;
+      var form = COMMENT_FORMS[box.id] ? document.getElementById(COMMENT_FORMS[box.id][0]) : null;
+      var input = COMMENT_FORMS[box.id] ? document.getElementById(COMMENT_FORMS[box.id][1]) : null;
+
+      function build(comment, list, root) {
+        var row = el('div', 'comment-row' + (root ? ' comment-reply' : ''));
+        var avatar = el('div', 'channel-avatar-sm cut-avatar');
+        paintAvatar(avatar, { avatar: comment.avatar || '', accent: comment.accent || ACCENTS[0] }, comment.name);
+        row.appendChild(avatar);
+        var body = el('div', 'video-info');
+        if (comment.pinned) body.appendChild(el('div', 'comment-pinned', 'Pinned by the creator'));
+        body.appendChild(el('div', 'channel-name', '@' + comment.name + ' · ' + longAgo(comment.created_at)));
+        body.appendChild(comment.gif ? commentBody({ gif: comment.gif }) : commentWords(comment.body, list.mentions));
+        if (list.extras) {
+          var actions = el('div', 'comment-actions');
+          var like = el('button', 'comment-like' + (comment.liked ? ' on' : ''));
+          like.type = 'button';
+          var paintLike = function () {
+            like.innerHTML = HEART;
+            like.classList.toggle('on', comment.liked);
+            like.setAttribute('aria-label', (comment.liked ? 'Unlike' : 'Like') + ' this comment');
+            like.setAttribute('aria-pressed', comment.liked ? 'true' : 'false');
+            if (comment.likes) like.appendChild(el('span', '', compact(comment.likes)));
+          };
+          paintLike();
+          like.addEventListener('click', function () {
+            if (!member() || like.disabled) return;
+            like.disabled = true;
+            service.likeComment(comment.id, comment.liked).then(function (now) {
+              if (now.likes === null) comment.likes = Math.max(0, comment.likes + (now.liked === comment.liked ? 0 : now.liked ? 1 : -1));
+              else comment.likes = now.likes;
+              comment.liked = now.liked;
+              paintLike();
+            }, function (error) { complain(service.explain(error)); }).then(function () { like.disabled = false; });
+          });
+          actions.appendChild(like);
+          var reply = el('button', 'comment-act', 'Reply');
+          reply.type = 'button';
+          reply.addEventListener('click', function () {
+            if (!member()) return;
+            replyTo = { key: key, id: (root || comment).id, name: comment.name };
+            paintReplyBars();
+            if (input) {
+              // Answering a reply names its writer, so they are told too.
+              if (root && !comment.mine && comment.handle && comment.handle !== 'channel' && input.value.indexOf('@' + comment.handle) === -1) input.value = '@' + comment.handle + ' ' + input.value;
+              input.focus();
+            }
+          });
+          actions.appendChild(reply);
+          if (ownsPost && !root) {
+            var pin = el('button', 'comment-act', comment.pinned ? 'Unpin' : 'Pin');
+            pin.type = 'button';
+            pin.addEventListener('click', function () {
+              pin.disabled = true;
+              service.pinComment(comment.id, !comment.pinned).then(reload, function (error) { pin.disabled = false; complain(service.explain(error)); });
+            });
+            actions.appendChild(pin);
+          }
+          body.appendChild(actions);
+        }
+        row.appendChild(body);
+        if (comment.mine) {
+          var remove = el('button', 'comment-delete', 'Delete');
+          remove.type = 'button';
+          remove.addEventListener('click', function () {
+            remove.disabled = true;
+            remove.textContent = 'Deleting…';
+            service.deleteComment(comment.id, key).then(function () {
+              if (replyTo && replyTo.id === comment.id) replyTo = null;
+              reload();
+            }, function (error) {
+              remove.disabled = false;
+              remove.textContent = 'Delete';
+              complain(service.explain(error));
+            });
+          });
+          row.appendChild(remove);
+        }
+        return row;
+      }
+
       service.comments(key).then(function (list) {
         if (box.dataset.key !== key) return;
-        heading.textContent = 'Comments (' + list.length + ')';
+        var total = list.total === undefined ? list.length : list.total;
+        heading.textContent = 'Comments (' + total + ')';
         box.textContent = '';
         if (!list.length) box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
+        if (replyTo && replyTo.key === key && !list.some(function (comment) { return comment.id === replyTo.id; })) { replyTo = null; paintReplyBars(); }
         list.forEach(function (comment) {
-          var row = el('div', 'comment-row');
-          var avatar = el('div', 'channel-avatar-sm cut-avatar');
-          paintAvatar(avatar, { avatar: comment.avatar || '', accent: comment.accent || ACCENTS[0] }, comment.name);
-          row.appendChild(avatar);
-          var body = el('div', 'video-info');
-          body.appendChild(el('div', 'channel-name', '@' + comment.name + ' · ' + longAgo(comment.created_at)));
-          body.appendChild(commentBody(comment.gif ? { gif: comment.gif } : comment.body));
-          row.appendChild(body);
-          if (comment.mine) {
-            var remove = el('button', 'comment-delete', 'Delete');
-            remove.type = 'button';
-            remove.addEventListener('click', function () {
-              remove.disabled = true;
-              remove.textContent = 'Deleting…';
-              service.deleteComment(comment.id, key).then(function () {
-                loadComments(key, box, heading, complain, changed);
-                if (changed) changed();
-              }, function (error) {
-                remove.disabled = false;
-                remove.textContent = 'Delete';
-                complain(service.explain(error));
-              });
-            });
-            row.appendChild(remove);
+          box.appendChild(build(comment, list, null));
+          var replies = comment.replies || [];
+          if (!replies.length) return;
+          var thread = el('div', 'comment-thread');
+          replies.forEach(function (reply) { thread.appendChild(build(reply, list, comment)); });
+          // Long threads start folded, except the one being answered.
+          if (replies.length > 3 && !(replyTo && replyTo.id === comment.id)) {
+            thread.classList.add('folded');
+            var open = el('button', 'comment-act comment-more', 'Show ' + replies.length + ' replies');
+            open.type = 'button';
+            open.addEventListener('click', function () { thread.classList.remove('folded'); open.remove(); });
+            box.appendChild(open);
           }
-          box.appendChild(row);
+          box.appendChild(thread);
         });
       }, function (error) {
         if (box.dataset.key !== key) return;
@@ -6426,12 +6571,63 @@
       if (!social().need({ type: 'comment', content: key, value: value })) return;
       if (form.dataset.busy) return;
       var button = form.querySelector('button[type="submit"]');
+      var parent = replyTo && replyTo.key === key ? replyTo.id : null;
       form.dataset.busy = '1';
       if (button) { button.disabled = true; button.dataset.label = button.textContent; button.textContent = 'Sending…'; }
-      social().addComment(key, value).then(done, function (error) { complain(social().explain(error)); }).then(function () {
+      social().addComment(key, value, parent).then(function () {
+        if (parent && replyTo && replyTo.id === parent) replyTo = null;
+        paintReplyBars();
+        done();
+      }, function (error) { complain(social().explain(error)); }).then(function () {
         delete form.dataset.busy;
         if (button) { button.disabled = false; button.textContent = button.dataset.label; }
       });
+    }
+    // Typing @ and a few letters offers matching channels; choosing one writes its handle.
+    function setupMentions(inputId) {
+      var input = document.getElementById(inputId), form = input.form;
+      var tray = el('div', 'mention-tray');
+      form.parentNode.insertBefore(tray, form);
+      var timer = null, asked = '';
+      function close() { tray.classList.remove('open'); tray.textContent = ''; asked = ''; }
+      function typed() {
+        var before = input.value.slice(0, input.selectionStart === null ? input.value.length : input.selectionStart);
+        var match = /(^|\s)@([A-Za-z0-9_.\-]{1,30})$/.exec(before);
+        return match ? match[2] : '';
+      }
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        var start = typed();
+        if (!start || !social().findHandles) { close(); return; }
+        timer = setTimeout(function () {
+          asked = start;
+          social().findHandles(start).then(function (found) {
+            if (asked !== start || typed() !== start) return;
+            tray.textContent = '';
+            found.filter(function (who) { return who.handle && who.handle !== 'channel'; }).forEach(function (who) {
+              var pick = el('button', 'mention-pick');
+              pick.type = 'button';
+              var avatar = el('div', 'channel-avatar-sm cut-avatar');
+              paintAvatar(avatar, { avatar: who.avatar, accent: who.accent || ACCENTS[0] }, who.name);
+              pick.appendChild(avatar);
+              pick.appendChild(el('span', 'mention-name', who.name));
+              pick.appendChild(el('span', 'mention-handle', '@' + who.handle));
+              pick.addEventListener('click', function () {
+                var at = input.selectionStart === null ? input.value.length : input.selectionStart;
+                var head = input.value.slice(0, at).replace(/@[A-Za-z0-9_.\-]{1,30}$/, '@' + who.handle + ' ');
+                input.value = (head + input.value.slice(at)).slice(0, input.maxLength > 0 ? input.maxLength : 500);
+                close();
+                input.focus();
+                input.setSelectionRange(head.length, head.length);
+              });
+              tray.appendChild(pick);
+            });
+            tray.classList.toggle('open', !!tray.children.length);
+          }, close);
+        }, 250);
+      });
+      input.addEventListener('blur', function () { setTimeout(close, 200); });
+      form.addEventListener('submit', close);
     }
 
     function el(tag, className, text) {
@@ -7074,6 +7270,8 @@
       });
     }
     setupGifTray('gif-tray-cut', 'gif-btn-cut', addCutComment, showToast);
+    setupMentions('comment-input');
+    setupMentions('watch-comment-input');
 
     // ----- Remix: make your own cut with someone's sound -----
     function startRemix(soundId, title) {
@@ -11656,7 +11854,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-15 j');
+      line(true, 'App version 2026-12-16 a');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -11698,6 +11896,9 @@
         return asMe('/rest/v1/yv_reports?limit=1&select=content').then(function () { line(true, 'Reports are set up.'); },
           function (error) { line(false, 'Reports (run supabase-reports.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_comment_likes', { method: 'POST', body: { ids: [] } }); })
+      .then(function () { line(true, 'Comment replies, likes, pins and mentions are set up.'); },
+            function (error) { line(false, 'Comment replies, likes, pins and mentions (run supabase-comments.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_subscriber_counts', { method: 'POST', body: { ids: [] } }); })
       .then(function () { line(true, 'YemStudio (channel numbers, watch time, subscriber totals) is set up.'); },
             function (error) { line(false, 'YemStudio (run supabase-studio.sql in Supabase): ' + why(error)); })
@@ -11885,6 +12086,10 @@
       if (status === 401 || /jwt/i.test(text)) return 'Your login has ended. Log in again.';
       if (/yv_friend_requests_pair/.test(text)) return 'There is already a request between you two.';
       if (/yv_comments_off/.test(text)) return 'Comments are turned off for this video.';
+      if (/yv_reply_parent/.test(text)) return 'The comment you replied to is no longer there.';
+      if (/yv_not_owner/.test(text)) return 'Only the owner of this post can pin comments.';
+      if (/yv_pin_reply/.test(text)) return 'Replies cannot be pinned.';
+      if (/yv_comment_missing/.test(text)) return 'That comment is no longer there.';
       if (/yv_reports_reporter_content_key/.test(text)) return 'You already reported this video.';
       if (/yv_likes_pkey/.test(text)) return 'You already liked this.';
       if (/yv_friend_requests_check/.test(text)) return 'You cannot add yourself.';
@@ -12112,24 +12317,73 @@
     };
 
     // ----- Comments -----
+    // Comments come back as threads: pinned first, then newest; replies oldest first under
+    // the comment they answer. Replies, likes and pins need supabase-comments.sql; without it
+    // the plain list still works and list.extras is false.
+    social.commentExtras = true;
     social.comments = function (key) {
       if (!cloud) return Promise.resolve([]);
-      var rows;
-      return cloudCall('/rest/v1/yv_comments?select=id,user_id,body,gif,created_at&order=created_at.desc&limit=100&content=eq.' + encodeURIComponent(key))
-        .then(function (found) {
-          rows = found || [];
-          return loadPeople(rows.map(function (row) { return row.user_id; }));
-        }).then(function () {
-          social.counts[key] = { likes: (social.counts[key] || { likes: 0 }).likes, comments: rows.length };
-          return rows.map(function (row) {
-            var who = person(row.user_id);
-            return { id: row.id, name: who.name, avatar: who.avatar, accent: who.accent, body: row.body, gif: row.gif,
-                     created_at: row.created_at, mine: online && row.user_id === account.uid };
+      var rows, likes = {}, names = {};
+      var path = function (columns) {
+        return '/rest/v1/yv_comments?select=' + columns + '&order=created_at.desc&limit=300&content=eq.' + encodeURIComponent(key);
+      };
+      return cloudCall(path('id,user_id,body,gif,created_at,parent,pinned')).then(function (found) {
+        social.commentExtras = true;
+        return found;
+      }, function (error) {
+        if (!/column|PGRST204|42703/i.test((error.code || '') + ' ' + (error.message || ''))) throw error;
+        social.commentExtras = false;
+        return cloudCall(path('id,user_id,body,gif,created_at'));
+      }).then(function (found) {
+        rows = found || [];
+        return loadPeople(rows.map(function (row) { return row.user_id; }));
+      }).then(function () {
+        if (!social.commentExtras || !rows.length) return;
+        var ask = { method: 'POST', body: { ids: rows.map(function (row) { return row.id; }) } };
+        return (online ? asMe('/rest/v1/rpc/yv_comment_likes', ask) : cloudCall('/rest/v1/rpc/yv_comment_likes', ask)).then(function (found) {
+          (found || []).forEach(function (row) { likes[row.comment] = row; });
+        });
+      }).then(function () {
+        // Who the @handles in these comments are. A handle used by several channels is left as plain text.
+        var handles = [];
+        rows.forEach(function (row) {
+          (String(row.body || '').match(/@[A-Za-z0-9_.\-]{1,40}/g) || []).forEach(function (tag) {
+            tag = tag.slice(1).replace(/[.\-]+$/, '');
+            if (tag && handles.indexOf(tag) === -1 && handles.length < 40) handles.push(tag);
           });
         });
+        if (!handles.length) return;
+        return cloudCall('/rest/v1/yv_channels?select=name,handle&or=(' + handles.map(function (tag) { return 'handle.ilike.' + encodeURIComponent(tag.replace(/[_%\\]/g, '\\$&')); }).join(',') + ')&limit=200')
+          .then(function (found) {
+            var seen = {};
+            (found || []).forEach(function (row) { var tag = String(row.handle).toLowerCase(); seen[tag] = (seen[tag] || 0) + 1; names[tag] = row.name; });
+            Object.keys(seen).forEach(function (tag) { if (seen[tag] !== 1) delete names[tag]; });
+          }, function () {});
+      }).then(function () {
+        social.counts[key] = { likes: (social.counts[key] || { likes: 0 }).likes, comments: rows.length, views: (social.counts[key] || {}).views || 0 };
+        var byId = {}, top = [];
+        var shaped = rows.map(function (row) {
+          var who = person(row.user_id), liked = likes[row.id] || {};
+          var item = { id: row.id, name: who.name, handle: who.handle, avatar: who.avatar, accent: who.accent, body: row.body, gif: row.gif,
+                       created_at: row.created_at, mine: online && row.user_id === account.uid, parent: row.parent || null, pinned: !!row.pinned,
+                       likes: liked.likes || 0, liked: !!liked.mine, replies: [] };
+          byId[item.id] = item;
+          return item;
+        });
+        shaped.forEach(function (item) {
+          if (item.parent && byId[item.parent]) byId[item.parent].replies.unshift(item);   // rows are newest first
+          else top.push(item);
+        });
+        top.sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+        top.total = rows.length;
+        top.extras = social.commentExtras;
+        top.mentions = names;
+        return top;
+      });
     };
-    social.addComment = function (key, value) {
+    social.addComment = function (key, value, parent) {
       var body = { content: key };
+      if (parent) body.parent = parent;
       var ready = Promise.resolve();
       if (value && value.gif) {
         if (/^data:/.test(value.gif)) {
@@ -12147,6 +12401,31 @@
       }
       return ready.then(function () { return asMe('/rest/v1/yv_comments', { method: 'POST', body: body, prefer: 'return=minimal' }); })
         .then(function () { return social.load([key]).catch(function () {}); });
+    };
+    // Resolves with { liked, likes }: the state afterwards and the total as the database has it now.
+    social.likeComment = function (id, liked) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      var change = liked
+        ? asMe('/rest/v1/yv_comment_likes?comment=eq.' + encodeURIComponent(id) + '&user_id=eq.' + account.uid, { method: 'DELETE' })
+        : asMe('/rest/v1/yv_comment_likes', { method: 'POST', body: { comment: id }, prefer: 'return=minimal' })
+            .catch(function (error) { if (error.status !== 409) throw error; });   // already liked from another device
+      return change.then(function () {
+        return asMe('/rest/v1/rpc/yv_comment_likes', { method: 'POST', body: { ids: [id] } }).then(function (rows) {
+          var row = (rows || [])[0];
+          return row ? { liked: !!row.mine, likes: row.likes } : { liked: !liked, likes: null };
+        }, function () { return { liked: !liked, likes: null }; });
+      });
+    };
+    social.pinComment = function (id, pin) {
+      return asMe('/rest/v1/rpc/yv_pin_comment', { method: 'POST', body: { comment: id, pin: !!pin } });
+    };
+    // Channels whose handle starts with these letters, for the @ suggestions.
+    social.findHandles = function (start) {
+      start = String(start || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 30);
+      if (!cloud || !start) return Promise.resolve([]);
+      return cloudCall('/rest/v1/yv_channels?' + PEOPLE + '&handle=ilike.' + encodeURIComponent(start.replace(/[_%\\]/g, '\\$&')) + '*&order=handle&limit=6').then(function (rows) {
+        return (rows || []).map(function (row) { return { name: row.name || 'YemVideo user', handle: row.handle, avatar: row.avatar || '', accent: row.accent || '' }; });
+      });
     };
     social.deleteComment = function (id, key) {
       return asMe('/rest/v1/yv_comments?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + account.uid, { method: 'DELETE', prefer: 'return=representation' })

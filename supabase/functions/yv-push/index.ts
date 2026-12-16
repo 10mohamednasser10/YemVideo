@@ -126,6 +126,10 @@ async function settings(db) {
   const rows = await db("/yv_push_private?select=*&id=eq.1");
   if (!rows || !rows.length) throw new Error("run supabase-push.sql first");
   const row = rows[0];
+  // Tells the database this code knows replies and mentions (supabase-comments.sql adds the column).
+  if (typeof row.function_version === "number" && row.function_version < 2) {
+    try { await db("/yv_push_private?id=eq.1", { method: "PATCH", body: { function_version: 2 } }); } catch (_err) { /* tried again next time */ }
+  }
   if (!row.vapid_private || !row.vapid_public) {
     const made = await makeVapidKeys();
     // Only fills an empty row, so two first calls at once cannot each make a different key.
@@ -155,7 +159,10 @@ function wording(row, actorName, title) {
   if (row.kind === "friend_request") return { title: name + " sent you a friend request", body: "" };
   if (row.kind === "subscribe") return { title: name + " subscribed to your channel", body: "" };
   if (row.kind === "new_post") return { title: name + " posted a new " + what, body: title || "" };
-  return { title: name + " accepted your friend request", body: "" };
+  if (row.kind === "reply") return { title: name + " replied to your comment", body: row.detail || "" };
+  if (row.kind === "mention") return { title: name + " mentioned you in a comment", body: row.detail || "" };
+  if (row.kind === "friend_accepted") return { title: name + " accepted your friend request", body: "" };
+  return { title: "New notification from " + name, body: row.detail || title || "" };
 }
 
 export async function handle(request, env) {

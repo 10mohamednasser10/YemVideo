@@ -4343,8 +4343,43 @@
     padding: 0;
   }
 
+  /* ----- Player: playback menu, chapters, theater mode, mini-player ----- */
+  .wp-time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .wp-theater { display: none; }
+  .wp-menu { position: absolute; right: 8px; bottom: 50px; z-index: 3; display: none; width: 230px; max-width: calc(100% - 20px); max-height: calc(100% - 56px); overflow-y: auto;
+             background: rgba(28, 28, 28, 0.96); border-radius: 12px; padding: 8px 12px; color: white; font-size: 13px; }
+  .wp-menu.open { display: block; }
+  .wp-menu-title { color: #aaaaaa; font-size: 12px; margin-bottom: 4px; }
+  .wp-menu-speeds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 6px; }
+  .wp-menu-chip { height: 26px; background: #3a3a3a; border-radius: 8px; font-size: 12.5px; }
+  .wp-menu-chip.on { background: white; color: black; }
+  .wp-menu-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; height: 30px; font-weight: 500; }
+  .wp-menu-row span:last-child { color: #aaaaaa; }
+  .wp-menu-row.on span:last-child { color: #3ea6ff; }
+  .wp-chapter { position: absolute; top: 9px; width: 3px; height: 4px; margin-left: -1px; background: #0f0f0f; pointer-events: none; z-index: 1; }
+  #watch-chapters:empty { display: none; }
+  #watch-chapters { padding: 0 16px 10px; }
+  .chapter-row { display: flex; gap: 10px; width: 100%; background: none; border: 0; padding: 7px 0; color: white; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .chapter-row span:first-child { color: #3ea6ff; font-variant-numeric: tabular-nums; min-width: 44px; }
+  .chapter-row.now { font-weight: 700; }
+  #mini-dock { position: fixed; right: 8px; bottom: 66px; width: min(56vw, 300px); z-index: 190; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6); }
+  #mini-dock:empty { display: none; }
+  body.has-dock .view.active { padding-bottom: 250px; }
+  .watch-player.docked { cursor: pointer; border-radius: 0; }
+  .watch-player.docked .wp-controls, .watch-player.docked .cut-back, .watch-player.docked .wp-menu { display: none; }
+  .dock-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 5px; z-index: 4; }
+  .dock-bar button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .dock-bar svg { width: 16px; height: 16px; fill: white; stroke: white; stroke-width: 2; stroke-linecap: round; }
+  @media (min-width: 1000px) {
+    .wp-theater { display: flex; }
+    #mini-dock { bottom: 16px; right: 16px; width: 360px; }
+    body.theater #view-watch.active { display: block; }
+    body.theater .watch-player { aspect-ratio: auto; height: min(78vh, 56.25vw); border-radius: 0; }
+    body.theater .watch-side { width: auto; margin-top: 24px; }
+  }
+
   /* ----- YemTrending ----- */
-  .no-comments { display: block; width: 150px; max-width: 60%; margin: 18px auto 0; image-rendering: pixelated; }
+  .no-comments { display: block; width: 150px; max-width: 60%; margin: 18px auto 0; }
   .no-comments + .view-note { text-align: center; }
   #trending-chips { padding: 4px 16px 8px; }
   .trend-rank { width: 22px; flex-shrink: 0; color: #aaaaaa; font-weight: 700; font-size: 15px; text-align: center; }
@@ -5233,6 +5268,7 @@
     </div>
     </div>
     <div class="view-note" id="watch-note"></div>
+    <div id="watch-chapters"></div>
     <div class="view-title" id="watch-comments-title">Comments</div>
     <div class="gif-tray" id="gif-tray-watch"></div>
     <form class="comment-form" id="watch-comment-form">
@@ -6349,7 +6385,7 @@
       });
       document.body.classList.toggle('no-categories', name !== 'home');
       document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio' || name === 'playlists' || name === 'trending');
-      if (name !== 'watch') stopWatch();
+      if (name !== 'watch') leaveWatch(name); else undock();
       if (name === 'home' && !document.getElementById('search-status').classList.contains('show')) applyCategory();
       if (name === 'cuts') openPlayer(startCut);
       else closePlayer();
@@ -6712,7 +6748,7 @@
         box.textContent = '';
         if (!list.length) {
           var lonely = el('img', 'no-comments');
-          lonely.src = 'icons/no-comments.gif';
+          lonely.src = 'icons/no-comments.webp';
           lonely.alt = '';
           box.appendChild(lonely);
           box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
@@ -8919,8 +8955,64 @@
     }
 
     var watchLive = null;         // the connection to the live being watched
+    // ----- Mini-player: a video that is playing keeps going in a corner when you leave its page -----
+    var docked = false, dock = null, dockBar = null;
+    function undock() {
+      if (!docked) return;
+      docked = false;
+      var home = document.querySelector('#view-watch .watch-main');
+      home.insertBefore(watchPlayer, home.firstChild);
+      watchPlayer.classList.remove('docked');
+      document.body.classList.remove('has-dock');
+      if (dockBar && dockBar.parentNode) dockBar.parentNode.removeChild(dockBar);
+    }
+    function paintDock() {
+      if (dockBar && watchControl) dockBar.firstChild.innerHTML = watchControl.paused() ? WP_ICONS.play : WP_ICONS.pause;
+    }
+    function leaveWatch(name) {
+      if (!watchPlayer) return;
+      if (docked) { if (name === 'cuts') stopWatch(); return; }
+      var can = playback.mini && name !== 'cuts' && watchControl && watchControl.real && !watchLive && !watchControl.paused() &&
+                watchPlayer.parentNode && watchPlayer.parentNode.classList.contains('watch-main');
+      if (!can) { stopWatch(); return; }
+      if (document.fullscreenElement === watchPlayer && document.exitFullscreen) document.exitFullscreen();
+      if (!dock) {
+        dock = el('div');
+        dock.id = 'mini-dock';
+        document.body.appendChild(dock);
+        dockBar = el('div', 'dock-bar');
+        var toggle = el('button', 'dock-play'), close = el('button', 'dock-close');
+        toggle.type = close.type = 'button';
+        toggle.setAttribute('aria-label', 'Play or pause');
+        close.setAttribute('aria-label', 'Close the mini-player');
+        close.innerHTML = '<svg viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg>';
+        dockBar.appendChild(toggle);
+        dockBar.appendChild(close);
+      }
+      docked = true;
+      var media = watchPlayer.querySelector('video');
+      dock.appendChild(watchPlayer);
+      watchPlayer.classList.add('docked');
+      document.body.classList.add('has-dock');
+      watchPlayer.classList.remove('show-controls');
+      watchPlayer.appendChild(dockBar);
+      // Moving the player must not stop it.
+      if (media && media.paused) { var again = media.play(); if (again && again.catch) again.catch(function () {}); }
+      paintDock();
+    }
+    // In the corner: the two round buttons work, anywhere else opens the video's page again.
+    document.addEventListener('click', function (e) {
+      if (!docked || !watchPlayer.contains(e.target)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (e.target.closest('.dock-close')) stopWatch();
+      else if (e.target.closest('.dock-play')) { if (watchControl.paused()) watchControl.play(); else watchControl.pause(); paintDock(); }
+      else showView('watch');
+    }, true);
+
     function stopWatch() {
       if (!watchPlayer) return;
+      undock();
       if (watchLive) {
         watchLive.close();
         watchLive = null;
@@ -9091,7 +9183,29 @@
       watchPlayer.appendChild(back);
 
       showView('watch');
-      watchControl = createPlayerControls(media, lengthText);
+      var chapterBox = document.getElementById('watch-chapters');
+      var about = null;
+      try { about = card.dataset.details ? JSON.parse(card.dataset.details) : null; } catch (err) {}
+      var chapters = liveOwner ? [] : parseChapters(about && about.description);
+      chapterBox.textContent = '';
+      if (chapters.length) {
+        chapterBox.appendChild(el('div', 'view-title', 'Chapters'));
+        chapterBox.firstChild.style.padding = '6px 0';
+        chapters.forEach(function (entry) {
+          var line = el('button', 'chapter-row');
+          line.type = 'button';
+          line.dataset.name = entry.name;
+          line.appendChild(el('span', '', formatDuration(entry.t).replace('--:--', '0:00')));
+          line.appendChild(el('span', '', entry.name));
+          line.addEventListener('click', function () { watchControl.seek(entry.t); watchControl.play(); watchPlayer.scrollIntoView({ block: 'nearest' }); });
+          chapterBox.appendChild(line);
+        });
+      }
+      watchControl = createPlayerControls(media, lengthText, { key: liveOwner ? '' : cardKey(card), chapters: chapters, onChapter: function (name) {
+        if (chapterBox.dataset.now === name) return;
+        chapterBox.dataset.now = name;
+        chapterBox.querySelectorAll('.chapter-row').forEach(function (line) { line.classList.toggle('now', line.dataset.name === name); });
+      } });
       // A video you posted whose clip is gone (not on this device, not online) is not played as a moving picture.
       var mine = card.dataset.own ? findOwn('video', card.dataset.vid) : null;
       if (!source && mine && (mine.clip || /\d/.test(mine.duration || ''))) {
@@ -9166,12 +9280,44 @@
       full: '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>'
     };
 
-    function createPlayerControls(media, lengthText) {
+    // What you chose for playback, kept on this device.
+    var playback = load('playback', {});
+    if (typeof playback.speed !== 'number') playback.speed = 1;
+    if (typeof playback.mini !== 'boolean') playback.mini = true;
+    playback.autoplay = !!playback.autoplay;
+    document.body.classList.toggle('theater', !!playback.theater);
+    var SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+    // Where you stopped in each video, so it continues from there next time.
+    var positions = load('positions', {});
+    function keepPosition(key, at, total) {
+      if (!key) return;
+      if (at > 5 && (!total || at < total - 10)) positions[key] = { t: Math.floor(at), at: Date.now() };
+      else if (positions[key] && (at <= 5 || (total && at >= total - 10))) delete positions[key];
+      else return;
+      var keys = Object.keys(positions);
+      if (keys.length > 150) keys.sort(function (a, b) { return positions[a].at - positions[b].at; }).slice(0, keys.length - 150).forEach(function (old) { delete positions[old]; });
+      save('positions', positions);
+    }
+    // Chapters come from the description: lines that start with a time, the first one at 0:00.
+    function parseChapters(text) {
+      var out = [];
+      String(text || '').split('\n').forEach(function (line) {
+        var m = /^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s*[-\u2013\u2014:.)]?\s+(\S.*)$/.exec(line);
+        if (m) out.push({ t: (+m[1] || 0) * 3600 + (+m[2]) * 60 + (+m[3]), name: m[4].trim().slice(0, 80) });
+      });
+      if (out.length < 2 || out[0].t !== 0) return [];
+      for (var i = 1; i < out.length; i++) if (out[i].t <= out[i - 1].t) return [];
+      return out;
+    }
+
+    function createPlayerControls(media, lengthText, extra) {
+      extra = extra || {};
+      var chapters = extra.chapters || [], chaptersPlaced = false, saveTick = 0;
       var real = media.tagName === 'VIDEO';
       var live = /live/i.test(lengthText);
       var knownLength = parseLength(lengthText);
-      var fake = { time: 0, playing: false, rate: 1, muted: false, length: knownLength || 60 };
-      var speeds = [1, 1.5, 2, 0.5];
+      var fake = { time: 0, playing: false, rate: playback.speed, muted: false, length: knownLength || 60 };
+      if (real && !live) { media.defaultPlaybackRate = playback.speed; media.playbackRate = playback.speed; }
       var hideTimer = null, ticker = null, dragging = false;
 
       function button(className, icon, label) {
@@ -9191,11 +9337,12 @@
       var bottom = el('div', 'wp-bottom');
       var row = el('div', 'wp-row');
       var timeLabel = el('div', 'wp-time');
-      var speedBtn = button('wp-speed', '1x', 'Playback speed');
+      var speedBtn = button('wp-speed', playback.speed + 'x', 'Playback speed and settings');
+      var theaterBtn = button('wp-theater', '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect></svg>', 'Theater mode');
       var muteBtn = button('', WP_ICONS.sound, 'Mute');
       var fullBtn = button('', WP_ICONS.full, 'Full screen');
       var castBtn = button('wp-cast', WP_ICONS.cast, 'Play on a TV');
-      [timeLabel, speedBtn, muteBtn, castBtn, fullBtn].forEach(function (node) { row.appendChild(node); });
+      [timeLabel, speedBtn, muteBtn, castBtn, theaterBtn, fullBtn].forEach(function (node) { row.appendChild(node); });
       if (live) castBtn.style.display = 'none';
       var bar = el('div', 'wp-bar');
       var fill = el('div', 'wp-fill');
@@ -9210,7 +9357,9 @@
       var mini = el('div', 'wp-mini');
       var miniFill = el('div', 'wp-mini-fill');
       mini.appendChild(miniFill);
+      var menu = el('div', 'wp-menu');
       watchPlayer.appendChild(controls);
+      watchPlayer.appendChild(menu);
       if (!live) watchPlayer.appendChild(mini);
       if (live) { rewind.style.visibility = 'hidden'; forward.style.visibility = 'hidden'; speedBtn.style.display = 'none'; }
 
@@ -9227,7 +9376,22 @@
         if (!dragging) { fill.style.width = part + '%'; knob.style.left = part + '%'; }
         miniFill.style.width = part + '%';
         if (live) timeLabel.innerHTML = '<span class="wp-live">LIVE</span>';
-        else timeLabel.textContent = formatDuration(now).replace('--:--', '0:00') + ' / ' + (total ? formatDuration(total) : '--:--');
+        else {
+          var chapter = '';
+          chapters.forEach(function (entry) { if (entry.t <= now + 0.25) chapter = entry.name; });
+          timeLabel.textContent = formatDuration(now).replace('--:--', '0:00') + ' / ' + (total ? formatDuration(total) : '--:--') + (chapter ? ' \u2022 ' + chapter : '');
+          if (chapters.length && total && !chaptersPlaced) {
+            chaptersPlaced = true;
+            chapters.forEach(function (entry) {
+              if (!entry.t || entry.t >= total) return;
+              var tick = el('div', 'wp-chapter');
+              tick.style.left = entry.t / total * 100 + '%';
+              bar.appendChild(tick);
+            });
+          }
+          if (extra.onChapter) extra.onChapter(chapter);
+        }
+        if (docked) paintDock();
         playBtn.innerHTML = paused() ? WP_ICONS.play : WP_ICONS.pause;
         watchPlayer.classList.toggle('playing', !paused());
         watchPlayer.classList.toggle('paused', paused());
@@ -9237,7 +9401,7 @@
         watchPlayer.classList.add('show-controls');
         clearTimeout(hideTimer);
         hideTimer = setTimeout(function () {
-          if (!paused() && !dragging) watchPlayer.classList.remove('show-controls');
+          if (!paused() && !dragging && !menu.classList.contains('open')) watchPlayer.classList.remove('show-controls');
         }, 3000);
       }
 
@@ -9275,17 +9439,57 @@
         }
         last = now;
         update();
+        // Every few seconds of playing, where you are is remembered.
+        if (!live && !paused() && ++saveTick >= 20) { saveTick = 0; keepPosition(extra.key, time(), length()); }
       }, 250);
       if (real) media.addEventListener('ended', function () { update(); watchPlayer.classList.add('show-controls'); setTimeout(watchEnded, 0); });
 
       playBtn.addEventListener('click', function (e) { e.stopPropagation(); if (paused()) play(); else pause(); });
       rewind.addEventListener('click', function (e) { e.stopPropagation(); seek(time() - 10); show(); });
       forward.addEventListener('click', function (e) { e.stopPropagation(); seek(time() + 10); show(); });
+      function rate() { return real ? media.playbackRate : fake.rate; }
+      function setRate(value) {
+        if (real) { media.defaultPlaybackRate = value; media.playbackRate = value; } else fake.rate = value;
+        playback.speed = value;
+        save('playback', playback);
+        speedBtn.textContent = value + 'x';
+      }
+      function paintMenu() {
+        menu.textContent = '';
+        menu.appendChild(el('div', 'wp-menu-title', 'Speed'));
+        var chips = el('div', 'wp-menu-speeds');
+        SPEEDS.forEach(function (value) {
+          var chip = button('wp-menu-chip' + (value === rate() ? ' on' : ''), value + 'x', 'Speed ' + value);
+          chip.addEventListener('click', function (e) { e.stopPropagation(); setRate(value); paintMenu(); show(); });
+          chips.appendChild(chip);
+        });
+        menu.appendChild(chips);
+        [['autoplay', 'Autoplay next video'], ['mini', 'Mini-player']].forEach(function (item) {
+          var line = button('wp-menu-row' + (playback[item[0]] ? ' on' : ''), '', item[1] + (playback[item[0]] ? ', on' : ', off'));
+          line.appendChild(el('span', '', item[1]));
+          line.appendChild(el('span', '', playback[item[0]] ? 'On' : 'Off'));
+          line.setAttribute('aria-pressed', playback[item[0]] ? 'true' : 'false');
+          line.addEventListener('click', function (e) {
+            e.stopPropagation();
+            playback[item[0]] = !playback[item[0]];
+            save('playback', playback);
+            paintMenu();
+            show();
+          });
+          menu.appendChild(line);
+        });
+      }
       speedBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        var rate = speeds[(speeds.indexOf(real ? media.playbackRate : fake.rate) + 1) % speeds.length];
-        if (real) media.playbackRate = rate; else fake.rate = rate;
-        speedBtn.textContent = rate + 'x';
+        if (menu.classList.toggle('open')) paintMenu();
+        show();
+      });
+      menu.addEventListener('click', function (e) { e.stopPropagation(); });
+      theaterBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        playback.theater = !playback.theater;
+        save('playback', playback);
+        document.body.classList.toggle('theater', playback.theater);
         show();
       });
       muteBtn.addEventListener('click', function (e) {
@@ -9363,7 +9567,9 @@
 
       // Tapping the picture shows or hides the controls.
       function tap(e) {
-        if (e.target.closest && e.target.closest('.wp-btn, .wp-bar, .cut-back')) return;
+        if (docked) return;
+        if (e.target.closest && e.target.closest('.wp-btn, .wp-bar, .cut-back, .wp-menu')) return;
+        if (menu.classList.contains('open')) { menu.classList.remove('open'); show(); return; }
         if (watchPlayer.classList.contains('show-controls') && !paused()) {
           watchPlayer.classList.remove('show-controls');
           clearTimeout(hideTimer);
@@ -9371,11 +9577,47 @@
       }
       watchPlayer.addEventListener('click', tap);
 
+      // Continue from where you stopped last time.
+      var kept = extra.key && !live ? positions[extra.key] : null;
+      if (kept && kept.t > 5) {
+        var resume = function () {
+          var total = length();
+          if (total && kept.t >= total - 10) return;
+          seek(kept.t);
+          var note = document.getElementById('watch-note');
+          note.textContent = 'Continuing from ' + formatDuration(kept.t) + '. ';
+          var over = el('button', 'search-clear', 'Start over');
+          over.type = 'button';
+          over.addEventListener('click', function () { seek(0); note.textContent = ''; });
+          note.appendChild(over);
+        };
+        if (real && !(media.readyState >= 1)) media.addEventListener('loadedmetadata', resume, { once: true }); else resume();
+      }
+      if (real) media.addEventListener('pause', function () { if (!live) keepPosition(extra.key, time(), length()); });
+
       update();
       return {
         play: play,
         pause: pause,
+        real: real,
+        paused: paused,
+        seek: function (to) { seek(to); show(); },
+        seekBy: function (by) { seek(time() + by); show(); },
+        jump: function (part) { if (length()) { seek(length() * part); show(); } },
+        toggle: function () { if (paused()) play(); else pause(); },
+        mute: function () { muteBtn.click(); },
+        full: function () { fullBtn.click(); },
+        theater: function () { theaterBtn.click(); },
+        volume: function (by) { if (real) { media.muted = false; media.volume = Math.max(0, Math.min(1, media.volume + by)); muteBtn.innerHTML = WP_ICONS.sound; show(); } },
+        speedStep: function (by) {
+          var at = SPEEDS.indexOf(rate());
+          if (at === -1) at = SPEEDS.indexOf(1);
+          setRate(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, at + by))]);
+          if (menu.classList.contains('open')) paintMenu();
+          show();
+        },
         destroy: function () {
+          if (!live) keepPosition(extra.key, time(), length());
           clearInterval(ticker);
           clearTimeout(hideTimer);
           watchPlayer.removeEventListener('click', tap);
@@ -9432,7 +9674,59 @@
         save('queue', playQueue);
         if (next && next !== watchCard) { openWatch(next); return; }
       }
+      // Autoplay (when you switched it on): the first video of Up next starts after a short countdown.
+      var upNext = playback.autoplay ? document.querySelector('#watch-next .video-card') : null;
+      if (!upNext) return;
+      var target = null, wanted = cardKey(upNext);
+      grid.querySelectorAll('.video-card').forEach(function (card) { if (!target && !card.dataset.liveOwner && cardKey(card) === wanted) target = card; });
+      if (!target || target === watchCard) return;
+      var from = watchCard, left = 5, note = document.getElementById('watch-note');
+      var title = target.querySelector('.video-title');
+      clearInterval(autoplayTimer);
+      var paint = function () {
+        note.textContent = 'Up next in ' + left + ': ' + (title ? title.textContent.trim() : '') + ' ';
+        var cancel = el('button', 'search-clear', 'Cancel');
+        cancel.type = 'button';
+        cancel.addEventListener('click', function () { clearInterval(autoplayTimer); note.textContent = ''; });
+        note.appendChild(cancel);
+      };
+      paint();
+      autoplayTimer = setInterval(function () {
+        var still = watchCard === from && document.getElementById('view-watch').classList.contains('active') && watchControl && watchControl.paused();
+        if (!still) { clearInterval(autoplayTimer); if (/^Up next in/.test(note.textContent)) note.textContent = ''; return; }
+        if (--left > 0) { paint(); return; }
+        clearInterval(autoplayTimer);
+        openWatch(target);
+      }, 1000);
     }
+    var autoplayTimer = null;
+
+    // ----- Keyboard shortcuts while a video is open -----
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || !watchControl || docked) return;
+      if (!document.getElementById('view-watch').classList.contains('active')) return;
+      var target = e.target, tag = target && target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+      if (document.querySelector('.studio-sheet.open, .search-screen.open, .card-menu.open, .settings-screen.open, .cut-player.open, .accounts-dim.open')) return;
+      var key = e.key, done = true;
+      if (key === ' ' || key === 'k' || key === 'K') { if (tag === 'BUTTON' && key === ' ') return; watchControl.toggle(); }
+      else if (key === 'ArrowLeft') watchControl.seekBy(-5);
+      else if (key === 'ArrowRight') watchControl.seekBy(5);
+      else if (key === 'j' || key === 'J') watchControl.seekBy(-10);
+      else if (key === 'l' || key === 'L') watchControl.seekBy(10);
+      else if (key === 'ArrowUp') watchControl.volume(0.1);
+      else if (key === 'ArrowDown') watchControl.volume(-0.1);
+      else if (key === 'm' || key === 'M') watchControl.mute();
+      else if (key === 'f' || key === 'F') watchControl.full();
+      else if (key === 't' || key === 'T') watchControl.theater();
+      else if (key === 'i' || key === 'I') { if (watchControl.real && !watchControl.paused()) showView('home'); else done = false; }
+      else if (key === '>' || key === '.') watchControl.speedStep(1);
+      else if (key === '<' || key === ',') watchControl.speedStep(-1);
+      else if (key === 'Home') watchControl.jump(0);
+      else if (/^[0-9]$/.test(key)) watchControl.jump(+key / 10);
+      else done = false;
+      if (done) e.preventDefault();
+    });
     // ----- Videos and channels you asked not to see on Home -----
     var notForMe = load('not-for-me', { videos: [], channels: [] });
     function paintNotForMe() {
@@ -12970,7 +13264,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-16 e');
+      line(true, 'App version 2026-12-16 f');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

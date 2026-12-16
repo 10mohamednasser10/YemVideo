@@ -89,3 +89,11 @@ The storage takes at most 50 MB per file, so a larger clip is uploaded as severa
 ## YemTrending (discovery)
 
 The flame button at the top opens YemTrending: videos picked for you, what is trending this week, popular and rising creators, recent uploads, category chips, and a search over videos, cuts, channels and people. Setup: run `supabase-trending.sql` once. Every number is counted in the database from real views, likes, comments and subscriptions; recommendations use what you watched and liked and who you subscribe to.
+
+## Player
+
+- The speed button opens a menu: eight speeds, **Autoplay next video** (off until you switch it on) and **Mini-player**. Choices are remembered on the device.
+- Mini-player: leave a playing video and it keeps playing in the corner; tap it to go back, ✕ to close.
+- A video longer than about 20 seconds continues from where you stopped.
+- Chapters: write lines such as `0:00 Intro`, `1:30 The build` in the description (first one at 0:00, at least two).
+- Theater mode (wide screens) and keyboard shortcuts: Space/K play-pause, ←/→ 5 s, J/L 10 s, ↑/↓ volume, M mute, F full screen, T theater, I mini-player, < > speed, 0–9 jump.

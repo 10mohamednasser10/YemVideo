@@ -112,3 +112,9 @@ Run `supabase-collabs.sql` once in the Supabase SQL editor (it is also inside `s
 
 - **Collaborations:** YemStudio > an online public or unlisted video > **Collab**. The invited channel gets a notification with Accept / Decline. Accepted channels are shown on the video as "With ...". Either side can remove it again.
 - **Announcements:** Supabase > Table Editor > `yv_announcements` > Insert row (`title`, optional `body`). Every existing account gets it once in the bell; deleting the row removes it everywhere. The app itself cannot add announcements.
+
+## Light mode, loading placeholders and empty pages
+
+- **Light mode:** Settings > **Light mode**. Remembered on the device; dark stays the default. Every grey, white and black in the stylesheet is a `--t-…` colour defined once at the top (`:root` for dark, `html.light` for light). The video player, cuts player, camera, sound picker, game screen, Edit channel screen and pop-up messages keep their dark look on purpose.
+- **Loading placeholders:** grey shimmering shapes (`skeleton()` / `loadingBox()`) on Home, comments, YemTrending, playlists, notifications and the Bloxd cards while the real content is on its way.
+- **Empty pages:** an icon above the words (`emptyLook()`), and a **Find channels** button on an empty Subscriptions page.

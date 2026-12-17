@@ -4378,6 +4378,29 @@
     body.theater .watch-side { width: auto; margin-top: 24px; }
   }
 
+  /* ----- Achievements ----- */
+  .badge-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: none; border: 0; padding: 0 16px 12px; color: #aaaaaa; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+  .badge-strip[hidden] { display: none; }
+  #channel-badges { padding: 6px 0 0; }
+  .badge-icon { width: 22px; height: 22px; flex-shrink: 0; }
+  .badge-icon.big { width: 38px; height: 38px; }
+  .badge-icon.off { filter: grayscale(1); opacity: 0.35; }
+  .badge-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+  .badge-row .studio-info { flex: 1; min-width: 0; }
+  .badge-have { color: #aaaaaa; font-size: 12.5px; flex-shrink: 0; }
+  .badge-row.earned .badge-have { color: #8fd18f; }
+  .badge-bar { height: 4px; background: #3a3a3a; border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .badge-bar div { height: 100%; background: #aaaaaa; border-radius: 2px; }
+  /* ----- Bloxd.io texture packs ----- */
+  .packs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+  .pack-tile { background: #303134; border: 0; border-radius: 10px; padding: 0 0 8px; overflow: hidden; color: white; font: inherit; text-align: left; cursor: pointer; }
+  .pack-tile img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #1f1f1f; }
+  .pack-tile-name { font-size: 13.5px; font-weight: 600; padding: 6px 8px 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .pack-tile-by { font-size: 12px; color: #aaaaaa; padding: 2px 8px 0; }
+  .pack-preview { display: block; width: 100%; border-radius: 8px; margin: 8px 0; }
+  .pack-textures { display: grid; grid-template-columns: repeat(auto-fill, 36px); gap: 4px; margin: 8px 0; max-height: 170px; overflow-y: auto; }
+  .pack-textures img { width: 36px; height: 36px; image-rendering: pixelated; background: #303134; border-radius: 3px; object-fit: contain; }
+
   /* ----- YemTrending ----- */
   .no-comments { display: block; width: 150px; max-width: 60%; margin: 18px auto 0; }
   .no-comments + .view-note { text-align: center; }
@@ -4835,6 +4858,12 @@
     <div class="view-note bloxd-note" id="space-note"></div>
     <div id="space-posts"></div>
   </div>
+  <div class="game-card" id="packs-card">
+    <div class="game-card-title">Bloxd.io texture packs</div>
+    <div class="game-card-text">The official packs from Bloxd.io's own collection. Tap one to look inside or download it.</div>
+    <div class="view-note bloxd-note" id="packs-note"></div>
+    <div class="packs-grid" id="packs-grid"></div>
+  </div>
   <div class="view-note" id="category-note"></div>
   <div class="video-grid" id="video-grid">
     <div class="video-card" data-video="media/v1.mp4" data-tags="Travel">
@@ -5166,6 +5195,7 @@
       <button class="profile-action" id="edit-channel" type="button">Edit channel</button>
       <button class="profile-action" id="open-studio" type="button">YemStudio</button>
     </div>
+    <button class="badge-strip" id="profile-badges" type="button" hidden></button>
     <div class="game-card open bloxd-profile" id="bloxd-profile">
       <div class="bloxd-top">
         <div class="game-card-title">Bloxd.io profile</div>
@@ -5356,6 +5386,7 @@
         <div class="channel-page-name" id="channel-name"></div>
         <div class="profile-handle" id="channel-handle"></div>
         <div class="channel-page-stats" id="channel-stats"></div>
+        <button class="badge-strip" id="channel-badges" type="button" hidden></button>
       </div>
     </div>
     <div class="channel-about" id="channel-about">
@@ -6386,6 +6417,7 @@
       document.body.classList.toggle('no-categories', name !== 'home');
       document.body.classList.toggle('profile-open', name === 'profile' || name === 'channel' || name === 'studio' || name === 'playlists' || name === 'trending');
       if (name !== 'watch') leaveWatch(name); else undock();
+      if (name === 'profile' && typeof paintBadgeStrip === 'function') paintBadgeStrip(document.getElementById('profile-badges'), isGuest() ? '' : social().uid, true);
       if (name === 'home' && !document.getElementById('search-status').classList.contains('show')) applyCategory();
       if (name === 'cuts') openPlayer(startCut);
       else closePlayer();
@@ -8828,7 +8860,8 @@
       });
       document.getElementById('bloxd-card').classList.toggle('open', activeCategory === 'Bloxd');
       document.getElementById('space-card').classList.toggle('open', activeCategory === 'Bloxd');
-      if (activeCategory === 'Bloxd') loadSpacePosts();
+      document.getElementById('packs-card').classList.toggle('open', activeCategory === 'Bloxd');
+      if (activeCategory === 'Bloxd') { loadSpacePosts(); loadPacks(); }
       var note = document.getElementById('category-note');
       note.textContent = shown ? '' : 'No ' + activeCategory + ' videos yet.';
       note.style.paddingTop = shown ? '' : '14px';
@@ -8839,6 +8872,7 @@
       activeCategory = 'All';
       document.getElementById('bloxd-card').classList.remove('open');
       document.getElementById('space-card').classList.remove('open');
+      document.getElementById('packs-card').classList.remove('open');
       markCategory();
       document.getElementById('category-note').textContent = '';
     };
@@ -10482,6 +10516,7 @@
       document.getElementById('channel-cuts-note').textContent = cutList.length ? '' :
         (own ? 'Remix a cut and it will show up here.' : 'No cuts yet.');
 
+      paintBadgeStrip(document.getElementById('channel-badges'), ownerId, own);
       // Posts, Playlists and Community come from the online database.
       document.getElementById('post-form').style.display = own ? '' : 'none';
       loadChannelPosts(ownerId, own, name);
@@ -11181,6 +11216,296 @@
       }, function (error) {
         box.textContent = '';
         note.textContent = setupMissing(error) ? 'Playlists need one more setup step: run supabase-community.sql in Supabase.' : social().explain(error);
+      });
+    }
+
+    // ----- Achievements: badges worked out by the database from real counts -----
+    var BADGES = {
+      beginner: { name: 'Beginner', what: 'Create an account', unit: '', color: '#6fbf73' },
+      rising: { name: 'Rising Creator', what: 'Publish 5 videos or cuts', unit: 'published', color: '#cd7f32' },
+      active: { name: 'Active Creator', what: 'Publish 25 videos or cuts', unit: 'published', color: '#c0c7d0' },
+      popular: { name: 'Popular Creator', what: 'Reach 100 subscribers', unit: 'subscribers', color: '#ffd24a' },
+      elite: { name: 'Elite Creator', what: 'Reach 1,000 subscribers', unit: 'subscribers', color: '#ff5a5a' },
+      legend: { name: 'Legend', what: 'Reach 10,000 subscribers', unit: 'subscribers', color: '#b98cff' }
+    };
+    function badgeIcon(id, big, off) {
+      var holder = el('span', 'badge-icon' + (big ? ' big' : '') + (off ? ' off' : ''));
+      holder.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13.500 6 22l6-3 6 3-2-8.500" fill="' + BADGES[id].color + '" opacity="0.65"></path><circle cx="12" cy="9" r="7" fill="' + BADGES[id].color + '"></circle>' +
+        '<path d="M12 4.800l1.300 2.700 2.900.400-2.100 2 .500 2.900-2.600-1.400-2.600 1.400.500-2.900-2.100-2 2.900-.400z" fill="#0f0f0f" opacity="0.8"></path></svg>';
+      return holder;
+    }
+    // The small row of earned badges under a name. Tapping it opens the full list.
+    function paintBadgeStrip(strip, ownerId, own) {
+      strip.hidden = true;
+      strip.textContent = '';
+      strip.dataset.owner = ownerId || '';
+      strip.onclick = null;
+      if (!ownerId || !social().achievements) return;
+      social().achievements([ownerId]).then(function (found) {
+        var mine = found[ownerId];
+        if (strip.dataset.owner !== ownerId || !mine) return;
+        var earned = mine.badges.filter(function (badge) { return badge.earned && BADGES[badge.id]; });
+        if (!earned.length && !own) return;
+        strip.textContent = '';
+        earned.forEach(function (badge) {
+          var icon = badgeIcon(badge.id);
+          icon.title = BADGES[badge.id].name;
+          strip.appendChild(icon);
+        });
+        var known = mine.badges.filter(function (badge) { return BADGES[badge.id]; }).length;
+        strip.appendChild(el('span', '', own ? 'Achievements \u2022 ' + earned.length + ' of ' + known : earned.map(function (badge) { return BADGES[badge.id].name; }).join(', ')));
+        strip.setAttribute('aria-label', 'Achievements: ' + (earned.map(function (badge) { return BADGES[badge.id].name; }).join(', ') || 'none yet'));
+        strip.hidden = false;
+        strip.onclick = function () { openAchievements(mine, own); };
+      }, function (error) {
+        if (strip.dataset.owner !== ownerId || !own) return;
+        // Only the owner is told that a setup step is missing; visitors simply see no badges.
+        strip.textContent = setupMissing(error) ? 'Achievements need one more setup step: run supabase-achievements.sql in Supabase.' : '';
+        strip.hidden = !strip.textContent;
+      });
+    }
+    function openAchievements(mine, own) {
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Achievements'));
+      var list = mine.badges.filter(function (badge) { return BADGES[badge.id]; });
+      var count = list.filter(function (badge) { return badge.earned; }).length;
+      studioCard.appendChild(el('p', '', count + ' of ' + list.length + ' earned. They are counted from ' + (own ? 'your' : "this channel's") + ' real videos and subscribers.'));
+      list.forEach(function (badge) {
+        var about = BADGES[badge.id];
+        var row = el('div', 'badge-row' + (badge.earned ? ' earned' : ''));
+        row.appendChild(badgeIcon(badge.id, true, !badge.earned));
+        var info = el('div', 'studio-info');
+        info.appendChild(el('div', 'studio-title', about.name));
+        info.appendChild(el('div', 'studio-meta', about.what));
+        if (!badge.earned) {
+          var bar = el('div', 'badge-bar'), fill = el('div');
+          fill.style.width = Math.max(0, Math.min(100, badge.have / badge.need * 100)) + '%';
+          bar.appendChild(fill);
+          info.appendChild(bar);
+        }
+        row.appendChild(info);
+        row.appendChild(el('div', 'badge-have', badge.earned ? 'Earned' : compact(badge.have) + ' / ' + compact(badge.need)));
+        studioCard.appendChild(row);
+      });
+      var buttons = el('div', 'studio-card-buttons');
+      var done = el('button', 'go', 'Done');
+      done.type = 'button';
+      done.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(done);
+      studioCard.appendChild(buttons);
+      studioSheet.classList.add('open');
+    }
+
+    // ----- Bloxd.io texture packs: read live from Bloxd.io's own public collection on GitHub -----
+    var PACKS_LIST = 'https://api.github.com/repos/Bloxdy/texture-packs/contents/_json';
+    var PACKS_PAGE = 'https://github.com/Bloxdy/texture-packs';
+    var packsLoadedAt = 0, packFiles = {};
+    // The first part of a pack file holds its name, author and preview picture.
+    function packMeta(text) {
+      var at = text.indexOf('"metaData"');
+      var from = at === -1 ? -1 : text.indexOf('{', at);
+      if (from === -1) return null;
+      var depth = 0, inText = false;
+      for (var i = from; i < text.length; i++) {
+        var ch = text.charAt(i);
+        if (inText) { if (ch === '\\') i++; else if (ch === '"') inText = false; continue; }
+        if (ch === '"') inText = true;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) { try { return JSON.parse(text.slice(from, i + 1)); } catch (err) { return null; } }
+      }
+      return null;
+    }
+    function fetchPackMeta(file) {
+      var part = function (bytes) {
+        return fetch(file.download_url, bytes ? { headers: { Range: 'bytes=0-' + (bytes - 1) } } : {}).then(function (answer) {
+          if (!answer.ok) throw new Error('missing');
+          return answer.text();
+        }).then(packMeta);
+      };
+      return part(65536).then(function (meta) { return meta || part(262144); }).then(function (meta) { return meta || part(0); });
+    }
+    function loadPacks() {
+      if (Date.now() - packsLoadedAt < 600000) return;
+      packsLoadedAt = Date.now();
+      var note = document.getElementById('packs-note'), box = document.getElementById('packs-grid');
+      note.textContent = 'Loading texture packs from Bloxd.io...';
+      fetch(PACKS_LIST, { headers: { Accept: 'application/vnd.github+json' } }).then(function (answer) {
+        if (!answer.ok) { var error = new Error('list'); error.status = answer.status; throw error; }
+        return answer.json();
+      }).then(function (files) {
+        files = (files || []).filter(function (file) { return file.type === 'file' && /\.json$/.test(file.name) && /^https:\/\/raw\.githubusercontent\.com\//.test(file.download_url || ''); });
+        box.textContent = '';
+        if (!files.length) { note.textContent = 'No texture packs were found.'; return; }
+        var left = files.length, shown = 0;
+        files.forEach(function (file) {
+          var tile = el('button', 'pack-tile');
+          tile.type = 'button';
+          tile.hidden = true;
+          box.appendChild(tile);
+          fetchPackMeta(file).then(function (meta) {
+            if (!meta) throw new Error('unreadable');
+            var name = String(meta.name || file.name.replace(/\.json$/, '')), picture = el('img');
+            picture.alt = '';
+            picture.loading = 'lazy';
+            if (/^data:image\/(png|jpeg|webp|gif);base64,/.test(meta.previewImage || '')) picture.src = meta.previewImage;
+            tile.appendChild(picture);
+            tile.appendChild(el('div', 'pack-tile-name', name));
+            tile.appendChild(el('div', 'pack-tile-by', meta.author ? 'By ' + meta.author : 'Bloxd.io'));
+            tile.hidden = false;
+            shown++;
+            tile.addEventListener('click', function () { openPack(file, meta); });
+          }).catch(function () { tile.remove(); }).then(function () {
+            if (--left) return;
+            note.textContent = shown ? '' : 'The texture packs could not be read. Choose Bloxd again to retry.';
+            if (!shown) packsLoadedAt = 0;
+          });
+        });
+      }).catch(function (error) {
+        packsLoadedAt = 0;
+        box.textContent = '';
+        note.textContent = (error && (error.status === 403 || error.status === 429)
+          ? 'The list of packs cannot be asked for again just yet (GitHub limits how often). Try again in a while, or '
+          : 'Could not reach the texture packs. Check your connection and choose Bloxd again, or ');
+        var link = el('a', 'comment-mention', 'see them on GitHub');
+        link.href = PACKS_PAGE;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        note.appendChild(link);
+        note.appendChild(document.createTextNode('.'));
+      });
+    }
+    // A plain .zip (files stored as they are), enough for folders of small pictures.
+    var crcTable = null;
+    function crc32(bytes) {
+      if (!crcTable) {
+        crcTable = [];
+        for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[n] = c >>> 0; }
+      }
+      var crc = 0xFFFFFFFF;
+      for (var i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function makeZip(entries) {
+      var parts = [], central = [], offset = 0, encoder = new TextEncoder();
+      var header = function (size) { var view = new DataView(new ArrayBuffer(size)); return view; };
+      entries.forEach(function (entry) {
+        var name = encoder.encode(entry.name), crc = crc32(entry.bytes), size = entry.bytes.length;
+        var local = header(30);
+        local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true); local.setUint16(8, 0, true);
+        local.setUint16(10, 0, true); local.setUint16(12, 0x21, true); local.setUint32(14, crc, true); local.setUint32(18, size, true); local.setUint32(22, size, true);
+        local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
+        parts.push(local.buffer, name, entry.bytes);
+        var record = header(46);
+        record.setUint32(0, 0x02014b50, true); record.setUint16(4, 20, true); record.setUint16(6, 20, true); record.setUint16(8, 0x0800, true); record.setUint16(10, 0, true);
+        record.setUint16(12, 0, true); record.setUint16(14, 0x21, true); record.setUint32(16, crc, true); record.setUint32(20, size, true); record.setUint32(24, size, true);
+        record.setUint16(28, name.length, true); record.setUint32(42, offset, true);
+        central.push(record.buffer, name);
+        offset += 30 + name.length + size;
+      });
+      var centralSize = 0;
+      central.forEach(function (piece) { centralSize += piece.byteLength; });
+      var end = header(22);
+      end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+      return new Blob(parts.concat(central, [end.buffer]), { type: 'application/zip' });
+    }
+    function dataBytes(url) {
+      var m = /^data:([^;,]+)?(;base64)?,(.*)$/.exec(String(url || ''));
+      if (!m || !m[2]) return null;
+      try {
+        var raw = atob(m[3]), bytes = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        return { bytes: bytes, type: m[1] || '' };
+      } catch (err) { return null; }
+    }
+    var PACK_ENDINGS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
+    function safeName(text) { return String(text).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '_').slice(0, 80) || 'file'; }
+    // Turns a pack back into the folders Bloxd.io describes: textures, models, skyBoxes, css.
+    function packZip(pack, id) {
+      var entries = [], top = safeName(id) + '/';
+      var add = function (folder, key, url, ending) {
+        var data = dataBytes(url);
+        if (data) entries.push({ name: top + folder + safeName(key) + '.' + (ending || PACK_ENDINGS[data.type] || 'png'), bytes: data.bytes });
+      };
+      Object.keys(pack.textureOverrides || {}).forEach(function (key) { add('textures/', key, pack.textureOverrides[key]); });
+      Object.keys(pack.modelOverrides || {}).forEach(function (key) { add('models/', key, pack.modelOverrides[key], 'glb'); });
+      Object.keys(pack.skyBoxes || {}).forEach(function (box) {
+        ['nx', 'ny', 'nz', 'px', 'py', 'pz'].forEach(function (side) { add('skyBoxes/' + safeName(box) + '/', side, pack.skyBoxes[box][side]); });
+      });
+      var css = '', custom = pack.customCss || {};
+      var block = function (styles) { return Object.keys(styles || {}).map(function (key) { return '  ' + key + ': ' + styles[key] + ';\n'; }).join(''); };
+      (custom.fontFaces || []).forEach(function (face) { css += '@font-face {\n' + block(face) + '}\n'; });
+      Object.keys(custom.classStyles || {}).forEach(function (name) { css += '.' + name + ' {\n' + block(custom.classStyles[name]) + '}\n'; });
+      if (css) entries.push({ name: top + 'css/custom.css', bytes: new TextEncoder().encode(css) });
+      return entries.length ? makeZip(entries) : null;
+    }
+    function openPack(file, meta) {
+      var id = String(meta.id || file.name.replace(/\.json$/, ''));
+      var name = String(meta.name || id).replace(/\s+/g, ' ');
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', name));
+      var facts = el('p', '', (meta.author ? 'By ' + meta.author : 'By Bloxd.io') + (meta.version ? ' \u2022 version ' + meta.version : ''));
+      studioCard.appendChild(facts);
+      if (/^data:image\/(png|jpeg|webp|gif);base64,/.test(meta.previewImage || '')) {
+        var picture = el('img', 'pack-preview');
+        picture.alt = 'Preview of ' + name;
+        picture.src = meta.previewImage;
+        studioCard.appendChild(picture);
+      }
+      var grid = el('div', 'pack-textures');
+      studioCard.appendChild(grid);
+      studioCard.appendChild(el('p', '', 'To use it: open the texture pack settings inside Bloxd.io and add the downloaded .zip. The official packs can also be chosen there directly.'));
+      var note = el('div', 'studio-card-note');
+      note.style.color = '#aaaaaa';
+      var buttons = el('div', 'studio-card-buttons');
+      var close = el('button', '', 'Done'), get = el('button', 'go', 'Download .zip');
+      close.type = get.type = 'button';
+      get.disabled = true;
+      close.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(close);
+      buttons.appendChild(get);
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(note);
+      studioSheet.classList.add('open');
+      note.textContent = 'Loading the pack (' + (file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB') + ')\u2026';
+      var still = function () { return studioSheet.classList.contains('open') && studioCard.contains(grid); };
+      packFiles[file.sha] = packFiles[file.sha] || fetch(file.download_url).then(function (answer) {
+        if (!answer.ok) throw new Error('missing');
+        return answer.json();
+      });
+      packFiles[file.sha].then(function (pack) {
+        if (!still()) return;
+        var textures = Object.keys(pack.textureOverrides || {});
+        var count = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+        var bits = [count(textures.length, 'texture', 'textures')];
+        if (Object.keys(pack.modelOverrides || {}).length) bits.push(count(Object.keys(pack.modelOverrides).length, 'model', 'models'));
+        if (Object.keys(pack.skyBoxes || {}).length) bits.push(count(Object.keys(pack.skyBoxes).length, 'sky', 'skies'));
+        facts.textContent += ' \u2022 ' + bits.join(', ');
+        textures.slice(0, 120).forEach(function (key) {
+          if (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(pack.textureOverrides[key])) return;
+          var img = el('img');
+          img.alt = key;
+          img.title = key;
+          img.loading = 'lazy';
+          img.src = pack.textureOverrides[key];
+          grid.appendChild(img);
+        });
+        note.textContent = '';
+        get.disabled = false;
+        get.addEventListener('click', function () {
+          var zip = packZip(pack, id);
+          if (!zip) { note.textContent = 'This pack has nothing to download.'; return; }
+          var link = document.createElement('a'), address = URL.createObjectURL(zip);
+          link.href = address;
+          link.download = safeName(id) + '.zip';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(address); }, 60000);
+          note.textContent = 'Downloaded ' + safeName(id) + '.zip';
+        });
+      }, function () {
+        delete packFiles[file.sha];
+        if (still()) { note.style.color = ''; note.textContent = 'This pack could not be loaded. Check your connection and open it again.'; }
       });
     }
 
@@ -13264,7 +13589,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-16 f');
+      line(true, 'App version 2026-12-17 a');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -13306,6 +13631,9 @@
         return asMe('/rest/v1/yv_reports?limit=1&select=content').then(function () { line(true, 'Reports are set up.'); },
           function (error) { line(false, 'Reports (run supabase-reports.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/rpc/yv_achievements', { method: 'POST', body: { ids: [] } }); })
+      .then(function () { line(true, 'Achievements are set up.'); },
+            function (error) { line(false, 'Achievements (run supabase-achievements.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_discover', { method: 'POST', body: {} }); })
       .then(function () { line(true, 'YemTrending is set up.'); },
             function (error) { line(false, 'YemTrending (run supabase-trending.sql in Supabase): ' + why(error)); })
@@ -13726,6 +14054,17 @@
     };
     social.removeFromPlaylist = function (id, content) {
       return asMe('/rest/v1/yv_playlist_items?playlist=eq.' + encodeURIComponent(id) + '&content=eq.' + encodeURIComponent(content), { method: 'DELETE' });
+    };
+
+    // Achievements: the database counts and decides; the app only shows what it says.
+    social.achievements = function (ids) {
+      ids = (ids || []).filter(function (id) { return /^[0-9a-f-]{36}$/.test(id || ''); }).slice(0, 50);
+      if (!cloud || !ids.length) return Promise.resolve({});
+      return cloudCall('/rest/v1/rpc/yv_achievements', { method: 'POST', body: { ids: ids } }).then(function (rows) {
+        var out = {};
+        (rows || []).forEach(function (row) { out[row.channel] = { posts: row.posts, subscribers: row.subscribers, badges: row.badges || [] }; });
+        return out;
+      });
     };
 
     // YemTrending: totals for the last days, and (only for you) what you watched and liked.

@@ -97,3 +97,11 @@ The flame button at the top opens YemTrending: videos picked for you, what is tr
 - A video longer than about 20 seconds continues from where you stopped.
 - Chapters: write lines such as `0:00 Intro`, `1:30 The build` in the description (first one at 0:00, at least two).
 - Theater mode (wide screens) and keyboard shortcuts: Space/K play-pause, ←/→ 5 s, J/L 10 s, ↑/↓ volume, M mute, F full screen, T theater, I mini-player, < > speed, 0–9 jump.
+
+## Achievements
+
+Run `supabase-achievements.sql` once in the Supabase SQL editor (it is also inside `supabase.sql`). Badges are worked out by the database from real public posts and subscribers each time they are shown; nothing is stored, so nobody can award themselves one. They show under the buttons on the Profile page and on channel pages.
+
+## Bloxd.io texture packs
+
+Choosing the **Bloxd** category shows the official packs, read live from Bloxd.io's public collection at github.com/Bloxdy/texture-packs (nothing is copied into this repository). Tapping a pack shows its textures and builds a `.zip` on the device in the folder layout that collection describes.

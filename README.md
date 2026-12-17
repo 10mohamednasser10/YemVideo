@@ -105,3 +105,10 @@ Run `supabase-achievements.sql` once in the Supabase SQL editor (it is also insi
 ## Bloxd.io texture packs
 
 Choosing the **Bloxd** category shows the official packs, read live from Bloxd.io's public collection at github.com/Bloxdy/texture-packs (nothing is copied into this repository). Tapping a pack shows its textures and builds a `.zip` on the device in the folder layout that collection describes.
+
+## Collaboration invitations and announcements
+
+Run `supabase-collabs.sql` once in the Supabase SQL editor (it is also inside `supabase.sql`), and deploy the newest `supabase/functions/yv-push/index.ts` so these also arrive as push notifications.
+
+- **Collaborations:** YemStudio > an online public or unlisted video > **Collab**. The invited channel gets a notification with Accept / Decline. Accepted channels are shown on the video as "With ...". Either side can remove it again.
+- **Announcements:** Supabase > Table Editor > `yv_announcements` > Insert row (`title`, optional `body`). Every existing account gets it once in the bell; deleting the row removes it everywhere. The app itself cannot add announcements.

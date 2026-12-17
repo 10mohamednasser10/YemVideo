@@ -4378,6 +4378,13 @@
     body.theater .watch-side { width: auto; margin-top: 24px; }
   }
 
+  /* ----- Collaborations ----- */
+  #watch-collabs[hidden] { display: none; }
+  #watch-collabs button { background: none; border: 0; padding: 0; color: white; font: inherit; cursor: pointer; }
+  .collab-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .collab-row .studio-info { flex: 1; min-width: 0; }
+  .collab-row .cut-avatar { flex-shrink: 0; }
+
   /* ----- Achievements ----- */
   .badge-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: none; border: 0; padding: 0 16px 12px; color: #aaaaaa; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
   .badge-strip[hidden] { display: none; }
@@ -5285,6 +5292,7 @@
       <div class="video-info">
         <div class="video-title" id="watch-channel-name"></div>
         <div class="video-meta" id="watch-subscribers"></div>
+        <div class="video-meta" id="watch-collabs" hidden></div>
       </div>
       <button class="subscribe-btn" id="watch-subscribe" type="button"></button>
     </div>
@@ -6171,6 +6179,7 @@
       live: '<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"></path><polyline points="22 4 12 14 9 11"></polyline>',
       like: '<path d="M12 21s-7.500-4.600-10-9.300C.300 8.300 2 4.500 5.600 4.500c2 0 3.400 1 4.400 2.400 1-1.400 2.400-2.400 4.400-2.400 3.600 0 5.300 3.800 3.600 7.200C19.500 16.400 12 21 12 21z" transform="translate(1 0)"></path>',
       comment: '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"></path>',
+      announce: '<path d="M3 10v4h3l7 4V6l-7 4H3z"></path><path d="M17 9a4 4 0 0 1 0 6"></path><path d="M7 14v4a1 1 0 0 0 1 1h1.500a1 1 0 0 0 1-1v-2.500"></path>',
       welcome: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>'
     };
 
@@ -6178,7 +6187,8 @@
     function notifyKind(n) {
       if (n.kind === 'like') return 'like';
       if (n.kind === 'comment' || n.kind === 'reply' || n.kind === 'mention') return 'comment';
-      if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'subscribe') return 'subscribe';
+      if (n.kind === 'friend_request' || n.kind === 'friend_accepted' || n.kind === 'subscribe' || n.kind === 'collab_invite' || n.kind === 'collab_accepted') return 'subscribe';
+      if (n.kind === 'announcement') return 'announce';
       if (n.kind === 'new_post' || n.kind === 'share') return n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
       if (/^You subscribed/.test(n.text)) return 'subscribe';
       if (/^Your (video|cut) is live/.test(n.text)) return 'live';
@@ -6198,6 +6208,16 @@
     // Notifications from the online database, turned into the same shape as the device's own.
     function onlineNotifications() {
       return (social().notifications || []).map(function (n) {
+        var when = new Date(n.created_at).getTime();
+        if (n.kind === 'announcement') {
+          var lines = String(n.detail || '').split('\n');
+          return { id: n.id, online: true, kind: n.kind, text: 'YemVideo: ' + lines[0], sub: lines.slice(1).join(' '), time: when, read: n.read, target: null };
+        }
+        if (n.kind === 'collab_invite') {
+          var about = n.content ? contentTitle(n.content) : '';
+          return { id: n.id, online: true, kind: n.kind, text: n.name + ' invited you to collaborate', sub: [about, n.detail].filter(Boolean).join(' \u2022 '), time: when, read: n.read,
+                   target: { type: 'collab', key: n.content, actor: n.actor, name: n.name, note: n.detail || '' } };
+        }
         var what = n.content && n.content.indexOf('cut:') === 0 ? 'cut' : 'video';
         var text = n.kind === 'like' ? n.name + ' liked your ' + what
           : n.kind === 'comment' ? n.name + ' commented on your ' + what
@@ -6208,6 +6228,7 @@
           : n.kind === 'reply' ? n.name + ' replied to your comment'
           : n.kind === 'mention' ? n.name + ' mentioned you in a comment'
           : n.kind === 'friend_accepted' ? n.name + ' accepted your friend request'
+          : n.kind === 'collab_accepted' ? n.name + ' accepted your collaboration invitation'
           : 'New notification from ' + n.name;
         var sub = n.kind === 'comment' || n.kind === 'reply' || n.kind === 'mention' ? (n.detail || '') : n.content ? contentTitle(n.content) : '';
         return { id: n.id, online: true, kind: n.kind, text: text, sub: sub, time: new Date(n.created_at).getTime(), read: n.read,
@@ -6314,7 +6335,9 @@
       renderNotifications();
       var target = n.target;
       if (!target) return;
-      if (target.type === 'friends') {
+      if (target.type === 'collab') {
+        openCollabInvite(target);
+      } else if (target.type === 'friends') {
         closeNotifications();
         showView('subscriptions');
         setSubsMode('friends');
@@ -9077,6 +9100,7 @@
       document.getElementById('watch-title').textContent = titleNode ? titleNode.textContent.trim() : '';
       document.getElementById('watch-meta').textContent = metaNode ? metaNode.textContent.trim() : '';
 
+      paintCollabs(cardKey(card) || '');
       // Channel row
       var avatar = document.getElementById('watch-avatar');
       var original = card.querySelector('.channel-avatar-sm');
@@ -11219,6 +11243,181 @@
       });
     }
 
+    // ----- Collaborations: invite another creator to one of your videos -----
+    var collabSeen = {};
+    // "With Name, Name" under the channel on the watch page, for accepted invitations only.
+    function paintCollabs(key) {
+      var line = document.getElementById('watch-collabs');
+      if (line.dataset.key === key && line.dataset.at && Date.now() - Number(line.dataset.at) < 60000) return;
+      line.dataset.key = key;
+      line.dataset.at = Date.now();
+      line.hidden = true;
+      line.textContent = '';
+      if (!/^video:[0-9a-f-]{36}:/.test(key) || !social().collabs) return;
+      social().collabs(key).then(function (rows) {
+        if (line.dataset.key !== key) return;
+        rows = rows.filter(function (row) { return row.status === 'accepted'; });
+        if (!rows.length) return;
+        line.textContent = '';
+        line.appendChild(document.createTextNode('With '));
+        rows.forEach(function (row, at) {
+          if (at) line.appendChild(document.createTextNode(', '));
+          var link = el('button', '', row.name);
+          link.type = 'button';
+          link.addEventListener('click', function (e) { e.stopPropagation(); openPerson({ id: row.recipient, name: row.name, avatar: row.avatar, accent: row.accent }); });
+          line.appendChild(link);
+        });
+        line.hidden = false;
+      }, function () {});     // collaborators are an extra: the video itself is never held up by them
+    }
+    function forgetCollabs() { delete document.getElementById('watch-collabs').dataset.at; if (watchCard && document.getElementById('view-watch').classList.contains('active')) paintCollabs(cardKey(watchCard) || ''); }
+    // The creator's side: who is invited to this video, and inviting someone new.
+    function openCollabs(row) {
+      var key = row.kind + ':' + social().uid + ':' + row.id;
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Collaborators'));
+      studioCard.appendChild(el('p', '', '"' + (row.title || 'Untitled') + '" \u2022 People who accept are shown on the video as "With ...".'));
+      var current = el('div');
+      studioCard.appendChild(current);
+      var noteLabel = el('label', '', 'Message (optional)');
+      var note = document.createElement('input');
+      note.type = 'text';
+      note.maxLength = 200;
+      note.id = noteLabel.htmlFor = 'collab-note';
+      note.placeholder = 'What is the idea?';
+      studioCard.appendChild(noteLabel);
+      studioCard.appendChild(note);
+      var findLabel = el('label', '', 'Invite a channel');
+      var find = document.createElement('input');
+      find.type = 'search';
+      find.id = findLabel.htmlFor = 'collab-find';
+      find.placeholder = 'Search by channel name';
+      studioCard.appendChild(findLabel);
+      studioCard.appendChild(find);
+      var found = el('div');
+      studioCard.appendChild(found);
+      var say = el('div', 'studio-card-note');
+      var buttons = el('div', 'studio-card-buttons');
+      var done = el('button', 'go', 'Done');
+      done.type = 'button';
+      done.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(done);
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(say);
+      studioSheet.classList.add('open');
+      var still = function () { return studioCard.contains(current); };
+      var listed = [];
+      var personRow = function (who, meta, buttonText, danger, onTap) {
+        var line = el('div', 'collab-row');
+        var avatar = el('div', 'channel-avatar-sm cut-avatar');
+        paintAvatar(avatar, { avatar: who.avatar || '', accent: who.accent || ACCENTS[0] }, who.name);
+        line.appendChild(avatar);
+        var info = el('div', 'studio-info');
+        info.appendChild(el('div', 'studio-title', who.name));
+        info.appendChild(el('div', 'studio-meta', meta));
+        line.appendChild(info);
+        if (buttonText) {
+          var button = el('button', 'studio-small' + (danger ? ' danger' : ''), buttonText);
+          button.type = 'button';
+          button.addEventListener('click', function () { button.disabled = true; say.textContent = ''; onTap(button); });
+          line.appendChild(button);
+        }
+        return line;
+      };
+      var trouble = function (button) { return function (error) { if (!still()) return; if (button) button.disabled = false; say.textContent = setupMissing(error) ? 'Collaborations need one more setup step: run supabase-collabs.sql in Supabase.' : social().explain(error); }; };
+      var load = function () {
+        social().collabs(key).then(function (rows) {
+          if (!still()) return;
+          listed = rows;
+          current.textContent = '';
+          if (!rows.length) current.appendChild(el('div', 'studio-empty', 'Nobody is invited yet.'));
+          rows.forEach(function (entry) {
+            current.appendChild(personRow(entry, entry.status === 'accepted' ? 'Accepted' : entry.status === 'declined' ? 'Declined' : 'Invited, waiting for an answer',
+              entry.status === 'pending' ? 'Cancel' : 'Remove', true, function (button) {
+                social().removeCollab(entry.id).then(function () { forgetCollabs(); load(); search(); }, trouble(button));
+              }));
+          });
+        }, trouble());
+      };
+      var asked = 0, timer = null;
+      var search = function () {
+        var words = find.value.trim(), mine = ++asked;
+        found.textContent = '';
+        if (words.length < 2) return;
+        social().findChannels(words).then(function (people) {
+          if (!still() || mine !== asked) return;
+          people = people.filter(function (who) { return who.id !== social().uid; });
+          if (!people.length) found.appendChild(el('div', 'studio-empty', 'No channel found for "' + words + '".'));
+          people.forEach(function (who) {
+            var already = listed.some(function (entry) { return entry.recipient === who.id; });
+            found.appendChild(personRow(who, '@' + who.handle, already ? '' : 'Invite', false, function (button) {
+              social().inviteCollab(key, who.id, note.value).then(function () {
+                if (!still()) return;
+                say.textContent = 'Invitation sent to ' + who.name + '.';
+                load();
+                button.remove();
+              }, trouble(button));
+            }));
+          });
+        }, trouble());
+      };
+      find.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 350); });
+      load();
+    }
+    // The invited person's side, opened from the notification.
+    function openCollabInvite(target) {
+      var title = target.key ? contentTitle(target.key) : '';
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Collaboration invitation'));
+      studioCard.appendChild(el('p', '', target.name + ' invited you to collaborate' + (title ? ' on "' + title + '"' : '') + '. If you accept, your channel is shown on that video.'));
+      if (target.note) studioCard.appendChild(el('p', '', '\u201C' + target.note + '\u201D'));
+      var state = el('p', '', 'Loading\u2026');
+      studioCard.appendChild(state);
+      var buttons = el('div', 'studio-card-buttons');
+      studioCard.appendChild(buttons);
+      var say = el('div', 'studio-card-note');
+      studioCard.appendChild(say);
+      studioSheet.classList.add('open');
+      var still = function () { return studioCard.contains(state); };
+      var button = function (text, cls, onTap) {
+        var b = el('button', cls, text);
+        b.type = 'button';
+        b.addEventListener('click', function () { onTap(b); });
+        buttons.appendChild(b);
+        return b;
+      };
+      var trouble = function (error) {
+        if (!still()) return;
+        buttons.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+        say.textContent = setupMissing(error) ? 'Collaborations are not set up yet.' : social().explain(error);
+      };
+      var act = function (work) {
+        return function () {
+          say.textContent = '';
+          buttons.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+          work().then(function () { forgetCollabs(); show(); }, trouble);
+        };
+      };
+      var show = function () {
+        social().collabInvite(target.actor, target.key).then(function (invite) {
+          if (!still()) return;
+          buttons.textContent = '';
+          button('Close', '', closeStudioSheet);
+          if (title && invite) button('Watch', '', function () { if (openContent(target.key)) { closeStudioSheet(); closeNotifications(); } });
+          if (!invite) { state.textContent = 'This invitation is no longer there.'; return; }
+          if (invite.status === 'pending') {
+            state.textContent = '';
+            button('Decline', '', act(function () { return social().answerCollab(invite.id, false); }));
+            button('Accept', 'go', act(function () { return social().answerCollab(invite.id, true); }));
+          } else if (invite.status === 'accepted') {
+            state.textContent = 'You accepted this invitation.';
+            button('Leave', 'danger', act(function () { return social().removeCollab(invite.id); }));
+          } else state.textContent = 'You declined this invitation.';
+        }, trouble);
+      };
+      show();
+    }
+
     // ----- Achievements: badges worked out by the database from real counts -----
     var BADGES = {
       beginner: { name: 'Beginner', what: 'Create an account', unit: '', color: '#6fbf73' },
@@ -12396,6 +12595,12 @@
       remove.type = 'button';
       remove.addEventListener('click', function () { studioDelete(row); });
       buttons.appendChild(edit);
+      if (row.online && row.kind === 'video' && row.visibility !== 'private' && social().collabs) {
+        var collab = el('button', 'studio-small', 'Collab');
+        collab.type = 'button';
+        collab.addEventListener('click', function () { openCollabs(row); });
+        buttons.appendChild(collab);
+      }
       buttons.appendChild(remove);
       info.appendChild(buttons);
       line.appendChild(info);
@@ -13589,7 +13794,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-17 a');
+      line(true, 'App version 2026-12-17 b');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
@@ -13631,6 +13836,9 @@
         return asMe('/rest/v1/yv_reports?limit=1&select=content').then(function () { line(true, 'Reports are set up.'); },
           function (error) { line(false, 'Reports (run supabase-reports.sql in Supabase): ' + why(error)); });
       })
+      .then(function () { return cloudCall('/rest/v1/yv_announcements?select=id&limit=1'); })
+      .then(function () { line(true, 'Collaboration invitations and announcements are set up.'); },
+            function (error) { line(false, 'Collaboration invitations and announcements (run supabase-collabs.sql in Supabase): ' + why(error)); })
       .then(function () { return cloudCall('/rest/v1/rpc/yv_achievements', { method: 'POST', body: { ids: [] } }); })
       .then(function () { line(true, 'Achievements are set up.'); },
             function (error) { line(false, 'Achievements (run supabase-achievements.sql in Supabase): ' + why(error)); })
@@ -13832,6 +14040,11 @@
       if (/yv_comments_off/.test(text)) return 'Comments are turned off for this video.';
       if (/yv_shares_sender_recipient_content_key/.test(text)) return 'You already sent this to them.';
       if (/yv_share_private/.test(text)) return 'A private video cannot be sent.';
+      if (/yv_collabs_sender_recipient_content_key/.test(text)) return 'You already invited them to this video.';
+      if (/yv_collab_not_yours/.test(text)) return 'You can only invite people to your own public or unlisted video.';
+      if (/yv_collab_full/.test(text)) return 'A video can have up to 10 invitations.';
+      if (/yv_collab_answered/.test(text)) return 'This invitation was already answered.';
+      if (/yv_collab_gone/.test(text)) return 'This invitation is no longer there.';
       if (/yv_poll_choice/.test(text)) return 'Each poll choice needs 1 to 80 letters.';
       if (/yv_poll_vote/.test(text)) return 'That poll is no longer there.';
       if (/yv_playlists_full/.test(text)) return 'You have 100 playlists, which is the most one account can keep.';
@@ -14054,6 +14267,40 @@
     };
     social.removeFromPlaylist = function (id, content) {
       return asMe('/rest/v1/yv_playlist_items?playlist=eq.' + encodeURIComponent(id) + '&content=eq.' + encodeURIComponent(content), { method: 'DELETE' });
+    };
+
+    // Collaborations. Guests and other people only ever receive accepted ones (the database decides).
+    social.collabs = function (key) {
+      if (!cloud) return Promise.resolve([]);
+      var path = '/rest/v1/yv_collabs?select=id,sender,recipient,status,note&content=eq.' + encodeURIComponent(key) + '&order=created_at';
+      var rows;
+      return (online ? asMe(path) : cloudCall(path)).then(function (found) {
+        rows = found || [];
+        return loadPeople(rows.map(function (row) { return row.recipient; }));
+      }).then(function () {
+        return rows.map(function (row) {
+          var who = person(row.recipient);
+          return { id: row.id, sender: row.sender, recipient: row.recipient, status: row.status, note: row.note, name: who.name, handle: who.handle, avatar: who.avatar, accent: who.accent };
+        });
+      });
+    };
+    social.inviteCollab = function (key, recipient, note) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return asMe('/rest/v1/yv_collabs', { method: 'POST', body: { recipient: recipient, content: key, note: String(note || '').trim().slice(0, 200) }, prefer: 'return=minimal' });
+    };
+    social.collabInvite = function (sender, key) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return asMe('/rest/v1/yv_collabs?select=id,status&sender=eq.' + encodeURIComponent(sender) + '&recipient=eq.' + account.uid + '&content=eq.' + encodeURIComponent(key))
+        .then(function (rows) { return (rows && rows[0]) || null; });
+    };
+    social.answerCollab = function (id, accept) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return asMe('/rest/v1/yv_collabs?id=eq.' + encodeURIComponent(id) + '&recipient=eq.' + account.uid, { method: 'PATCH', body: { status: accept ? 'accepted' : 'declined' }, prefer: 'return=representation' })
+        .then(function (rows) { if (!rows || !rows.length) throw { status: 409, message: 'yv_collab_gone' }; });
+    };
+    social.removeCollab = function (id) {
+      if (!online) return Promise.reject({ status: 401, message: 'jwt' });
+      return asMe('/rest/v1/yv_collabs?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
     };
 
     // Achievements: the database counts and decides; the app only shows what it says.
@@ -14460,7 +14707,8 @@
         return loadPeople(rows.map(function (row) { return row.actor; }));
       }).then(function () {
         social.notifications = rows.map(function (row) {
-          return { id: row.id, kind: row.kind, content: row.content, detail: row.detail, read: row.read, created_at: row.created_at, name: person(row.actor).name };
+          return { id: row.id, kind: row.kind, content: row.content, detail: row.detail, read: row.read, created_at: row.created_at, actor: row.actor,
+                   name: row.actor ? person(row.actor).name : 'YemVideo' };
         });
         var newest = rows.length ? rows[0].id : '';
         var changed = lastNewest !== null && newest !== lastNewest;
@@ -14469,7 +14717,7 @@
         if (changed) {
           // Something new happened: bring the friends list and the totals up to date too.
           social.loadFriends().then(function () { tellApp('friends'); }, function () {});
-          var keys = rows.map(function (row) { return row.content; }).filter(Boolean);
+          var keys = rows.map(function (row) { return row.content; }).filter(function (key) { return /^(video|cut):/.test(key || ''); });
           social.load(keys).then(function () { tellApp('counts'); if (window.yemApp.reloadComments) window.yemApp.reloadComments(); }, function () {});
         }
       });

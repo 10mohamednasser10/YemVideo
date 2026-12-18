@@ -118,3 +118,10 @@ Run `supabase-collabs.sql` once in the Supabase SQL editor (it is also inside `s
 - **Light mode:** Settings > **Light mode**. Remembered on the device; dark stays the default. Every grey, white and black in the stylesheet is a `--t-…` colour defined once at the top (`:root` for dark, `html.light` for light). The video player, cuts player, camera, sound picker, game screen, Edit channel screen and pop-up messages keep their dark look on purpose.
 - **Loading placeholders:** grey shimmering shapes (`skeleton()` / `loadingBox()`) on Home, comments, YemTrending, playlists, notifications and the Bloxd cards while the real content is on its way.
 - **Empty pages:** an icon above the words (`emptyLook()`), and a **Find channels** button on an empty Subscriptions page.
+
+## Uploads and long lists
+
+- **Upload progress:** a small card above the bottom bar shows the post going online with a percentage (`noteUpload()`); closing the page mid-upload asks first.
+- **Recovery:** a file is tried three times; if the connection is gone the card says so and the post is sent again by itself when the device is back online (or after a growing pause). A video sent in parts remembers which parts arrived (`yemvideo-upload-parts` on the device), so only the missing parts are sent again, even after the app was closed.
+- **No double sending:** the same post is never uploaded twice at once.
+- **Home in pages:** the newest 60 online posts first, the next 60 when you get near the end of the page. **Comments:** 20 threads at a time with "Show more comments".

@@ -4582,6 +4582,18 @@
   .empty-note[data-empty="search"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.300-4.300'/%3E%3C/svg%3E"); }
   .empty-action { display: block; width: auto; margin: 4px auto 18px; padding-left: 24px; padding-right: 24px; }
 
+  /* ----- Upload progress (a small card above the bottom bar while a post goes online) ----- */
+  .upload-pill { position: fixed; left: 8px; bottom: 66px; width: min(42vw, 230px); z-index: 189; background: #303134; color: #fff; border-radius: 10px; padding: 8px 10px 9px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); font-size: 12.5px; }
+  .upload-pill[hidden] { display: none; }
+  .upload-pill-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .upload-pill-state { color: #cfcfcf; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .upload-pill-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.2); margin-top: 6px; overflow: hidden; }
+  .upload-pill-bar div { height: 100%; width: 0; background: #ff0033; border-radius: 2px; transition: width 0.2s linear; }
+  .upload-pill.waiting .upload-pill-bar div { background: #f2a600; }
+  .upload-pill.done .upload-pill-bar div { background: #6fbf73; }
+  @media (min-width: 900px) { .upload-pill { left: 256px; bottom: 16px; width: 260px; } }
+  .comment-more-page { display: block; margin: 6px auto 14px; }
+
   /* ----- Collaborations ----- */
   #watch-collabs[hidden] { display: none; }
   #watch-collabs button { background: none; border: 0; padding: 0; color: var(--t-ffffff); font: inherit; cursor: pointer; }
@@ -7024,7 +7036,21 @@
           box.appendChild(el('div', 'view-note', 'No comments yet. Be the first.'));
         }
         if (replyTo && replyTo.key === key && !list.some(function (comment) { return comment.id === replyTo.id; })) { replyTo = null; paintReplyBars(); }
-        list.forEach(function (comment) {
+        // Long lists are drawn 20 threads at a time.
+        var drawn = 0, PAGE = 20;
+        var answering = replyTo && replyTo.key === key ? list.map(function (comment) { return comment.id; }).indexOf(replyTo.id) : -1;
+        var drawMore = function (upTo) {
+          var morePage = box.querySelector('.comment-more-page');
+          if (morePage) morePage.remove();
+          list.slice(drawn, upTo).forEach(drawThread);
+          drawn = Math.min(list.length, upTo);
+          if (drawn >= list.length) return;
+          var next = el('button', 'form-button comment-more-page', 'Show more comments (' + (list.length - drawn) + ')');
+          next.type = 'button';
+          next.addEventListener('click', function () { drawMore(drawn + PAGE); });
+          box.appendChild(next);
+        };
+        var drawThread = function (comment) {
           box.appendChild(build(comment, list, null));
           var replies = comment.replies || [];
           if (!replies.length) return;
@@ -7039,7 +7065,8 @@
             box.appendChild(open);
           }
           box.appendChild(thread);
-        });
+        };
+        drawMore(Math.max(PAGE, answering + 1));
       }, function (error) {
         if (box.dataset.key !== key) return;
         box.textContent = '';
@@ -8642,6 +8669,8 @@
       var wrap = el('div', 'thumbnail');
       var img = el('img', 'thumbnail');
       img.alt = 'Thumbnail';
+      img.loading = 'lazy';
+      img.decoding = 'async';
       img.src = data.picture || fallbackPicture();
       if (data.effect && EFFECTS[data.effect]) img.style.filter = EFFECTS[data.effect];
       wrap.appendChild(img);
@@ -8680,6 +8709,7 @@
       // The clip chosen for a post, while this visit lasts.
       clipOf: function (id) { return sessionBlobs[id] || sessionVideos[id] || ''; },
       tell: function (text, sub, target) { notify(text, sub, target); },
+      uploading: function (id, title, state, fraction) { noteUpload(id, title, state, fraction); },
       // Placeholder cards at the top of Home while the first list of online posts is on its way.
       loadingHome: function () {
         if (homeAsked) return function () {};
@@ -8726,12 +8756,17 @@
         return changedVideos || changedCuts;
       },
       // Posts from other people. channels maps an owner id to { name, avatar, accent }.
-      show: function (posts, channels) {
-        remoteCuts = [];
-        grid.querySelectorAll('.video-card[data-remote]').forEach(function (card) { card.remove(); });
-        var firstSample = grid.querySelector('.video-card:not([data-own])');
+      show: function (posts, channels, append) {
+        if (!append) {
+          remoteCuts = [];
+          grid.querySelectorAll('.video-card[data-remote]').forEach(function (card) { card.remove(); });
+        }
+        var firstSample = append ? null : grid.querySelector('.video-card:not([data-own])');
         posts.forEach(function (post) {
           var channel = channels[post.owner] || { name: 'YemVideo user' };
+          // An older page never repeats something that is already on the page.
+          if (append && (post.kind === 'cut' ? remoteCuts.some(function (cut) { return cut.id === 'r' + post.id; })
+              : grid.querySelector('.video-card[data-owner="' + post.owner + '"][data-local="' + String(post.local_id).replace(/["\\]/g, '') + '"]'))) return;
           if (post.kind === 'cut') {
             var cut = { id: 'r' + post.id, owner: post.owner, localId: post.local_id, title: post.title, channel: channel.name, views: '0 views', likes: 0,
                         created: Date.parse(post.created_at) || 0,
@@ -8757,7 +8792,7 @@
           grid.insertBefore(card, firstSample);
         });
         paintViews();
-        rankHome();
+        if (!append) rankHome();      // older pages go to the end and stay there: nothing jumps while you scroll
         renderCuts();
         if (window.refreshSearchIndex) window.refreshSearchIndex();
         if (!document.getElementById('search-status').classList.contains('show')) applyCategory();
@@ -11479,6 +11514,64 @@
       });
     }
 
+    // ----- Upload progress: what is going online right now -----
+    var uploadPill = el('div', 'upload-pill'), uploads = {}, uploadHide = null;
+    uploadPill.hidden = true;
+    uploadPill.setAttribute('role', 'status');
+    uploadPill.appendChild(el('div', 'upload-pill-title'));
+    uploadPill.appendChild(el('div', 'upload-pill-state'));
+    uploadPill.appendChild(el('div', 'upload-pill-bar')).appendChild(el('div'));
+    document.body.appendChild(uploadPill);
+    function paintUploads() {
+      var ids = Object.keys(uploads);
+      var pick = function (state) { return ids.filter(function (id) { return uploads[id].state === state; })[0]; };
+      var id = pick('uploading') || pick('waiting') || pick('done');
+      if (!id) { uploadPill.hidden = true; return; }
+      var item = uploads[id], more = ids.filter(function (other) { return uploads[other].state !== 'done'; }).length - (item.state === 'done' ? 0 : 1);
+      var percent = Math.max(0, Math.min(100, Math.round((item.fraction || 0) * 100)));
+      uploadPill.hidden = false;
+      uploadPill.className = 'upload-pill ' + item.state;
+      uploadPill.children[0].textContent = item.title || 'Your post';
+      uploadPill.children[1].textContent = (item.state === 'done' ? 'Saved online'
+        : item.state === 'waiting' ? 'No connection \u2022 ' + percent + '%'
+        : 'Uploading\u2026 ' + percent + '%') + (more > 0 ? ' (+' + more + ' more)' : '');
+      uploadPill.children[2].firstChild.style.width = (item.state === 'done' ? 100 : percent) + '%';
+      uploadPill.dataset.percent = percent;
+    }
+    function noteUpload(id, title, state, fraction) {
+      if (state === 'failed') delete uploads[id];
+      else {
+        var before = uploads[id] || {};
+        uploads[id] = { title: title || before.title, state: state, fraction: fraction === undefined || fraction === null ? (before.fraction || 0) : fraction };
+      }
+      if (state === 'done') setTimeout(function () { if (uploads[id] && uploads[id].state === 'done') { delete uploads[id]; paintUploads(); } }, 3000);
+      paintUploads();
+    }
+    // Closing the page in the middle of an upload asks first (the upload would start again next time).
+    window.addEventListener('beforeunload', function (e) {
+      var busy = Object.keys(uploads).some(function (id) { return uploads[id].state === 'uploading'; });
+      if (busy) { e.preventDefault(); e.returnValue = ''; }
+    });
+    // Home asks for older online posts when you get near the end of the page.
+    var moreBusy = false, moreTick = 0;
+    window.addEventListener('scroll', function () {
+      var now = Date.now();
+      if (moreBusy || now - moreTick < 200) return;
+      moreTick = now;
+      var pages = window.yemMorePosts;
+      if (!pages || !pages.left()) return;
+      if (!document.getElementById('view-home').classList.contains('active')) return;
+      var page = document.documentElement;
+      if (page.scrollHeight - window.innerHeight - window.scrollY > 1200) return;
+      moreBusy = true;
+      var holders = [];
+      for (var i = 0; i < 2; i++) { var one = skeleton('card', 1).firstChild; grid.appendChild(one); holders.push(one); }
+      pages.more().catch(function () {}).then(function () {
+        holders.forEach(function (one) { one.remove(); });
+        moreBusy = false;
+      });
+    }, { passive: true });
+
     // ----- Loading placeholders and empty pages -----
     var homeAsked = false;
     // Grey shapes in the form of what is about to appear: 'card', 'row', 'comment' or 'tile'.
@@ -13748,33 +13841,75 @@
     // ----- Videos and cuts online -----
     var MEDIA = 'yv-media';
     var MEDIA_LIMIT = 50 * 1024 * 1024;   // Supabase's free plan takes files up to 50 MB
-    function uploadFile(path, blob, token) {
-      return fetch(YEM_SUPABASE.url + '/storage/v1/object/' + MEDIA + '/' + path, {
-        method: 'POST',
-        headers: { apikey: YEM_SUPABASE.key, Authorization: 'Bearer ' + token, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'true' },
-        body: blob
-      }).then(function (response) {
-        if (response.ok) return YEM_SUPABASE.url + '/storage/v1/object/public/' + MEDIA + '/' + path;
-        return response.text().then(function (text) {
-          var message = 'The file could not be uploaded.';
-          try { message = JSON.parse(text).message || message; } catch (err) {}
-          var error = new Error(message);
-          error.status = response.status;
-          throw error;
+    // One file to the storage. Progress is reported while it goes; a dropped connection or a busy
+    // server is tried again twice before giving up.
+    function uploadFile(path, blob, token, onProgress) {
+      var tries = 0;
+      function once() {
+        return new Promise(function (resolve, reject) {
+          var request = new XMLHttpRequest();
+          request.open('POST', YEM_SUPABASE.url + '/storage/v1/object/' + MEDIA + '/' + path);
+          request.setRequestHeader('apikey', YEM_SUPABASE.key);
+          request.setRequestHeader('Authorization', 'Bearer ' + token);
+          request.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
+          request.setRequestHeader('x-upsert', 'true');
+          if (onProgress && request.upload) request.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+          request.onload = function () {
+            if (request.status >= 200 && request.status < 300) { resolve(YEM_SUPABASE.url + '/storage/v1/object/public/' + MEDIA + '/' + path); return; }
+            var message = 'The file could not be uploaded.';
+            try { message = JSON.parse(request.responseText).message || message; } catch (err) {}
+            var error = new Error(message);
+            error.status = request.status;
+            reject(error);
+          };
+          request.onerror = request.onabort = request.ontimeout = function () { reject(new Error('Failed to fetch')); };
+          request.send(blob);
         });
-      });
+      }
+      function attempt() {
+        return once().catch(function (error) {
+          var passing = !error.status || error.status >= 500 || error.status === 429;
+          if (!passing || ++tries >= 3) throw error;
+          return new Promise(function (resolve) { setTimeout(resolve, tries * 1500); }).then(attempt);
+        });
+      }
+      return attempt();
     }
-    // A clip over the storage's limit for one file goes up as several smaller files, one after the other.
+    // A clip over the storage's limit for one file goes up as several smaller files, one after the
+    // other. Which parts arrived is remembered on the device, so after a lost connection or a
+    // closed page only the missing parts are sent.
     var PART_SIZE = 45 * 1024 * 1024;
-    function uploadParts(folder, clip, token) {
-      var count = Math.ceil(clip.size / PART_SIZE), first = '', next = Promise.resolve();
+    function partsMemo(change) {
+      var memo = {};
+      try { memo = JSON.parse(localStorage.getItem('yemvideo-upload-parts') || '{}') || {}; } catch (err) {}
+      if (change) { change(memo); try { localStorage.setItem('yemvideo-upload-parts', JSON.stringify(memo)); } catch (err) {} }
+      return memo;
+    }
+    function uploadParts(folder, clip, getToken, onProgress) {
+      var count = Math.ceil(clip.size / PART_SIZE), next = Promise.resolve();
+      var kept = partsMemo()[folder];
+      var done = kept && kept.size === clip.size && kept.part === PART_SIZE ? kept.done : [];
+      var sizeOf = function (at) { return Math.min(PART_SIZE, clip.size - at * PART_SIZE); };
+      var arrived = 0;
+      done.forEach(function (at) { arrived += sizeOf(at); });
+      if (onProgress) onProgress(arrived, clip.size);
       for (var at = 0; at < count; at++) (function (at) {
-        next = next.then(function () {
-          return uploadFile(folder + '.p' + at, clip.slice(at * PART_SIZE, (at + 1) * PART_SIZE, 'application/octet-stream'), token);
-        }).then(function (url) { if (!at) first = url; });
+        if (done.indexOf(at) !== -1) return;
+        next = next.then(getToken).then(function (token) {
+          return uploadFile(folder + '.p' + at, clip.slice(at * PART_SIZE, (at + 1) * PART_SIZE, 'application/octet-stream'), token,
+                            onProgress ? function (loaded) { onProgress(arrived + Math.min(loaded, sizeOf(at)), clip.size); } : null);
+        }).then(function () {
+          arrived += sizeOf(at);
+          partsMemo(function (memo) {
+            var entry = memo[folder] && memo[folder].size === clip.size && memo[folder].part === PART_SIZE ? memo[folder] : { size: clip.size, part: PART_SIZE, done: [] };
+            if (entry.done.indexOf(at) === -1) entry.done.push(at);
+            memo[folder] = entry;
+          });
+        });
       })(at);
       return next.then(function () {
-        return first + '#yvparts=' + count + '&size=' + clip.size + '&part=' + PART_SIZE + '&type=' + encodeURIComponent((clip.type || 'video/mp4').split(';')[0] || 'video/mp4');
+        return YEM_SUPABASE.url + '/storage/v1/object/public/' + MEDIA + '/' + folder + '.p0' +
+               '#yvparts=' + count + '&size=' + clip.size + '&part=' + PART_SIZE + '&type=' + encodeURIComponent((clip.type || 'video/mp4').split(';')[0] || 'video/mp4');
       });
     }
     function blobFrom(url) {
@@ -13789,8 +13924,36 @@
 
     if (cloud && account && account.cloud && account.uid) {
       // Called by the app each time you post a video or a cut.
+      // The same post is never sent twice at once: a second call joins the first.
+      var publishing = {}, retryTimer = null, retryDelay = 15000;
+      function retryWaiting() {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+        window.yemApp.waiting().then(function (list) {
+          var next = Promise.resolve();
+          list.slice(0, 10).forEach(function (item) {
+            next = next.then(function () { return window.yemCloudPublish(item.kind, item.data, true); });
+          });
+        });
+      }
+      // A post that could not go up because the connection dropped is tried again by itself:
+      // the moment the device is online again, and otherwise after a growing pause.
+      function retrySoon() {
+        if (retryTimer) return;
+        retryTimer = setTimeout(retryWaiting, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 120000);
+      }
+      window.addEventListener('online', function () { if (retryTimer) retryWaiting(); });
       window.yemCloudPublish = function (kind, data, again) {
+        if (publishing[data.id]) return publishing[data.id];
+        var finish = function () { delete publishing[data.id]; };
+        publishing[data.id] = publishOnce(kind, data, again);
+        publishing[data.id].then(finish, finish);
+        return publishing[data.id];
+      };
+      function publishOnce(kind, data, again) {
         var app = window.yemApp;
+        var progress = function (state, fraction) { if (app.uploading) app.uploading(data.id, data.title, state, fraction); };
         var folder = account.uid + '/' + data.id;
         var token, pictureUrl = '', videoUrl = '', skipped = '';
         return cloudToken(account.id).then(function (value) {
@@ -13805,8 +13968,11 @@
           return blobFrom(app.clipOf(data.id));
         }).then(function (clip) {
           if (!clip) return '';
-          if (clip.size > MEDIA_LIMIT) return uploadParts(folder, clip, token);
-          return uploadFile(folder + '.' + extensionOf(clip), clip, token);
+          progress('uploading', 0);
+          var report = function (loaded, total) { progress('uploading', total ? Math.min(0.99, loaded / total) : 0); };
+          // A long upload can outlast the login token, so each part asks for a fresh one.
+          if (clip.size > MEDIA_LIMIT) return uploadParts(folder, clip, function () { return cloudToken(account.id).then(function (value) { token = value; return value; }); }, report);
+          return uploadFile(folder + '.' + extensionOf(clip), clip, token, report);
         }).then(function (url) {
           videoUrl = url;
           var row = { owner: account.uid, kind: kind, local_id: data.id, title: data.title, category: data.category || null,
@@ -13830,6 +13996,9 @@
             return send(row);
           });
         }).then(function () {
+          partsMemo(function (memo) { delete memo[folder]; });
+          retryDelay = 15000;
+          progress('done', 1);
           app.uploaded(kind, data.id, videoUrl);
           var seenBy = !data.details || data.details.visibility === 'public' || !data.details.visibility ? 'can now be seen by everyone.'
             : data.details.visibility === 'unlisted' ? 'can be watched by anyone who has its link.' : 'is saved online and only you can watch it.';
@@ -13842,17 +14011,15 @@
             : /relation|schema cache|yv_posts/i.test(error.message) ? 'The online database is not set up yet (run the setup script again).'
             : /exceeded|too large|payload/i.test(error.message) ? 'The file is too large for the online storage.'
             : error.message;
+          // No connection: keep the card, and try again by itself. Anything else needs the person.
+          if (!error.status) { progress('waiting'); retrySoon(); } else progress('failed');
           // A second try that fails again says nothing new: the first notification already explains it.
-          if (!again) app.tell('Not saved online', '"' + data.title + '" is on this device only for now. ' + why + ' It will be tried again the next time you open YemVideo.');
+          if (!again) app.tell('Not saved online', '"' + data.title + '" is on this device only for now. ' + why +
+            (!error.status ? ' It will be tried again by itself when the connection is back.' : ' It will be tried again the next time you open YemVideo.'));
         });
-      };
+      }
       // Anything that did not make it online last time (no connection, the page was closed) goes up now.
-      window.yemApp.waiting().then(function (list) {
-        var next = Promise.resolve();
-        list.slice(0, 10).forEach(function (item) {
-          next = next.then(function () { return window.yemCloudPublish(item.kind, item.data, true); });
-        });
-      });
+      retryWaiting();
     }
 
     // ----- Live -----
@@ -14036,18 +14203,24 @@
     })();
 
     // Everyone (guests too) sees what has been posted online.
-    function loadOnlinePosts() {
+    var POSTS_PAGE = 60, postsAt = 0, postsLeft = false, postsBusy = null;
+    function loadOnlinePosts(older) {
       var app = window.yemApp;
-      if (!cloud || !app) return;
-      var loaded = app.loadingHome ? app.loadingHome() : function () {};
+      if (!cloud || !app) return Promise.resolve();
+      if (postsBusy) return postsBusy;       // one request at a time
+      var loaded = !older && app.loadingHome ? app.loadingHome() : function () {};
       var COLUMNS = 'id,owner,kind,local_id,title,category,duration,effect,sound,picture_url,video_url,created_at';
       var EXTRA = ',visibility,description,location,for_kids,paid,comments_off,ai_content,tags';
+      var range = '&order=created_at.desc,id.desc&limit=' + POSTS_PAGE + '&offset=' + (older ? postsAt : 0);
+      var fresh = [];
       // Logged in, the list is asked for in the person's name, so their own private videos come too.
-      (account && account.cloud ? cloudToken(account.id).catch(function () { return ''; }) : Promise.resolve('')).then(function (token) {
-        return cloudCall('/rest/v1/yv_posts?select=' + COLUMNS + EXTRA + '&order=created_at.desc&limit=60', null, token || undefined);
-      }).catch(function () { return cloudCall('/rest/v1/yv_posts?select=' + COLUMNS + '&order=created_at.desc&limit=60'); })
+      postsBusy = (account && account.cloud ? cloudToken(account.id).catch(function () { return ''; }) : Promise.resolve('')).then(function (token) {
+        return cloudCall('/rest/v1/yv_posts?select=' + COLUMNS + EXTRA + range, null, token || undefined);
+      }).catch(function () { return cloudCall('/rest/v1/yv_posts?select=' + COLUMNS + range); })
         .then(function (posts) {
           posts = posts || [];
+          postsAt = (older ? postsAt : 0) + posts.length;
+          postsLeft = posts.length === POSTS_PAGE;
           var myUid = account && account.cloud ? account.uid : '';
           var mine = posts.filter(function (post) { return post.owner === myUid; });
           // An unlisted video is not shown on Home; it appears only for someone who opened its link.
@@ -14055,6 +14228,7 @@
           var others = posts.filter(function (post) {
             return post.owner !== myUid && (post.visibility !== 'unlisted' || (linked && linked === post.owner + '_' + post.local_id));
           });
+          fresh = others.map(function (post) { return post.kind + ':' + post.owner + ':' + post.local_id; });
           var changed = mine.length ? app.adopt(mine) : false;
           var owners = [];
           others.forEach(function (post) { if (owners.indexOf(post.owner) === -1) owners.push(post.owner); });
@@ -14064,15 +14238,19 @@
             .then(function (rows) {
               var channels = {};
               (rows || []).forEach(function (row) { channels[row.id] = { name: row.name, avatar: row.avatar, accent: row.accent }; });
-              app.show(others, channels);
+              app.show(others, channels, !!older);
               if (app.repaintHidden) app.repaintHidden();
             });
         }).catch(function () {}).then(function () {
+          postsBusy = null;
           loaded();
           // Like and comment totals for the posts that just arrived.
-          if (window.yemSocial && window.yemSocial.refreshTotals) window.yemSocial.refreshTotals().catch(function () {});
+          if (older) { if (window.yemSocial && fresh.length) window.yemSocial.load(fresh).then(function () { window.yemApp.social('counts'); }, function () {}); }
+          else if (window.yemSocial && window.yemSocial.refreshTotals) window.yemSocial.refreshTotals().catch(function () {});
         });
+      return postsBusy;
     }
+    window.yemMorePosts = { more: function () { return loadOnlinePosts(true); }, left: function () { return postsLeft; } };
     loadOnlinePosts();
 
     // ----- "Check online connection" in Settings: says which part works and which does not -----
@@ -14086,7 +14264,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-18 a');
+      line(true, 'App version 2026-12-18 b');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

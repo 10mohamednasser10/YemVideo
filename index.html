@@ -4594,6 +4594,23 @@
   @media (min-width: 900px) { .upload-pill { left: 256px; bottom: 16px; width: 260px; } }
   .comment-more-page { display: block; margin: 6px auto 14px; }
 
+  /* ----- Screen and live recording ----- */
+  .rec-pill { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 1290; display: flex; align-items: center; gap: 8px; background: #202124; color: #fff; border-radius: 999px; padding: 5px 6px 5px 12px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .rec-pill[hidden] { display: none; }
+  .rec-pill.low { top: 58px; }
+  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff0033; animation: rec-blink 1.2s infinite; }
+  @keyframes rec-blink { 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+  .rec-pill button { border: 0; border-radius: 999px; background: #ff0033; color: #fff; font: inherit; font-size: 12.500px; padding: 6px 12px; cursor: pointer; }
+  .rec-preview { display: block; width: 100%; max-height: 42vh; background: #000; border-radius: 8px; margin: 8px 0; }
+  .rec-check { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 14px; }
+  .rec-steps { margin: 6px 0 6px 18px; padding: 0; font-size: 14px; line-height: 1.5; }
+  .game-record { border: 0; border-radius: 999px; background: #ff0033; color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; margin-right: 8px; cursor: pointer; flex-shrink: 0; }
+  #watch-record { margin: 4px 16px 8px; width: auto; padding-left: 18px; padding-right: 18px; }
+  #watch-record[hidden] { display: none; }
+  .camera-tool.live-only { display: none; }
+  .camera.live-on .camera-tool.live-only { display: flex; visibility: visible; order: -1; }
+
   /* ----- Collaborations ----- */
   #watch-collabs[hidden] { display: none; }
   #watch-collabs button { background: none; border: 0; padding: 0; color: var(--t-ffffff); font: inherit; cursor: pointer; }
@@ -5522,6 +5539,7 @@
     </div>
     </div>
     <div class="view-note" id="watch-note"></div>
+    <button class="form-button" id="watch-record" type="button" hidden>Record this live</button>
     <div id="watch-chapters"></div>
     <div class="view-title" id="watch-comments-title">Comments</div>
     <div class="gif-tray" id="gif-tray-watch"></div>
@@ -5810,6 +5828,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><polyline points="12 9 12 13 14.5 15"></polyline><line x1="9" y1="2" x2="15" y2="2"></line></svg>
           <span id="camera-timer-label">Off</span>
         </button>
+        <button class="camera-tool live-only" id="camera-rec" type="button" aria-label="Record this live">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3.500" fill="#ff0033" stroke="none"></circle></svg>
+          <span>Record</span>
+        </button>
       </div>
       <div class="camera-modes" id="camera-modes">
         <button class="camera-mode" type="button" data-mode="600">10m</button>
@@ -5925,6 +5947,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
       </button>
       <span class="notify-bar-title" id="game-title">Bloxd.io</span>
+      <button class="game-record" id="game-record" type="button">Record</button>
       <a class="search-clear game-open" id="game-open" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
     </div>
     <div class="game-hint">If this stays blank, the site is not allowing itself to be shown inside other apps. Use "Open in browser".</div>
@@ -5986,6 +6009,10 @@
         <button class="set-text" id="system-notify" type="button">Phone notifications: Off</button>
       </label>
       <div class="view-note" id="system-notify-note"></div>
+      <label class="set-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path><circle cx="12" cy="10.500" r="2.500"></circle></svg>
+        <button class="set-text" id="set-record" type="button">Record screen</button>
+      </label>
       <div class="set-heading">Connection</div>
       <label class="set-row">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 9a14 14 0 0 1 20 0"></path><circle cx="12" cy="19.5" r="0.6" fill="white"></circle></svg>
@@ -9529,6 +9556,7 @@
         document.getElementById('watch-note').textContent = 'The clip of this video is no longer on this device and it was not saved online, so only its picture is left. Post it again to make it play.' +
           (savedCopy ? ' Open YemVideo from its website address, not as a downloaded file, so clips are kept.' : '');
       } else watchControl.play();
+      document.getElementById('watch-record').hidden = !liveOwner;
       if (!liveOwner) {
         var item = cardItem(card);
         var whole = parseLength(lengthText) || 0;
@@ -11513,6 +11541,251 @@
         note.textContent = setupMissing(error) ? 'Playlists need one more setup step: run supabase-community.sql in Supabase.' : social().explain(error);
       });
     }
+
+    // ----- Screen and live recording -----
+    // The screen is recorded with the browser's own screen sharing (computers; phones' browsers do not
+    // offer it to websites). A live is recorded straight from its picture and sound, which works on phones too.
+    var rec = null;      // { recorder, chunks, stream, extra, started, timer, alive, what }
+    var recPill = el('div', 'rec-pill'), recTime = el('span', '', '0:00'), recStop = el('button', '', 'Stop');
+    recPill.hidden = true;
+    recPill.setAttribute('role', 'status');
+    recStop.type = 'button';
+    recPill.appendChild(el('span', 'rec-dot'));
+    recPill.appendChild(recTime);
+    recPill.appendChild(recStop);
+    document.body.appendChild(recPill);
+    function canRecord() { return !!window.MediaRecorder; }
+    function canShareScreen() { return canRecord() && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
+    function recType() {
+      var found = '';
+      ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].some(function (type) {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) { found = type; return true; }
+        return false;
+      });
+      return found;
+    }
+    function paintRecButtons() {
+      var on = !!rec;
+      document.getElementById('game-record').textContent = on ? 'Stop recording' : 'Record';
+      document.getElementById('watch-record').textContent = on ? 'Stop recording' : 'Record this live';
+      document.getElementById('camera-rec').lastElementChild.textContent = on ? 'Stop' : 'Record';
+      document.getElementById('set-record').textContent = on ? 'Stop recording' : 'Record screen';
+    }
+    // Records any picture-and-sound stream. "extra" are streams to switch off afterwards;
+    // "alive" (optional) says whether what is being recorded is still going.
+    function recordStream(stream, what, extra, alive) {
+      if (rec) return false;
+      var type = recType(), recorder;
+      try { recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined); }
+      catch (err) { try { recorder = new MediaRecorder(stream); } catch (err2) { return false; } }
+      var mine = rec = { recorder: recorder, chunks: [], stream: stream, extra: extra || [], started: Date.now(), alive: alive, what: what };
+      recorder.ondataavailable = function (e) { if (e.data && e.data.size) mine.chunks.push(e.data); };
+      recorder.onstop = function () { finishRecording(mine); };
+      recorder.onerror = function () { stopRecording(); };
+      stream.getTracks().forEach(function (track) { track.addEventListener('ended', function () { if (rec === mine) stopRecording(); }); });
+      recorder.start(1000);
+      recTime.textContent = '0:00';
+      recPill.classList.toggle('low', cam.classList.contains('open'));
+      recPill.hidden = false;
+      mine.timer = setInterval(function () {
+        recTime.textContent = formatDuration(Math.floor((Date.now() - mine.started) / 1000));
+        var gone = !stream.getTracks().some(function (track) { return track.readyState === 'live'; });
+        if (gone || (mine.alive && !mine.alive())) stopRecording();
+      }, 500);
+      paintRecButtons();
+      return true;
+    }
+    function stopRecording() {
+      if (!rec) return;
+      var mine = rec;
+      rec = null;
+      clearInterval(mine.timer);
+      recPill.hidden = true;
+      paintRecButtons();
+      try { if (mine.recorder.state !== 'inactive') mine.recorder.stop(); else finishRecording(mine); } catch (err) { finishRecording(mine); }
+    }
+    recStop.addEventListener('click', stopRecording);
+    function finishRecording(mine) {
+      if (mine.finished) return;
+      mine.finished = true;
+      mine.extra.forEach(function (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); });
+      if (mine.sound) mine.sound.close().catch(function () {});
+      var type = (mine.recorder.mimeType || 'video/webm').split(';')[0] || 'video/webm';
+      var blob = new Blob(mine.chunks, { type: type });
+      var seconds = Math.max(1, Math.round((Date.now() - mine.started) / 1000));
+      if (!blob.size) { social().toast('Nothing was recorded.'); return; }
+      showRecording(blob, seconds, mine.what);
+    }
+    function showRecording(blob, seconds, what) {
+      var address = URL.createObjectURL(blob), kept = false;
+      var stamp = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
+      var name = 'yemvideo-' + what + '-' + stamp.getFullYear() + two(stamp.getMonth() + 1) + two(stamp.getDate()) + '-' + two(stamp.getHours()) + two(stamp.getMinutes()) +
+                 (blob.type === 'video/mp4' ? '.mp4' : '.webm');
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Recording ready'));
+      studioCard.appendChild(el('p', '', formatDuration(seconds) + ' \u2022 ' + (blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB')));
+      var preview = document.createElement('video');
+      preview.className = 'rec-preview';
+      preview.controls = true;
+      preview.playsInline = true;
+      preview.src = address;
+      studioCard.appendChild(preview);
+      var say = el('div', 'studio-card-note');
+      var buttons = el('div', 'studio-card-buttons');
+      var make = function (text, cls, onTap) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onTap); buttons.appendChild(b); return b; };
+      var discard = make('Discard', '', function () {
+        // Nothing has been kept yet: the first tap asks, the second throws the recording away.
+        if (!kept && discard.textContent === 'Discard') { discard.textContent = 'Really discard?'; return; }
+        preview.pause(); preview.removeAttribute('src'); URL.revokeObjectURL(address); closeStudioSheet();
+      });
+      make('Save to device', '', function () {
+        var link = document.createElement('a');
+        link.href = address;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        kept = true;
+        discard.textContent = 'Close';
+        say.textContent = 'Saved as ' + name;
+      });
+      make('Post it', 'go', function () {
+        if (!member()) return;
+        var handed = false;
+        try {
+          var bag = new DataTransfer();
+          bag.items.add(new File([blob], name, { type: blob.type }));
+          addFile.files = bag.files;
+          handed = !!(addFile.files && addFile.files[0]);
+        } catch (err) {}
+        if (!handed) { say.textContent = 'This browser cannot hand the recording over. Use "Save to device", then add the saved video.'; return; }
+        preview.pause();
+        closeStudioSheet();
+        if (gameScreen.classList.contains('open')) closeGame();
+        if (cam.classList.contains('open')) closeCamera();
+        document.getElementById('settings-screen').classList.remove('open');
+        showView('add');
+        addFile.dispatchEvent(new Event('change'));
+        if (!addTitle.value) addTitle.value = what === 'live' ? 'Live recording' : 'Screen recording';
+      });
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(say);
+      studioSheet.dataset.busy = '1';       // a tap beside the card must not throw the recording away
+      studioSheet.classList.add('open');
+      var release = new MutationObserver(function () {
+        if (!studioCard.contains(preview)) { delete studioSheet.dataset.busy; release.disconnect(); }
+      });
+      release.observe(studioCard, { childList: true });
+    }
+    // The start sheet: explains what the browser will ask, or what to do where the screen cannot be recorded.
+    function openScreenRecorder() {
+      if (rec) { stopRecording(); return; }
+      studioCard.textContent = '';
+      studioCard.appendChild(el('h3', '', 'Record screen'));
+      var buttons = el('div', 'studio-card-buttons');
+      var cancel = el('button', '', 'Cancel');
+      cancel.type = 'button';
+      cancel.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(cancel);
+      var say = el('div', 'studio-card-note');
+      if (canShareScreen()) {
+        studioCard.appendChild(el('p', '', 'Your browser will ask what to share. Choose "Entire screen" to keep recording when you leave YemVideo (other apps and windows are recorded too), or "This tab" to record only YemVideo, for example while you play Bloxd.io here.'));
+        studioCard.appendChild(el('p', '', 'To stop, press Stop at the top of YemVideo or your browser\'s "Stop sharing" button.'));
+        var label = el('label', 'rec-check'), mic = document.createElement('input');
+        mic.type = 'checkbox';
+        mic.id = 'rec-mic';
+        label.appendChild(mic);
+        label.appendChild(document.createTextNode('Record my microphone too'));
+        studioCard.appendChild(label);
+        var go = el('button', 'go', 'Start');
+        go.type = 'button';
+        go.addEventListener('click', function () {
+          go.disabled = true;
+          say.textContent = '';
+          startScreen(mic.checked).then(function (note) {
+            closeStudioSheet();
+            if (note) social().toast(note);
+          }, function (error) {
+            go.disabled = false;
+            say.textContent = error && error.name === 'NotAllowedError' ? 'Nothing was shared, so nothing is being recorded.'
+              : 'The screen could not be recorded here' + (error && error.message ? ': ' + error.message : '.');
+          });
+        });
+        buttons.appendChild(go);
+      } else {
+        studioCard.appendChild(el('p', '', 'This browser does not let a website record the screen (phone browsers do not offer it). Your phone has its own screen recorder that works everywhere, also outside YemVideo:'));
+        var steps = el('ul', 'rec-steps');
+        steps.appendChild(el('li', '', 'Android: swipe down from the top twice and tap "Screen record".'));
+        steps.appendChild(el('li', '', 'iPhone: open Control Centre and tap the round record button.'));
+        studioCard.appendChild(steps);
+        studioCard.appendChild(el('p', '', 'When you are done, add the saved video here to post it. A live can be recorded right in YemVideo with its Record button.'));
+        var add = el('button', 'go', 'Add the recording');
+        add.type = 'button';
+        add.addEventListener('click', function () {
+          if (!member()) return;
+          closeStudioSheet();
+          if (gameScreen.classList.contains('open')) closeGame();
+          document.getElementById('settings-screen').classList.remove('open');
+          showView('add');
+          addFile.click();
+        });
+        buttons.appendChild(add);
+      }
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(say);
+      studioSheet.classList.add('open');
+    }
+    function startScreen(withMic) {
+      return navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }).then(function (screen) {
+        var askMic = withMic ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(function () { return null; }) : Promise.resolve(null);
+        return askMic.then(function (voice) {
+          var stream = screen, sound = null, note = withMic && !voice ? 'Recording without the microphone: it was not allowed.' : '';
+          var Sound = window.AudioContext || window.webkitAudioContext;
+          // Screen sound and the microphone are mixed into one track (a recording holds one).
+          if (voice && voice.getAudioTracks().length && Sound) {
+            sound = new Sound();
+            var out = sound.createMediaStreamDestination();
+            if (screen.getAudioTracks().length) sound.createMediaStreamSource(new MediaStream(screen.getAudioTracks())).connect(out);
+            sound.createMediaStreamSource(voice).connect(out);
+            stream = new MediaStream(screen.getVideoTracks().concat(out.stream.getAudioTracks()));
+            // The browser's "Stop sharing" ends the screen's own track, not the mixed one.
+            screen.getVideoTracks()[0].addEventListener('ended', stopRecording);
+          }
+          if (!recordStream(stream, 'screen', [screen].concat(voice ? [voice] : []))) {
+            screen.getTracks().forEach(function (track) { track.stop(); });
+            if (voice) voice.getTracks().forEach(function (track) { track.stop(); });
+            if (sound) sound.close().catch(function () {});
+            throw new Error('recording is not supported');
+          }
+          rec.sound = sound;
+          return note;
+        });
+      });
+    }
+    // A live you are watching: its own picture and sound are recorded, not the screen.
+    function recordWatchedLive() {
+      if (rec) { stopRecording(); return; }
+      if (!canRecord()) { social().toast('This browser cannot record.'); return; }
+      var media = watchPlayer.querySelector('video');
+      var stream = media && media.srcObject;
+      if (!stream || !stream.getTracks().some(function (track) { return track.readyState === 'live'; })) { social().toast('The live is not playing yet.'); return; }
+      if (!recordStream(stream, 'live', [], function () { return !!watchLive && media.srcObject === stream; })) social().toast('This browser cannot record this live.');
+    }
+    // Your own live: what your viewers get is recorded.
+    function recordOwnLive() {
+      if (rec) { stopRecording(); return; }
+      if (!canRecord()) { cameraToast('This browser cannot record'); return; }
+      if (!liveSession || !camStream) { cameraToast('Go live first'); return; }
+      var stream = new MediaStream(camStream.getVideoTracks().concat(liveSound ? liveSound.getAudioTracks() : []));
+      if (recordStream(stream, 'live', [], function () { return !!liveSession; })) cameraToast('Recording your live');
+      else cameraToast('This browser cannot record');
+    }
+    document.getElementById('game-record').addEventListener('click', openScreenRecorder);
+    document.getElementById('set-record').addEventListener('click', openScreenRecorder);
+    document.getElementById('watch-record').addEventListener('click', recordWatchedLive);
+    document.getElementById('camera-rec').addEventListener('click', recordOwnLive);
+    // Closing the page would lose a recording that is still running.
+    window.addEventListener('beforeunload', function (e) { if (rec) { e.preventDefault(); e.returnValue = ''; } });
 
     // ----- Upload progress: what is going online right now -----
     var uploadPill = el('div', 'upload-pill'), uploads = {}, uploadHide = null;
@@ -14264,7 +14537,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-18 b');
+      line(true, 'App version 2026-12-19 a');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));

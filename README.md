@@ -125,3 +125,20 @@ Run `supabase-collabs.sql` once in the Supabase SQL editor (it is also inside `s
 - **Recovery:** a file is tried three times; if the connection is gone the card says so and the post is sent again by itself when the device is back online (or after a growing pause). A video sent in parts remembers which parts arrived (`yemvideo-upload-parts` on the device), so only the missing parts are sent again, even after the app was closed.
 - **No double sending:** the same post is never uploaded twice at once.
 - **Home in pages:** the newest 60 online posts first, the next 60 when you get near the end of the page. **Comments:** 20 threads at a time with "Show more comments".
+
+## Screen recording
+
+- **Where**: Settings → "Record screen", the "Record" button on the Bloxd.io
+  game screen, "Record this live" under a live you are watching, and a
+  "Record" tool on the camera while you are live.
+- **Screen and game**: uses the browser's own screen sharing
+  (`getDisplayMedia`). Choosing "Entire screen" keeps recording when you leave
+  YemVideo; "This tab" records only YemVideo. The microphone can be mixed in.
+  Phone browsers do not offer screen sharing to websites, so there the app
+  says so and points to the phone's own screen recorder; the saved video can
+  then be added like any other video.
+- **Lives**: recorded straight from the live's video and sound, so this also
+  works on phones. The recording stops by itself when the live ends.
+- **Afterwards**: preview, then "Save to device" (a normal video file) or
+  "Post it" (goes through the usual Add details page). Nothing is uploaded
+  unless you post it, and nothing new is needed in Supabase.

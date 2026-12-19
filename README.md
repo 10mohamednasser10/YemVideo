@@ -142,3 +142,18 @@ Run `supabase-collabs.sql` once in the Supabase SQL editor (it is also inside `s
 - **Afterwards**: preview, then "Save to device" (a normal video file) or
   "Post it" (goes through the usual Add details page). Nothing is uploaded
   unless you post it, and nothing new is needed in Supabase.
+
+## Live streaming your screen
+
+- **Where**: "Go live" on the Bloxd.io game screen, and "Stream my screen
+  instead" on the camera's Live tab.
+- **How**: the browser's screen sharing is sent to viewers through the same
+  live system as a camera live. "Entire screen" keeps the live going while you
+  use other apps; "This tab" shows only YemVideo. The microphone is mixed with
+  the screen's own sound.
+- A small LIVE bar with the viewer count and an End button stays at the top.
+  The live also ends with the browser's "Stop sharing" button. YemVideo has to
+  stay open while you are live.
+- Phone browsers do not offer screen sharing to websites, so there the app
+  says a screen live is not possible; a camera live still works.
+- Nothing new is needed in Supabase.

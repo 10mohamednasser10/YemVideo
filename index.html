@@ -4608,6 +4608,14 @@
   .game-record { border: 0; border-radius: 999px; background: #ff0033; color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; margin-right: 8px; cursor: pointer; flex-shrink: 0; }
   #watch-record { margin: 4px 16px 8px; width: auto; padding-left: 18px; padding-right: 18px; }
   #watch-record[hidden] { display: none; }
+  .live-pill { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 1290; display: flex; align-items: center; gap: 8px; background: #202124; color: #fff; border-radius: 999px; padding: 5px 6px 5px 6px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .live-pill[hidden] { display: none; }
+  .live-pill b { background: #ff0033; border-radius: 999px; padding: 4px 9px; font-size: 12px; }
+  .live-pill button { border: 0; border-radius: 999px; background: #3c4043; color: #fff; font: inherit; font-size: 12.500px; padding: 6px 12px; cursor: pointer; }
+  .live-screen { position: absolute; left: 50%; transform: translateX(-50%); bottom: 154px; display: none; border: 0; border-radius: 18px; background: rgba(0, 0, 0, 0.55); color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 9px 16px; cursor: pointer; white-space: nowrap; z-index: 2; }
+  .camera.live-mode .live-screen { display: block; }
+  .camera.live-on .live-screen { display: none; }
+  .rec-title { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 4px; padding: 10px 12px; border-radius: 8px; border: 1px solid #5f6368; background: transparent; color: inherit; font: inherit; font-size: 15px; }
   .camera-tool.live-only { display: none; }
   .camera.live-on .camera-tool.live-only { display: flex; visibility: visible; order: -1; }
 
@@ -5840,6 +5848,7 @@
         <button class="camera-mode" type="button" data-mode="photo">PHOTO</button>
         <button class="camera-mode" type="button" data-mode="text">TEXT</button>
       </div>
+      <button class="live-screen" id="live-screen" type="button">Stream my screen instead</button>
       <input class="live-title" id="live-title" type="text" maxlength="100" placeholder="Title of your live" autocomplete="off">
       <div class="live-badge" id="live-badge"><b>LIVE</b><span id="live-count">0 watching</span></div>
       <button class="camera-gallery" id="camera-gallery" type="button" aria-label="Pick a video">
@@ -5947,6 +5956,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 6 4 12 10 18"></polyline></svg>
       </button>
       <span class="notify-bar-title" id="game-title">Bloxd.io</span>
+      <button class="game-record" id="game-live" type="button">Go live</button>
       <button class="game-record" id="game-record" type="button">Record</button>
       <a class="search-clear game-open" id="game-open" href="https://bloxd.io/" target="_blank" rel="noopener">Open in browser</a>
     </div>
@@ -8162,6 +8172,7 @@
     }
     function startLive() {
       if (liveStarting) return;
+      if (screenLive) { cameraToast('You are already live with your screen'); return; }
       if (!camStream) { cameraToast('Turn the camera on first'); return; }
       if (!window.yemLive || !window.yemLive.canStart) { cameraToast('Going live needs an online account'); return; }
       if (!window.RTCPeerConnection) { cameraToast('This browser cannot go live'); return; }
@@ -11585,7 +11596,7 @@
       stream.getTracks().forEach(function (track) { track.addEventListener('ended', function () { if (rec === mine) stopRecording(); }); });
       recorder.start(1000);
       recTime.textContent = '0:00';
-      recPill.classList.toggle('low', cam.classList.contains('open'));
+      recPill.classList.toggle('low', cam.classList.contains('open') || !!screenLive);
       recPill.hidden = false;
       mine.timer = setInterval(function () {
         recTime.textContent = formatDuration(Math.floor((Date.now() - mine.started) / 1000));
@@ -11784,8 +11795,179 @@
     document.getElementById('set-record').addEventListener('click', openScreenRecorder);
     document.getElementById('watch-record').addEventListener('click', recordWatchedLive);
     document.getElementById('camera-rec').addEventListener('click', recordOwnLive);
-    // Closing the page would lose a recording that is still running.
-    window.addEventListener('beforeunload', function (e) { if (rec) { e.preventDefault(); e.returnValue = ''; } });
+    // ----- Live streaming your screen -----
+    // The screen (or a tab, or a window) is sent to viewers instead of the camera. It is not tied
+    // to the camera screen, so it keeps going while you play or use anything else.
+    var screenLive = null, screenLiveStarting = false;
+    var livePill = el('div', 'live-pill'), liveWatching = el('span', '', '0 watching'), liveEnd = el('button', '', 'End');
+    liveEnd.type = 'button';
+    livePill.hidden = true;
+    livePill.appendChild(el('b', '', 'LIVE'));
+    livePill.appendChild(liveWatching);
+    livePill.appendChild(liveEnd);
+    document.body.appendChild(livePill);
+    function paintLiveButtons() {
+      document.getElementById('game-live').textContent = screenLive ? 'End live' : 'Go live';
+      document.getElementById('live-screen').textContent = screenLive ? 'End my screen live' : 'Stream my screen instead';
+    }
+    function endScreenLive(quiet) {
+      if (!screenLive) return;
+      var mine = screenLive;
+      screenLive = null;
+      try { mine.session.stop(); } catch (err) {}
+      mine.parts.forEach(function (part) { part.getTracks().forEach(function (track) { track.stop(); }); });
+      if (mine.sound) mine.sound.close().catch(function () {});
+      livePill.hidden = true;
+      recPill.classList.toggle('low', cam.classList.contains('open'));
+      paintLiveButtons();
+      if (quiet !== true) social().toast('Your live has ended.');
+    }
+    liveEnd.addEventListener('click', function () { endScreenLive(); });
+    // Asks the browser for the screen, and mixes the microphone with the screen's own sound.
+    function grabScreen(withMic) {
+      return navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }).then(function (screen) {
+        var askMic = withMic ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(function () { return null; }) : Promise.resolve(null);
+        return askMic.then(function (voice) {
+          var got = { screen: screen, stream: screen, parts: [screen], sound: null, silent: withMic && !voice };
+          var Sound = window.AudioContext || window.webkitAudioContext;
+          if (voice && voice.getAudioTracks().length) {
+            got.parts.push(voice);
+            if (screen.getAudioTracks().length && Sound) {
+              got.sound = new Sound();
+              var out = got.sound.createMediaStreamDestination();
+              got.sound.createMediaStreamSource(new MediaStream(screen.getAudioTracks())).connect(out);
+              got.sound.createMediaStreamSource(voice).connect(out);
+              got.stream = new MediaStream(screen.getVideoTracks().concat(out.stream.getAudioTracks()));
+            } else {
+              got.stream = new MediaStream(screen.getVideoTracks().concat(voice.getAudioTracks()));
+            }
+          }
+          return got;
+        });
+      });
+    }
+    // A small picture of the screen for the live's card.
+    function screenPicture(stream) {
+      return new Promise(function (resolve) {
+        var look = document.createElement('video'), done = false;
+        function finish() {
+          if (done) return;
+          done = true;
+          var picture = null;
+          try { if (look.videoWidth) picture = captureFrame(look, false, true); } catch (err) {}
+          look.srcObject = null;
+          resolve(picture);
+        }
+        look.muted = true;
+        look.playsInline = true;
+        look.srcObject = new MediaStream(stream.getVideoTracks());
+        look.addEventListener('loadeddata', function () { setTimeout(finish, 150); });
+        setTimeout(finish, 2500);
+        var playing = look.play();
+        if (playing && playing.catch) playing.catch(function () {});
+      });
+    }
+    function startScreenLive(title, withMic) {
+      if (screenLive || screenLiveStarting) return Promise.reject(new Error('already live'));
+      screenLiveStarting = true;
+      var got = null;
+      function tidy() {
+        if (got) {
+          got.parts.forEach(function (part) { part.getTracks().forEach(function (track) { track.stop(); }); });
+          if (got.sound) got.sound.close().catch(function () {});
+        }
+      }
+      return grabScreen(withMic).then(function (grabbed) {
+        got = grabbed;
+        return screenPicture(got.stream);
+      }).then(function (picture) {
+        if (!got.screen.getVideoTracks().some(function (track) { return track.readyState === 'live'; })) throw new DOMException('stopped', 'NotAllowedError');
+        return window.yemLive.start(got.stream, title, picture && picture.length < 190000 ? picture : null, function (count) {
+          liveWatching.textContent = count + ' watching';
+        });
+      }).then(function (session) {
+        screenLiveStarting = false;
+        screenLive = { session: session, parts: got.parts, sound: got.sound };
+        var mine = screenLive;
+        // The browser's own "Stop sharing" button ends the live too.
+        got.screen.getVideoTracks()[0].addEventListener('ended', function () { if (screenLive === mine) endScreenLive(); });
+        if (got.screen.getVideoTracks()[0].readyState !== 'live') { endScreenLive(); return ''; }
+        liveWatching.textContent = '0 watching';
+        livePill.hidden = false;
+        recPill.classList.add('low');
+        paintLiveButtons();
+        return got.silent ? 'You are live, without your microphone: it was not allowed.' : 'You are live. Your screen is being shown.';
+      }, function (error) {
+        screenLiveStarting = false;
+        tidy();
+        throw error;
+      });
+    }
+    function openScreenLive() {
+      if (screenLive) { endScreenLive(); return; }
+      if (!member()) return;
+      if (liveSession || liveStarting) { social().toast('You are already live with your camera.'); return; }
+      studioCard.innerHTML = '';
+      studioCard.appendChild(el('h3', '', 'Live stream your screen'));
+      var buttons = el('div', 'studio-card-buttons'), say = el('div', 'studio-card-note');
+      var cancel = el('button', '', 'Cancel');
+      cancel.type = 'button';
+      cancel.addEventListener('click', closeStudioSheet);
+      buttons.appendChild(cancel);
+      var able = canShareScreenOnly() && !!window.RTCPeerConnection;
+      if (able && window.yemLive && window.yemLive.canStart) {
+        studioCard.appendChild(el('p', '', 'Your viewers see your screen instead of your camera. Your browser will ask what to share: choose "Entire screen" to stay live while you use other apps and windows, or "This tab" to show only YemVideo, for example while you play Bloxd.io here.'));
+        var title = document.createElement('input');
+        title.type = 'text';
+        title.maxLength = 100;
+        title.className = 'rec-title';
+        title.id = 'slive-title';
+        title.placeholder = 'Title of your live';
+        title.autocomplete = 'off';
+        title.value = document.getElementById('live-title').value.trim() || (gameScreen.classList.contains('open') ? 'Playing Bloxd.io' : '');
+        studioCard.appendChild(title);
+        var check = el('label', 'rec-check'), mic = document.createElement('input');
+        mic.type = 'checkbox';
+        mic.id = 'slive-mic';
+        mic.checked = true;
+        check.appendChild(mic);
+        check.appendChild(document.createTextNode('Use my microphone'));
+        studioCard.appendChild(check);
+        studioCard.appendChild(el('p', '', 'To end, press End at the top of YemVideo or your browser\'s "Stop sharing" button. Keep YemVideo open while you are live.'));
+        var go = el('button', 'go', 'Go live');
+        go.type = 'button';
+        go.addEventListener('click', function () {
+          go.disabled = true;
+          say.textContent = 'Starting your live...';
+          studioSheet.dataset.busy = '1';
+          startScreenLive(title.value.trim() || profileName + ' is live', mic.checked).then(function (note) {
+            delete studioSheet.dataset.busy;
+            closeStudioSheet();
+            if (cam.classList.contains('open')) closeCamera();
+            if (note) social().toast(note);
+          }, function (error) {
+            delete studioSheet.dataset.busy;
+            go.disabled = false;
+            say.textContent = error && error.name === 'NotAllowedError' ? 'Nothing was shared, so you are not live.'
+              : (social().explain && social().explain(error)) || 'The live could not start.';
+          });
+        });
+        buttons.appendChild(go);
+      } else if (able) {
+        studioCard.appendChild(el('p', '', 'Going live needs an online account.'));
+      } else {
+        studioCard.appendChild(el('p', '', 'This browser does not let a website show your screen (phone browsers do not offer it), so a screen live is not possible here. It works in YemVideo on a computer, in Chrome, Edge or Firefox.'));
+        studioCard.appendChild(el('p', '', 'On this device you can still go live with your camera from the Live tab.'));
+      }
+      studioCard.appendChild(buttons);
+      studioCard.appendChild(say);
+      studioSheet.classList.add('open');
+    }
+    function canShareScreenOnly() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
+    document.getElementById('game-live').addEventListener('click', openScreenLive);
+    document.getElementById('live-screen').addEventListener('click', openScreenLive);
+    // Closing the page would lose a recording that is still running, or end a screen live.
+    window.addEventListener('beforeunload', function (e) { if (rec || screenLive) { e.preventDefault(); e.returnValue = ''; } });
 
     // ----- Upload progress: what is going online right now -----
     var uploadPill = el('div', 'upload-pill'), uploads = {}, uploadHide = null;
@@ -14537,7 +14719,7 @@
         report.appendChild(row);
       }
       function why(error) { return error.status ? '(' + error.status + ') ' + error.message : 'no answer (offline, blocked, or the project is paused)'; }
-      line(true, 'App version 2026-12-19 a');
+      line(true, 'App version 2026-12-19 b');
       if (!/^https?:$/.test(location.protocol)) line(false, 'YemVideo is open as a downloaded file. Videos you post may not be kept. Open it from its website address instead.');
       if (!cloud) { line(false, 'Online accounts are switched off in this copy of the app.'); return; }
       line(true, 'Project ' + YEM_SUPABASE.url.replace('https://', ''));
